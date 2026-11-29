@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import i18n from '@/i18n';
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—';
@@ -22,5 +23,5 @@ export function normalizeMessage(message: unknown): string {
   if (message && typeof message === 'object' && 'message' in message) {
     return normalizeMessage((message as { message: unknown }).message);
   }
-  return '请求失败';
+  return i18n.t('common.requestFailed');
 }

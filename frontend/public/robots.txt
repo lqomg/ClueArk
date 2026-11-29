@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /zh-CN
+Disallow: /app
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /impersonate
+
+Sitemap: https://clueark.com/sitemap.xml

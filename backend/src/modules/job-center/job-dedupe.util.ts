@@ -1,18 +1,14 @@
-import type { ConfigService } from '@nestjs/config';
 import type {
-  ComputeSnapshotPayload,
-  CrawlWebPayload,
-  EnrichItemPayload,
+  CrawlSocialPayload,
   EnqueueInput,
-  LocalizeDevelopmentsPayload,
   ProcessNewItemPayload,
+  ItemReadyPayload,
   ReindexMonitorPayload,
-  CreateMonitorPayload,
-  RunBriefPayload,
   SourcePollPayload,
+  SendPushPayload,
 } from './job.types';
 
-export function buildDedupeKey(input: EnqueueInput, config: ConfigService): string | null {
+export function buildDedupeKey(input: EnqueueInput): string | null {
   if (input.dedupeKey?.trim()) return input.dedupeKey.trim();
 
   const p = input.payload as Record<string, unknown>;
@@ -22,28 +18,37 @@ export function buildDedupeKey(input: EnqueueInput, config: ConfigService): stri
       const { sourceId } = p as SourcePollPayload;
       return sourceId ? `poll:${sourceId}` : null;
     }
-    case 'crawl_web': {
-      const { sourceId } = p as CrawlWebPayload;
-      return sourceId ? `crawl:${sourceId}` : null;
+    case 'crawl_social': {
+      const { sourceId } = p as CrawlSocialPayload;
+      return sourceId ? `crawl_social:${sourceId}` : null;
     }
     case 'process_new_item': {
       const { feedItemId } = p as ProcessNewItemPayload;
       return feedItemId ? `item:${feedItemId}` : null;
     }
+    case 'item_ready': {
+      const { feedItemId } = p as ItemReadyPayload;
+      return feedItemId ? `ready:${feedItemId}` : null;
+    }
     case 'reindex_monitor': {
-      const { monitorId } = p as ReindexMonitorPayload;
-      return monitorId ? `reindex:${monitorId}` : null;
+      const { monitorId, settleCatchup } = p as ReindexMonitorPayload;
+      if (!monitorId) return null;
+      return settleCatchup ? `reindex:catchup:${monitorId}` : `reindex:${monitorId}`;
     }
-    case 'create_monitor': {
-      const { monitorId } = p as CreateMonitorPayload;
-      return monitorId ? `create_monitor:${monitorId}` : null;
+    case 'reindex_feed_embeddings': {
+      const { publishedAfter, afterId } = p as import('./job.types').ReindexFeedEmbeddingsPayload;
+      return `reindex_feed_emb:${publishedAfter ?? 'default'}:${afterId ?? 'start'}`;
     }
-    case 'enrich_item': {
-      const { feedItemId } = p as EnrichItemPayload;
-      return feedItemId ? `enrich:${feedItemId}` : null;
+    case 'send_push': {
+      const { notificationId } = p as SendPushPayload;
+      return notificationId ? `push:${notificationId}` : null;
+    }
+    case 'send_email': {
+      const { notificationId } = p as import('./job.types').SendEmailPayload;
+      return notificationId ? `email:${notificationId}` : null;
     }
     case 'localize_developments': {
-      const loc = p as LocalizeDevelopmentsPayload;
+      const loc = p as import('./job.types').LocalizeDevelopmentsPayload;
       const locales = Array.isArray(loc.locales)
         ? loc.locales.map((x) => String(x).trim()).filter(Boolean)
         : [];
@@ -56,27 +61,25 @@ export function buildDedupeKey(input: EnqueueInput, config: ConfigService): stri
         ? [...new Set(loc.developmentIds.map((id) => String(id).trim()).filter(Boolean))].sort()
         : [];
       const sourceHash = String(loc.sourceHash ?? '').trim().slice(0, 32);
+      // 单条：带 sourceHash，正文改写后可绕过仍在跑的旧任务去重
       if (ids.length === 1 && locale) {
         return sourceHash
           ? `localize:${ids[0]}:${locale}:${sourceHash}`
           : `localize:${ids[0]}:${locale}`;
       }
+      // 多条：纳入 id 集合，避免同 monitor+locale 的不同批次互相挡住
       if (ids.length > 1 && locale && monitorId) {
         return `localize:${monitorId}:${locale}:ids:${ids.join(',')}`;
       }
       return monitorId && locale ? `localize:${monitorId}:${locale}` : null;
     }
-    case 'compute_snapshot': {
-      const { monitorId, recentHours } = p as ComputeSnapshotPayload;
-      const rh =
-        recentHours ?? (Number(config.get('MONITOR_SNAPSHOT_DEFAULT_RECENT_HOURS')) || 720);
-      return monitorId ? `snapshot:${monitorId}:${rh}` : null;
+    case 'extract_evidence_image': {
+      const { feedItemId } = p as import('./job.types').ExtractEvidenceImagePayload;
+      return feedItemId ? `extract_evidence_image:${feedItemId}` : null;
     }
-    case 'run_brief': {
-      const { monitorId, profileId, locale } = p as RunBriefPayload;
-      const hourBucket = Math.floor(Date.now() / 3_600_000);
-      const loc = locale?.trim() || 'zh-CN';
-      return monitorId && profileId ? `brief:${monitorId}:${profileId}:${loc}:h${hourBucket}` : null;
+    case 'monitor_coverage_repair': {
+      const { monitorId } = p as import('./job.types').MonitorCoverageRepairPayload;
+      return monitorId ? `coverage_repair:${monitorId}` : null;
     }
     default:
       return null;
@@ -84,7 +87,7 @@ export function buildDedupeKey(input: EnqueueInput, config: ConfigService): stri
 }
 
 export function extractIndexFields(
-  type: EnqueueInput['type'],
+  _type: EnqueueInput['type'],
   payload: Record<string, unknown>,
 ): {
   sourceId?: string;
@@ -95,8 +98,5 @@ export function extractIndexFields(
   if (typeof payload.sourceId === 'string') out.sourceId = payload.sourceId;
   if (typeof payload.monitorId === 'string') out.monitorId = payload.monitorId;
   if (typeof payload.feedItemId === 'string') out.feedItemId = payload.feedItemId;
-  if (type === 'source_poll' || type === 'crawl_web') {
-    /* sourceId only */
-  }
   return out;
 }

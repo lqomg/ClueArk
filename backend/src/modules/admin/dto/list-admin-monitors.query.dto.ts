@@ -1,7 +1,13 @@
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 
-const SNAPSHOT_STATUSES = ['pending', 'computing', 'ready', 'failed', 'stale'] as const;
+const CREATE_STATUSES = ['processing', 'ready', 'failed'] as const;
+
+function toOptionalBoolean(value: unknown): boolean | undefined {
+  if (value === true || value === 'true' || value === '1') return true;
+  if (value === false || value === 'false' || value === '0') return false;
+  return undefined;
+}
 
 export class ListAdminMonitorsQueryDto {
   @IsOptional()
@@ -29,7 +35,13 @@ export class ListAdminMonitorsQueryDto {
   @IsString()
   ownerEmail?: string;
 
+  /** 按 createStatus 过滤 */
   @IsOptional()
-  @IsIn([...SNAPSHOT_STATUSES])
-  status?: (typeof SNAPSHOT_STATUSES)[number];
+  @IsIn([...CREATE_STATUSES])
+  createStatus?: (typeof CREATE_STATUSES)[number];
+
+  @IsOptional()
+  @Transform(({ value }) => toOptionalBoolean(value))
+  @IsBoolean()
+  isOfficial?: boolean;
 }

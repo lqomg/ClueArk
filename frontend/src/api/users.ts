@@ -17,7 +17,8 @@ export async function saveProfile(body: {
 }
 
 export async function changePassword(body: {
-  oldPassword: string;
+  /** 已有密码时必填；首次设置可省略 */
+  oldPassword?: string;
   newPassword: string;
 }): Promise<{ ok: true; access_token?: string }> {
   const { data } = await http.post<{ ok: true; access_token?: string }>('/users/me/password', body);

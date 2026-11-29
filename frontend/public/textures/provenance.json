@@ -1,0 +1,5 @@
+{
+  "origin": "produced from approved leather comp then resized to WebP for shipping weight",
+  "sourcePng": "frontend/public/textures/*.png (embedded impeccable:prompt)",
+  "approvedComp": ".impeccable/mocks/decision/challenger-leather.png"
+}

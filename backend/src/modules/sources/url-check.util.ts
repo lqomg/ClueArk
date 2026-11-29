@@ -1,4 +1,5 @@
 const MAX_REDIRECTS = 5;
+/** 默认直连探测超时；suggest 等路径可通过 opts.timeoutMs 拉长 */
 const TIMEOUT_MS = 3000;
 
 /** RSS 等最终必走 GET 拉取的场景用 get_only；其余 URL 仍优先 HEAD 省流量 */
@@ -85,6 +86,7 @@ async function fetchReachResponse(
 export async function checkUrlReachable(
   rawUrl: string,
   mode: UrlReachProbeMode = 'head_then_get',
+  opts?: { timeoutMs?: number },
 ): Promise<UrlReachabilityResult> {
   const parsed = normalizeUrl(rawUrl);
   if (!parsed) {
@@ -92,8 +94,10 @@ export async function checkUrlReachable(
   }
   const normalized = parsed.toString();
   let current = normalized;
+  const timeoutMs =
+    typeof opts?.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : TIMEOUT_MS;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const start = Date.now();
   try {
     for (let i = 0; i < MAX_REDIRECTS; i++) {

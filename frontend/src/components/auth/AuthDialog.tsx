@@ -17,6 +17,7 @@ export function AuthDialog({ intent, onClose, onComplete }: Props) {
   const setSession = useAuthStore((state) => state.setSession);
   const [mode, setMode] = useState<AuthLoginMode | null>(null);
 
+  // 仅在 intent 变化时播种模式；勿依赖 onClose（父组件未 memo 时会反复重置）
   useEffect(() => {
     if (!intent) {
       setMode(null);
@@ -90,9 +91,11 @@ export function AuthDialog({ intent, onClose, onComplete }: Props) {
             >
               {isRegister ? t('auth.register') : t('auth.dialogTitle')}
             </h2>
-            <p className="mt-2 text-[13px] leading-5 text-neutral-500">
-              {isRegister ? t('auth.registerSubtitle') : t('auth.dialogSubtitle')}
-            </p>
+            {!isRegister ? (
+              <p className="mt-2 text-[13px] leading-5 text-neutral-500">{t('auth.dialogSubtitle')}</p>
+            ) : (
+              <p className="mt-1.5 text-[13px] leading-5 text-neutral-500">{t('auth.registerSubtitle')}</p>
+            )}
           </div>
           <button
             type="button"

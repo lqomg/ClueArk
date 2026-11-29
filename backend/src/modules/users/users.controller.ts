@@ -2,28 +2,28 @@ import { Body, Controller, Get, NotFoundException, Post, Put, UseGuards } from '
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ForbidImpersonationGuard } from '../auth/guards/forbid-impersonation.guard';
 import { CurrentUser } from '../auth/decorators';
 import { ChangePasswordDto, SaveProfileDto } from './dto';
 import { toPlainObjectWithoutFields } from '../../common/utils';
 import type { User } from './schemas/user.schema';
-import { MonitorLocaleBriefService } from '../monitors/monitor-locale-brief.service';
 
 @Controller('users')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
-    private readonly monitorLocaleBrief: MonitorLocaleBriefService,
     private readonly jwtService: JwtService,
   ) {}
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   async getMe(@CurrentUser('userId') userId: string) {
-    const user = await this.usersService.findById(userId);
+    const user = await this.usersService.findByIdForMe(userId);
     if (!user) {
       throw new NotFoundException('user_not_found');
     }
-    return toPlainObjectWithoutFields<User>(user, ['password']);
+    const plain = toPlainObjectWithoutFields<User>(user, ['password']);
+    return { ...plain, hasPassword: user.hasPassword };
   }
 
   @Put('me/profile')
@@ -34,20 +34,18 @@ export class UsersController {
       timeZone: body.timeZone,
       locale: body.locale,
     });
+    const me = await this.usersService.findByIdForMe(userId);
     const plain = toPlainObjectWithoutFields<User>(user, ['password']);
-    if (localeChanged) {
-      void this.monitorLocaleBrief.enqueueBriefRunsForUser(userId);
-    }
-    return { ...plain, localeChanged };
+    return { ...plain, localeChanged, hasPassword: me?.hasPassword ?? false };
   }
 
   @Post('me/password')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard)
   async changePassword(@CurrentUser('userId') userId: string, @Body() body: ChangePasswordDto) {
     const user = await this.usersService.updatePassword(userId, body.oldPassword, body.newPassword);
     // 旧 token 因 passwordChangedAt 而失效，签发新 token 维持当前会话
     const access_token = this.jwtService.sign({
-      email: user.email,
+      ...(user.email ? { email: user.email } : {}),
       sub: String(user._id),
       role: user.role,
     });

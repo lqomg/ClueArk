@@ -1,5 +1,82 @@
+# Local env (keep *.env.example tracked)
 .env
 .env.*
+*.env
 !.env.example
-.agents/
-demo/
+!**/.env.example
+
+# Secrets & credentials (never commit)
+*.p8
+*firebase*admin*sdk*.json
+firebase-admin-sdk.json
+*billing*.json
+google-play-service-account.json
+google-services.json
+GoogleService-Info.plist
+*.keystore
+pass.txt
+!*.example
+!*.example.*
+!*.example.txt
+
+# Don't sync user-specific SQLite databases
+.project/*.sqlite
+
+# Don't sync SQLite auxiliary files
+.project/*.sqlite-wal
+.project/*.sqlite-shm
+
+# Don't sync temporary files
+.project/.temp/**
+
+# Don't sync user-specific files
+.project/complete_drafts.txt
+.project/localProjectSettings.json
+.project/localProjectSwap.json
+copilot-messages.log
+
+# Archive formats
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.gz
+*.bz2
+*.xz
+
+# Expo prebuild 原生工程（配置见 app/app.json，本地 npm run prebuild 生成）
+app/ios/
+app/android/
+node_modules/
+# 仓库根目录下的原生目录（若有）
+ios/
+android/
+
+.wrangler/
+
+# Windows executables and installers
+*.exe
+*.msi
+*.bat
+*.cmd
+*.com
+*.scr
+*.dll
+
+# macOS executables and disk images
+*.dmg
+*.pkg
+
+# Disk images and virtual machine files
+*.iso
+*.img
+*.vhd
+*.vmdk
+
+# System files
+.DS_Store
+
+.project/attachments/files/**

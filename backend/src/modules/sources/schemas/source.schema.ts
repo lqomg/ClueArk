@@ -1,41 +1,25 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document } from 'mongoose';
+import { SOCIAL_PLATFORMS, type SocialPlatform } from '../social-platform';
 import { SOURCE_KINDS, type SourceKind } from '../source-kind';
+import { SOURCE_WEB_MODES, type SourceWebMode } from '../source-web';
+import {
+  SOURCE_PROFILE_CONFIDENCES,
+  SOURCE_PROFILE_SOURCE_ROLES,
+  type SourceProfileConfidence,
+  type SourceProfileSourceRole,
+} from '../source-profile';
+import {
+  SOURCE_PROFILE_AUDIENCES,
+  SOURCE_PROFILE_CONTENT_LANGUAGES,
+  SOURCE_PROFILE_CONTENT_TYPES,
+  SOURCE_PROFILE_GEO_MARKETS,
+  SOURCE_PROFILE_INDUSTRIES,
+  SOURCE_PROFILE_UPDATE_CADENCES,
+  SOURCE_PROFILE_VERTICALS,
+} from '../source-profile-taxonomy';
 
 export type SourceDocument = Source & Document;
-
-@Schema({ _id: false })
-export class SourceWebCrawlSelectors {
-  @Prop({ required: true, trim: true, maxlength: 512 })
-  item: string;
-
-  @Prop({ required: true, trim: true, maxlength: 512 })
-  link: string;
-
-  @Prop({ required: true, trim: true, maxlength: 512 })
-  title: string;
-
-  @Prop({ trim: true, maxlength: 512 })
-  summary?: string;
-
-  @Prop({ trim: true, maxlength: 512 })
-  date?: string;
-}
-export const SourceWebCrawlSelectorsSchema = SchemaFactory.createForClass(SourceWebCrawlSelectors);
-
-@Schema({ _id: false })
-export class SourceWeb {
-  @Prop({ required: true, trim: true, maxlength: 2048 })
-  url: string;
-
-  /** 爬虫请求的列表页；缺省用 url */
-  @Prop({ trim: true, maxlength: 2048 })
-  crawlListUrl?: string;
-
-  @Prop({ type: SourceWebCrawlSelectorsSchema })
-  crawlSelectors?: SourceWebCrawlSelectors;
-}
-export const SourceWebSchema = SchemaFactory.createForClass(SourceWeb);
 
 @Schema({ _id: false })
 export class SourceRss {
@@ -50,46 +34,153 @@ export class SourceRss {
 }
 export const SourceRssSchema = SchemaFactory.createForClass(SourceRss);
 
-export type HotApiMapper = {
-  /**
-   * items 数组路径（简化语法：`$.a.b[0].c`；仅支持 dot + 数字下标，不支持表达式）
-   * 缺省为 `$.items`
-   */
-  itemsPath: string;
-  /** 每条 item 的标题路径；缺省 `$.title` */
-  titlePath?: string;
-  /** 每条 item 的链接路径；缺省 `$.url` */
-  urlPath?: string;
-  /** 可选：每条 item 的 id 路径；缺省 `$.id` */
-  idPath?: string;
-  /** 可选：每条 item 的发布时间路径；缺省 `$.pubDate` */
-  pubDatePath?: string;
-  /** 可选：每条 item 的摘要路径；缺省 `$.summary` */
-  summaryPath?: string;
-};
-
-/** 热点 API：单 URL 拉取，通过 mapper 将 JSON 转换为 items 格式 */
+/** 普通网页信源：列表页 / sitemap / 单页。 */
 @Schema({ _id: false })
-export class SourceHotApi {
-  /** 单一接口 URL（返回 JSON；通过 formatter 映射为 items） */
+export class SourceWeb {
   @Prop({ required: true, trim: true, maxlength: 2048 })
   url: string;
 
-  @Prop({ type: Date, default: null })
-  lastPollAt: Date | null;
+  @Prop({ type: String, enum: SOURCE_WEB_MODES, default: 'list' })
+  mode: SourceWebMode;
 
-  /**
-   * 可选：声明式映射配置（不执行脚本），将任意 JSON 映射为 items 数组。
-   */
-  @Prop({ type: Object, default: null })
-  mapper: HotApiMapper | null;
+  @Prop({ default: '', trim: true, maxlength: 300 })
+  listItemSelector: string;
+
+  @Prop({ default: '', trim: true, maxlength: 300 })
+  linkSelector: string;
+
+  @Prop({ default: '', trim: true, maxlength: 300 })
+  titleSelector: string;
+
+  @Prop({ default: '', trim: true, maxlength: 300 })
+  summarySelector: string;
+
+  @Prop({ default: '', trim: true, maxlength: 300 })
+  publishedAtSelector: string;
+
+  @Prop({ type: [{ type: String, trim: true, maxlength: 200 }], default: [] })
+  includePatterns: string[];
+
+  @Prop({ type: [{ type: String, trim: true, maxlength: 200 }], default: [] })
+  excludePatterns: string[];
+
+  @Prop({ default: '', trim: true, maxlength: 128 })
+  lastContentHash: string;
+
+  @Prop({ type: Date, default: null })
+  lastSuccessAt: Date | null;
+
+  @Prop({ type: Date, default: null })
+  lastErrorAt: Date | null;
+
+  @Prop({ default: '', trim: true, maxlength: 500 })
+  lastError: string;
 }
-export const SourceHotApiSchema = SchemaFactory.createForClass(SourceHotApi);
+export const SourceWebSchema = SchemaFactory.createForClass(SourceWeb);
+
+/** 给检索与 LLM 选源使用的统一信源画像 */
+@Schema({ _id: false })
+export class SourceProfile {
+  @Prop({ default: '', trim: true, maxlength: 2000 })
+  summary: string;
+
+  @Prop({ default: '', trim: true, maxlength: 2000 })
+  coverage: string;
+
+  @Prop({ default: '', trim: true, maxlength: 1000 })
+  exclusions: string;
+
+  @Prop({ type: [{ type: String, trim: true, maxlength: 64 }], default: [] })
+  tags: string[];
+
+  @Prop({ type: [{ type: String, enum: SOURCE_PROFILE_GEO_MARKETS }], default: [] })
+  geoMarkets: string[];
+
+  @Prop({ type: [{ type: String, enum: SOURCE_PROFILE_VERTICALS }], default: [] })
+  verticals: string[];
+
+  @Prop({ type: [{ type: String, enum: SOURCE_PROFILE_INDUSTRIES }], default: [] })
+  industries: string[];
+
+  @Prop({ type: [{ type: String, enum: SOURCE_PROFILE_CONTENT_LANGUAGES }], default: [] })
+  languages: string[];
+
+  @Prop({ type: [{ type: String, enum: SOURCE_PROFILE_CONTENT_TYPES }], default: [] })
+  contentTypes: string[];
+
+  @Prop({ type: [{ type: String, trim: true, maxlength: 64 }], default: [] })
+  topics: string[];
+
+  @Prop({ type: String, enum: SOURCE_PROFILE_UPDATE_CADENCES, default: 'daily' })
+  updateCadence: string;
+
+  @Prop({ type: String, enum: SOURCE_PROFILE_AUDIENCES, default: 'professional' })
+  audience: string;
+
+  @Prop({ type: String, enum: SOURCE_PROFILE_SOURCE_ROLES, default: 'other' })
+  sourceRole: SourceProfileSourceRole;
+
+  @Prop({ type: String, enum: SOURCE_PROFILE_CONFIDENCES, default: 'manual' })
+  confidence: SourceProfileConfidence;
+
+  @Prop({ type: Date, default: null })
+  updatedAt: Date | null;
+}
+export const SourceProfileSchema = SchemaFactory.createForClass(SourceProfile);
+
+/** 衡/扩源选出溯源（审计：由哪个专题发现；启用后仍保留） */
+@Schema({ _id: false })
+export class SourceExpandOrigin {
+  @Prop({ required: true, trim: true, maxlength: 24 })
+  monitorId: string;
+
+  /** 扩源任务溯源：ObjectId 或 `heng-suggest:${monitorId}` 等前缀形式 */
+  @Prop({ trim: true, maxlength: 80 })
+  expandJobId?: string;
+
+  @Prop({ type: Date, default: () => new Date() })
+  requestedAt: Date;
+}
+export const SourceExpandOriginSchema = SchemaFactory.createForClass(SourceExpandOrigin);
+
+/** 社交账号信源（X 等） */
+@Schema({ _id: false })
+export class SourceSocial {
+  @Prop({ type: String, enum: SOCIAL_PLATFORMS, required: true })
+  platform: SocialPlatform;
+
+  /** 平台用户 ID（X snowflake） */
+  @Prop({ required: true, trim: true, maxlength: 32 })
+  userId: string;
+
+  @Prop({ required: true, trim: true, maxlength: 64 })
+  screenName: string;
+
+  @Prop({ trim: true, maxlength: 2048 })
+  profileUrl?: string;
+
+  /** 平台公开简介，原始资料；AI 选源说明放在 sourceProfile */
+  @Prop({ default: '', trim: true, maxlength: 2000 })
+  bio: string;
+
+  /** 增量水位：已入库的最新帖子 ID */
+  @Prop({ trim: true, maxlength: 32, default: null })
+  lastSeenPostId: string | null;
+
+  @Prop({ type: Date, default: null })
+  lastSuccessAt: Date | null;
+
+  @Prop({ type: Date, default: null })
+  lastErrorAt: Date | null;
+
+  @Prop({ default: '', trim: true, maxlength: 500 })
+  lastError: string;
+}
+export const SourceSocialSchema = SchemaFactory.createForClass(SourceSocial);
 
 /**
  * 全站统一信源。
- * `isOfficial`：启动时自 built-in-catalog 注入的种子信源；管理员/演示账号可在后台修改或软删除。
- * `createdBy`：null 为运营在后台维护的信源；非 null 为用户贡献（预留）。
+ * 信源池由系统内置种子与管理员后台维护的信源共同组成，不做来源归属区分。
  */
 @Schema({ timestamps: true })
 export class Source {
@@ -99,43 +190,42 @@ export class Source {
   @Prop({ required: true, trim: true, maxlength: 200 })
   displayName: string;
 
-  @Prop({ required: true, maxlength: 512, index: true })
+  @Prop({ required: true, maxlength: 512 })
   fingerprint: string;
-
-  @Prop({ type: SourceWebSchema })
-  web?: SourceWeb;
 
   @Prop({ type: SourceRssSchema })
   rss?: SourceRss;
 
-  @Prop({ type: SourceHotApiSchema })
-  hot?: SourceHotApi;
+  @Prop({ type: SourceSocialSchema })
+  social?: SourceSocial;
+
+  @Prop({ type: SourceWebSchema })
+  web?: SourceWeb;
+
+  @Prop({ type: SourceProfileSchema, default: () => ({}) })
+  sourceProfile: SourceProfile;
 
   @Prop({ default: '', trim: true, maxlength: 2000 })
   note: string;
 
-  @Prop({ trim: true, maxlength: 512, default: null })
-  avatarUrl: string | null;
-
-  /** 启动种子注入的官方信源 */
-  @Prop({ default: false, index: true })
-  isOfficial: boolean;
-
-  /** null 表示非用户自建（运营池或种子） */
-  @Prop({ type: Types.ObjectId, ref: 'User', default: null, index: true })
-  createdBy: Types.ObjectId | null;
+  /** R2 对象 key（如 source-avatars/<sha256-32>.png）；公开 URL 由 API 序列化时拼接 */
+  @Prop({ trim: true, maxlength: 200, default: null })
+  avatarKey: string | null;
 
   @Prop({ default: true, index: true })
   enabled: boolean;
 
+  @Prop({ type: SourceExpandOriginSchema, default: null })
+  expandOrigin: SourceExpandOrigin | null;
+
   @Prop({ default: 0 })
   sortOrder: number;
 
-  /** 被多少监控引用；>0 时新条目走 pipeline */
+  /** 被多少监控引用（引用计数）；ingest 向量化不依赖此字段，LLM 富化扫库仍用 >0 */
   @Prop({ default: 0, index: true })
   monitoredByCount: number;
 
-  /** 轮询间隔（秒）；RSS / Hot API / 调度器使用 */
+  /** 轮询间隔（秒）；RSS 调度器使用 */
   @Prop({ default: null })
   pollIntervalSec: number | null;
 
@@ -151,10 +241,17 @@ export class Source {
 
 export const SourceSchema = SchemaFactory.createForClass(Source);
 
+// partial 仅用 deletedAt:null（勿用 $exists:false：$or 形态在部分 Mongo 版本建索引会失败）
 SourceSchema.index(
   { fingerprint: 1 },
-  { unique: true, partialFilterExpression: { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] } },
+  { unique: true, partialFilterExpression: { deletedAt: null } },
 );
 
 SourceSchema.index({ enabled: 1, sortOrder: 1, displayName: 1 });
 SourceSchema.index({ enabled: 1, kind: 1, updatedAt: -1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.tags': 1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.industries': 1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.geoMarkets': 1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.verticals': 1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.languages': 1 });
+SourceSchema.index({ enabled: 1, 'sourceProfile.sourceRole': 1 });

@@ -13,6 +13,11 @@ build/
 .env
 .env.*
 !.env.example
+.env.signing
+
+# Tauri updater private key（公钥 updater.key.pub 可保留）
+.tauri/updater.key
+updater.key
 
 # IDE
 .vscode/

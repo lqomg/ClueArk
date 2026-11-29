@@ -9,5 +9,4 @@ export const REQUIRED_ENV_KEYS = [
   'REDIS_URL',
   'QDRANT_URL',
   'FEED_EMBEDDING_API_KEY',
-  'DEEPSEEK_API_KEY',
 ] as const;

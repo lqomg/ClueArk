@@ -1,6 +1,4 @@
-import { QdrantClient } from '@qdrant/js-client-rest';
 import IORedis from 'ioredis';
-import { ensureQdrantCollections, resolveEmbeddingDimensions } from '../modules/vector-store/collections.setup';
 import {
   REQUIRED_ENV_KEYS,
   WORKER_READY_KEY,
@@ -40,23 +38,6 @@ export async function assertRedisReachable(redisUrl: string): Promise<IORedis> {
     await redis.quit().catch(() => undefined);
     const msg = e instanceof Error ? e.message : String(e);
     throw new PlatformBootstrapError(`无法连接 Redis（${redisUrl}）：${msg}`);
-  }
-}
-
-export async function assertQdrantReady(qdrantUrl: string): Promise<void> {
-  const feedCollection = process.env.QDRANT_COLLECTION_FEED?.trim() || 'feed_items';
-  const monitorCollection = process.env.QDRANT_COLLECTION_MONITORS?.trim() || 'monitors';
-  const client = new QdrantClient({ url: qdrantUrl });
-  try {
-    await ensureQdrantCollections(
-      client,
-      feedCollection,
-      monitorCollection,
-      resolveEmbeddingDimensions(process.env.FEED_EMBEDDING_DIMENSIONS),
-    );
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    throw new PlatformBootstrapError(`Qdrant 初始化失败（${qdrantUrl}）：${msg}`);
   }
 }
 

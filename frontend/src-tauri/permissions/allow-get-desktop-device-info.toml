@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-get-desktop-device-info"
+description = "Allows reading stable desktop device info for user_devices registration."
+commands.allow = ["get_desktop_device_info"]

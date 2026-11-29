@@ -1,22 +1,23 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
-import { I18nService, I18nValidationExceptionFilter, i18nValidationErrorFactory } from 'nestjs-i18n';
+import { Reflector } from '@nestjs/core';
+import { I18nService, i18nValidationErrorFactory } from 'nestjs-i18n';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { LoggerService } from './modules/logger/logger.service';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { AllExceptionsFilter, SafeI18nValidationExceptionFilter } from './common/filters';
 import { TransformInterceptor } from './common/interceptors';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { getLogFilePattern } from './modules/logger/logger.config';
 import {
   assertRequiredEnv,
   assertRedisReachable,
   waitForWorkerReady,
 } from './bootstrap/platform-bootstrap';
 
-import * as fs from 'fs';
-import * as path from 'path';
+import { json, urlencoded } from 'express';
 import * as os from 'os';
 
 
@@ -47,6 +48,9 @@ async function bootstrap() {
     app = await NestFactory.create<NestExpressApplication>(AppModule, {
       bufferLogs: true,
     });
+    app.enableShutdownHooks();
+    app.use(json({ limit: '5mb' }));
+    app.use(urlencoded({ limit: '5mb', extended: true }));
     assertRequiredEnv();
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
@@ -54,13 +58,6 @@ async function bootstrap() {
   }
 
 
-  const uploadsDir = path.join(process.cwd(), 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
-
-  app.useStaticAssets(uploadsDir, { prefix: '/uploads' });
-  app.useStaticAssets(uploadsDir, { prefix: '/api/uploads' });
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
 
   const loggerService = app.get(LoggerService);
@@ -70,9 +67,9 @@ async function bootstrap() {
     const i18n = app.get(I18nService);
     app.useGlobalFilters(
       new AllExceptionsFilter(exceptionLogger, i18n as I18nService),
-      new I18nValidationExceptionFilter({ detailedErrors: false }),
+      new SafeI18nValidationExceptionFilter({ detailedErrors: false }),
     );
-    app.useGlobalInterceptors(new TransformInterceptor());
+    app.useGlobalInterceptors(new TransformInterceptor(app.get(Reflector)));
     const connection = app.get<Connection>(getConnectionToken());
     await connection.asPromise();
 
@@ -115,7 +112,7 @@ async function bootstrap() {
       logger.log(`🌐 可访问地址: ${hosts.map((host) => `${protocol}://${host}:${port}`).join(', ')}`);
     }
 
-    logger.log(`📋 日志目录: logs/`);
+    logger.log(`📋 日志文件: ${getLogFilePattern().replace('%DATE%', '*')}`);
   } catch (error: unknown) {
 
     const err = error instanceof Error ? error : new Error(String(error));

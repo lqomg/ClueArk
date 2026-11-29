@@ -24,10 +24,20 @@ void i18n.use(initReactI18next).init({
 
 export function changeWebLanguage(
   locale: WebSupportedLocale,
-  opts?: { persist?: boolean },
+  options?: { persist?: boolean },
 ): void {
-  if (opts?.persist !== false) setWebLocale(locale);
+  const persist = options?.persist !== false;
+  if (persist) {
+    setWebLocale(locale);
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale;
+  }
   void i18n.changeLanguage(locale);
+}
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = initialLocale;
 }
 
 export default i18n;

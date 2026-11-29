@@ -1,26 +1,8 @@
-import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { SourceWebCrawlSelectorsPatchDto } from './source-web-crawl-selectors.dto';
-import { SourceHotApiPatchDto } from './source-hot-api-patch.dto';
-
-export class SourceWebPatchDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(8)
-  @MaxLength(2048)
-  url?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(2048)
-  crawlListUrl?: string;
-
-  @IsOptional()
-  @ValidateIf((_, v) => v != null)
-  @ValidateNested()
-  @Type(() => SourceWebCrawlSelectorsPatchDto)
-  crawlSelectors?: SourceWebCrawlSelectorsPatchDto | null;
-}
+import { SourceSocialPatchDto } from './source-social.dto';
+import { SourceWebPatchDto } from './source-web.dto';
+import { SourceProfileDto } from './source-profile.dto';
 
 export class SourceRssPatchDto {
   @IsOptional()
@@ -55,23 +37,28 @@ export class UpdateSourceDto {
 
   @IsOptional()
   @ValidateNested()
-  @Type(() => SourceWebPatchDto)
-  web?: SourceWebPatchDto;
-
-  @IsOptional()
-  @ValidateNested()
   @Type(() => SourceRssPatchDto)
   rss?: SourceRssPatchDto;
 
   @IsOptional()
   @ValidateNested()
-  @Type(() => SourceHotApiPatchDto)
-  hot?: SourceHotApiPatchDto;
+  @Type(() => SourceSocialPatchDto)
+  social?: SourceSocialPatchDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SourceWebPatchDto)
+  web?: SourceWebPatchDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SourceProfileDto)
+  sourceProfile?: SourceProfileDto;
 
   @IsOptional()
   @IsString()
-  @MaxLength(512)
-  avatarUrl?: string | null;
+  @MaxLength(200)
+  avatarKey?: string | null;
 
   @IsOptional()
   @IsBoolean()
@@ -83,6 +70,7 @@ export class UpdateSourceDto {
 
   @IsOptional()
   @IsInt()
-  @Min(30)
+  @Min(60)
+  @Max(86400)
   pollIntervalSec?: number | null;
 }

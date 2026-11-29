@@ -7,8 +7,8 @@ export function FormFeedback({ type, message }: { type: 'error' | 'success'; mes
       className={cn(
         'rounded-lg border px-3 py-2 text-sm',
         type === 'error'
-          ? 'border-red-500/25 bg-red-500/10 text-red-200'
-          : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200',
+          ? 'border-ark-danger/30 bg-ark-danger/10 text-ark-danger'
+          : 'border-ark-green-text/30 bg-ark-green-tint/70 text-ark-green-text',
       )}
     >
       {message}

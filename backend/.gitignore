@@ -21,6 +21,8 @@ build/
 *.swo
 *~
 
+package-lock.json
+
 # OS
 .DS_Store
 Thumbs.db
@@ -29,8 +31,8 @@ Thumbs.db
 logs/
 *.log
 
-# Testing
-coverage/
+# Testing（仅根目录覆盖率报告；勿忽略 src/**/coverage 业务模块）
+/coverage/
 .nyc_output/
 
 # Temporary files
@@ -41,3 +43,10 @@ coverage/
 .env.local
 .env.*
 !.env.example
+
+# Credentials（勿提交；见 keys/README.md 与 *.example）
+*.p8
+firebase-admin-sdk.json
+*firebase*admin*sdk*.json
+*billing*.json
+google-play-service-account.json

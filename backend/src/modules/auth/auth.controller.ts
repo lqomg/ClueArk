@@ -1,24 +1,38 @@
 import {
   Body,
   Controller,
+  Headers,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { CurrentUser } from './decorators';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import {
+  DeleteAccountDto,
+  ExchangeImpersonationDto,
   LoginDto,
   GoogleLoginDto,
+  AppleLoginDto,
+  BindEmailDto,
   LoginOtpDto,
+  PhoneLoginDto,
+  PhoneSendCodeDto,
   RegisterDto,
   ResetPasswordDto,
   SendRegisterCodeDto,
   SendResetCodeDto,
 } from './dto';
+import { ImpersonationService } from './impersonation.service';
+import { ForbidImpersonationGuard } from './guards/forbid-impersonation.guard';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly impersonationService: ImpersonationService,
+  ) {}
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -30,8 +44,21 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('google')
-  loginWithGoogle(@Body() dto: GoogleLoginDto) {
-    return this.authService.loginWithGoogle(dto.idToken);
+  loginWithGoogle(
+    @Body() dto: GoogleLoginDto,
+    @Headers('x-time-zone') clientTimeZone?: string,
+  ) {
+    return this.authService.loginWithGoogle(dto.idToken, clientTimeZone);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('apple')
+  loginWithApple(
+    @Body() dto: AppleLoginDto,
+    @Headers('x-time-zone') clientTimeZone?: string,
+  ) {
+    return this.authService.loginWithApple(dto, clientTimeZone);
   }
 
   @UseGuards(ThrottlerGuard)
@@ -50,6 +77,51 @@ export class AuthController {
 
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('phone/send-code')
+  sendPhoneLoginCode(@Body() dto: PhoneSendCodeDto) {
+    return this.authService.sendPhoneLoginCode(dto.phone);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Post('phone/login')
+  loginWithPhone(
+    @Body() dto: PhoneLoginDto,
+    @Headers('x-time-zone') clientTimeZone?: string,
+  ) {
+    return this.authService.loginWithPhone(dto.phone, dto.code, clientTimeZone);
+  }
+
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('phone/bind/send-code')
+  sendBindPhoneCode(@CurrentUser('userId') userId: string, @Body() dto: PhoneSendCodeDto) {
+    return this.authService.sendBindPhoneCode(userId, dto.phone);
+  }
+
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('phone/bind')
+  bindPhone(@CurrentUser('userId') userId: string, @Body() dto: PhoneLoginDto) {
+    return this.authService.bindPhone(userId, dto.phone, dto.code);
+  }
+
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('email/bind/send-code')
+  sendBindEmailCode(@CurrentUser('userId') userId: string, @Body() dto: SendRegisterCodeDto) {
+    return this.authService.sendBindEmailCode(userId, dto.email);
+  }
+
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('email/bind')
+  bindEmail(@CurrentUser('userId') userId: string, @Body() dto: BindEmailDto) {
+    return this.authService.bindEmail(userId, dto.email, dto.code);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('register/send-code')
   sendRegisterCode(@Body() dto: SendRegisterCodeDto) {
     return this.authService.sendRegisterCode(dto.email);
@@ -58,8 +130,11 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  register(
+    @Body() dto: RegisterDto,
+    @Headers('x-time-zone') clientTimeZone?: string,
+  ) {
+    return this.authService.register(dto, clientTimeZone);
   }
 
   @UseGuards(ThrottlerGuard)
@@ -74,5 +149,35 @@ export class AuthController {
   @Post('password-reset/confirm')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPasswordWithCode(dto.email, dto.code, dto.newPassword);
+  }
+
+  /** 运营一次性兑换码 → 短期用户 JWT（不触达 lastSeen / 不挤掉用户会话） */
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('impersonate/exchange')
+  exchangeImpersonation(@Body() dto: ExchangeImpersonationDto) {
+    return this.impersonationService.exchangeCode(dto.code);
+  }
+
+  /**
+   * 账号注销接口（Google Play 合规要求）。
+   * 用户通过官网页面输入邮箱和密码即可删除账号。
+   */
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post('delete-account')
+  deleteAccount(@Body() dto: DeleteAccountDto) {
+    return this.authService.deleteAccount(dto);
+  }
+
+  /**
+   * 应用内账号注销（App Store 5.1.1(v)）。
+   * 需登录态；删除当前用户及其关联数据。
+   */
+  @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post('me/delete')
+  deleteMyAccount(@CurrentUser('userId') userId: string) {
+    return this.authService.deleteAccountByUserId(userId);
   }
 }

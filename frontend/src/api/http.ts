@@ -1,9 +1,16 @@
 import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/authStore';
-import { getWebLocale } from '@/lib/localeStorage';
+import { getRequestLocale } from '@/lib/localeStorage';
+import { getDeviceTimeZone } from '@/lib/datetime';
+import { resolveApiBase } from '@/lib/api-base';
 import { tr } from '@/i18n/tr';
 
-const baseURL = import.meta.env.VITE_API_BASE?.replace(/\/$/, '') || '/api';
+const baseURL = resolveApiBase();
+
+function looksLikeHtml(text: string): boolean {
+  const head = text.trimStart().slice(0, 32).toLowerCase();
+  return head.startsWith('<!doctype') || head.startsWith('<html');
+}
 
 export class ApiError extends Error {
   status: number;
@@ -30,6 +37,9 @@ function unwrapBody(status: number, raw: unknown): unknown {
     try {
       body = text ? JSON.parse(text) : null;
     } catch {
+      if (looksLikeHtml(text)) {
+        throw new ApiError(tr('http.unexpectedHtml'), status);
+      }
       throw new ApiError(text || tr('http.invalidJson'), status);
     }
   }
@@ -58,9 +68,10 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (token) {
     config.headers.set('Authorization', `Bearer ${token}`);
   }
-  const locale = getWebLocale();
+  const locale = getRequestLocale();
   config.headers.set('Accept-Language', locale);
   config.headers.set('x-lang', locale);
+  config.headers.set('x-time-zone', getDeviceTimeZone());
   const data = config.data;
   if (data != null && !(data instanceof FormData) && !config.headers.get('Content-Type')) {
     config.headers.set('Content-Type', 'application/json');
@@ -77,13 +88,23 @@ http.interceptors.response.use(
   (error: AxiosError<Record<string, unknown>>) => {
     const res = error.response;
     const status = res?.status ?? 0;
-    if (status === 401) {
+    // 仅当请求携带 token（会话过期）时清会话并跳登录；访客请求 401 只抛错
+    const hadAuthToken = Boolean(error.config?.headers?.get?.('Authorization'));
+    if (status === 401 && hadAuthToken) {
       useAuthStore.getState().clear();
       if (typeof window !== 'undefined') {
         const path = window.location.pathname;
-        if (!path.startsWith('/login') && !path.startsWith('/register')) {
-          const next = encodeURIComponent(path + window.location.search);
-          window.location.replace(`/login?from=${next}`);
+        if (
+          !path.startsWith('/register') &&
+          !path.startsWith('/forgot-password') &&
+          !path.startsWith('/impersonate') &&
+          !(path === '/' && new URLSearchParams(window.location.search).get('auth') === 'login')
+        ) {
+          const next = path + window.location.search;
+          const params = new URLSearchParams();
+          params.set('auth', 'login');
+          if (path !== '/') params.set('from', next);
+          window.location.replace(`/?${params.toString()}`);
         }
       }
     }

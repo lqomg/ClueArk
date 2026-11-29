@@ -1,12 +1,18 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getLegalTermsPath } from '@/lib/legalUrls';
 
+/** 跳转到正式用户协议文稿 */
 export function LegalTermsPage() {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    window.location.replace(getLegalTermsPath(i18n.language));
+  }, [i18n.language]);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 text-sm leading-relaxed text-ark-muted">
-      <h1 className="text-xl font-semibold text-ark-text">{t('legal.termsTitle')}</h1>
-      <p className="mt-4">{t('legal.termsBody')}</p>
+    <div className="flex min-h-dvh items-center justify-center bg-white text-[13px] text-neutral-500">
+      正在打开用户协议…
     </div>
   );
 }

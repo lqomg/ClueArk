@@ -1,6 +1,5 @@
 import { http } from './http';
 import type {
-  DevelopmentEvidenceItem,
   HomeFeedResponse,
   HomeFeedStreamTab,
   MonitorDevelopment,
@@ -12,13 +11,12 @@ export interface ListMonitorDevelopmentsQuery {
   page?: number;
   pageSize?: number;
   recentHours?: number;
-  sort?: 'timeline' | 'updated';
 }
 
-function buildQuery(params: object): string {
+function buildQuery(params: ListMonitorDevelopmentsQuery): string {
   const p = new URLSearchParams();
-  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
-    if (value != null && value !== '') p.set(key, String(value));
+  for (const [key, value] of Object.entries(params)) {
+    if (value != null) p.set(key, String(value));
   }
   const qs = p.toString();
   return qs ? `?${qs}` : '';
@@ -44,16 +42,17 @@ export async function getMonitorDevelopment(
   return data;
 }
 
-export async function listDevelopmentEvidence(
+export async function getMonitorDevelopmentByAlert(
   monitorId: string,
-  developmentId: string,
-): Promise<{ items: DevelopmentEvidenceItem[] }> {
-  const { data } = await http.get<{ items: DevelopmentEvidenceItem[] }>(
-    `/monitors/${encodeURIComponent(monitorId)}/developments/${encodeURIComponent(developmentId)}/evidence`,
+  alertId: string,
+): Promise<MonitorDevelopment> {
+  const { data } = await http.get<MonitorDevelopment>(
+    `/monitors/${encodeURIComponent(monitorId)}/developments/by-alert/${encodeURIComponent(alertId)}`,
   );
   return data;
 }
 
+/** Query for the cross-topic recent progress inbox. */
 export interface HomeFeedQuery {
   recentHours?: number;
   tab?: HomeFeedStreamTab;
@@ -77,4 +76,8 @@ export async function getMorningBriefing(
     `/users/me/morning-briefing${buildQuery(query)}`,
   );
   return data;
+}
+
+export async function markMonitorRead(monitorId: string): Promise<void> {
+  await http.post(`/monitors/${encodeURIComponent(monitorId)}/read-cursor`);
 }

@@ -4,9 +4,43 @@
       "id": "builtin-rss-36kr",
       "kind": "rss",
       "name": "36氪",
-      "feedUrl": "https://36kr.com/feed",
+      "feedUrl": "https://www.36kr.com/feed",
       "siteUrl": "https://www.36kr.com/",
-      "description": "36氪官方 RSS/Atom 订阅源。覆盖最新文章，适合阅读器订阅与采集管线增量拉取。"
+      "description": "36氪官方 RSS/Atom 订阅源。覆盖最新文章，适合阅读器订阅与采集管线增量拉取。",
+      "sourceProfile": {
+        "summary": "36氪官方 RSS/Atom 订阅源。覆盖最新文章，适合阅读器订阅与采集管线增量拉取。",
+        "coverage": "36氪官方 RSS/Atom 订阅源。覆盖最新文章，适合阅读器订阅与采集管线增量拉取，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "科技",
+          "互联网",
+          "创业",
+          "融资",
+          "商业科技"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-ifanr",
@@ -14,7 +48,39 @@
       "name": "爱范儿",
       "feedUrl": "https://www.ifanr.com/feed",
       "siteUrl": "https://www.ifanr.com/",
-      "description": "爱范儿官方 RSS 订阅源。覆盖最新文章，偏消费电子、互联网产品与科技生活方式。"
+      "description": "爱范儿官方 RSS 订阅源。覆盖最新文章，偏消费电子、互联网产品与科技生活方式。",
+      "sourceProfile": {
+        "summary": "爱范儿官方 RSS 订阅源。覆盖最新文章，偏消费电子、互联网产品与科技生活方式。",
+        "coverage": "爱范儿官方 RSS 订阅源。覆盖最新文章，偏消费电子、互联网产品与科技生活方式，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "消费电子",
+          "互联网产品",
+          "科技生活方式"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-sspai",
@@ -22,7 +88,40 @@
       "name": "少数派",
       "feedUrl": "https://sspai.com/feed",
       "siteUrl": "https://sspai.com/",
-      "description": "少数派官方 RSS 订阅源。效率工具、数字生活与软硬件体验类文章更新。"
+      "description": "少数派官方 RSS 订阅源。效率工具、数字生活与软硬件体验类文章更新。",
+      "sourceProfile": {
+        "summary": "少数派官方 RSS 订阅源。效率工具、数字生活与软硬件体验类文章更新。",
+        "coverage": "少数派官方 RSS 订阅源。效率工具、数字生活与软硬件体验类文章更新，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "效率工具",
+          "数字生活",
+          "软件",
+          "硬件体验"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-solidot",
@@ -30,7 +129,39 @@
       "name": "Solidot",
       "feedUrl": "https://www.solidot.org/index.rss",
       "siteUrl": "https://www.solidot.org/",
-      "description": "Solidot 官方 RSS 订阅源。偏开源、极客向短讯与科技资讯聚合。"
+      "description": "Solidot 官方 RSS 订阅源。偏开源、极客向短讯与科技资讯聚合。",
+      "sourceProfile": {
+        "summary": "Solidot 官方 RSS 订阅源。偏开源、极客向短讯与科技资讯聚合。",
+        "coverage": "Solidot 官方 RSS 订阅源。偏开源、极客向短讯与科技资讯聚合，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "开源",
+          "极客文化",
+          "科技资讯"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-qbitai",
@@ -38,7 +169,40 @@
       "name": "量子位",
       "feedUrl": "https://www.qbitai.com/feed",
       "siteUrl": "https://www.qbitai.com/",
-      "description": "量子位官方 RSS 订阅源。AI 与硬科技相关资讯与深度文章更新。"
+      "description": "量子位官方 RSS 订阅源。AI 与硬科技相关资讯与深度文章更新。",
+      "sourceProfile": {
+        "summary": "量子位官方 RSS 订阅源。AI 与硬科技相关资讯与深度文章更新。",
+        "coverage": "量子位官方 RSS 订阅源。AI 与硬科技相关资讯与深度文章更新，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "人工智能",
+          "硬科技",
+          "模型应用",
+          "产业动态"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-leiphone",
@@ -46,7 +210,40 @@
       "name": "雷锋网",
       "feedUrl": "https://www.leiphone.com/feed",
       "siteUrl": "https://www.leiphone.com/",
-      "description": "雷锋网官方 RSS 订阅源。聚焦人工智能、产业互联网、智能汽车等商业科技报道。"
+      "description": "雷锋网官方 RSS 订阅源。聚焦人工智能、产业互联网、智能汽车等商业科技报道。",
+      "sourceProfile": {
+        "summary": "雷锋网官方 RSS 订阅源。聚焦人工智能、产业互联网、智能汽车等商业科技报道。",
+        "coverage": "雷锋网官方 RSS 订阅源。聚焦人工智能、产业互联网、智能汽车等商业科技报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "人工智能",
+          "产业互联网",
+          "智能汽车",
+          "商业科技"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-infoq-cn",
@@ -54,7 +251,40 @@
       "name": "InfoQ 中文",
       "feedUrl": "https://www.infoq.cn/feed",
       "siteUrl": "https://www.infoq.cn/",
-      "description": "InfoQ 中文站官方 RSS 订阅源。覆盖架构、云原生、工程实践与团队管理等内容。"
+      "description": "InfoQ 中文站官方 RSS 订阅源。覆盖架构、云原生、工程实践与团队管理等内容。",
+      "sourceProfile": {
+        "summary": "InfoQ 中文站官方 RSS 订阅源。覆盖架构、云原生、工程实践与团队管理等内容。",
+        "coverage": "InfoQ 中文站官方 RSS 订阅源。覆盖架构、云原生、工程实践与团队管理等内容，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "软件架构",
+          "云原生",
+          "工程实践",
+          "团队管理"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-oschina",
@@ -62,7 +292,39 @@
       "name": "开源中国资讯",
       "feedUrl": "https://www.oschina.net/news/rss",
       "siteUrl": "https://www.oschina.net/",
-      "description": "开源中国资讯 RSS 订阅源。覆盖开源项目动态、开发者社区与 IT 新闻聚合。"
+      "description": "开源中国资讯 RSS 订阅源。覆盖开源项目动态、开发者社区与 IT 新闻聚合。",
+      "sourceProfile": {
+        "summary": "开源中国资讯 RSS 订阅源。覆盖开源项目动态、开发者社区与 IT 新闻聚合。",
+        "coverage": "开源中国资讯 RSS 订阅源。覆盖开源项目动态、开发者社区与 IT 新闻聚合，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "开源",
+          "开发者社区",
+          "软件项目"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-ithome",
@@ -70,7 +332,39 @@
       "name": "IT之家",
       "feedUrl": "https://www.ithome.com/rss/",
       "siteUrl": "https://www.ithome.com/",
-      "description": "IT之家 RSS 订阅源。消费电子、系统软件与数码圈热点资讯更新。"
+      "description": "IT之家 RSS 订阅源。消费电子、系统软件与数码圈热点资讯更新。",
+      "sourceProfile": {
+        "summary": "IT之家 RSS 订阅源。消费电子、系统软件与数码圈热点资讯更新。",
+        "coverage": "IT之家 RSS 订阅源。消费电子、系统软件与数码圈热点资讯更新，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "消费电子",
+          "系统软件",
+          "数码硬件"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "internet",
+          "technology"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-techmeme",
@@ -78,7 +372,40 @@
       "name": "Techmeme",
       "feedUrl": "https://www.techmeme.com/feed.xml",
       "siteUrl": "https://www.techmeme.com/",
-      "description": "Techmeme RSS 订阅源（英文）。科技头条聚合，偏硅谷与全球科技公司动态。"
+      "description": "Techmeme RSS 订阅源（英文）。科技头条聚合，偏硅谷与全球科技公司动态。",
+      "sourceProfile": {
+        "summary": "Techmeme RSS 订阅源（英文）。科技头条聚合，偏硅谷与全球科技公司动态。",
+        "coverage": "Techmeme RSS 订阅源（英文）。科技头条聚合，偏硅谷与全球科技公司动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "硅谷",
+          "科技公司",
+          "科技头条"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "technology",
+          "internet"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-techcrunch",
@@ -86,7 +413,41 @@
       "name": "TechCrunch",
       "feedUrl": "https://techcrunch.com/feed/",
       "siteUrl": "https://techcrunch.com/",
-      "description": "TechCrunch RSS 订阅源（英文）。创投、初创公司与产品/融资动态报道。"
+      "description": "TechCrunch RSS 订阅源（英文）。创投、初创公司与产品/融资动态报道。",
+      "sourceProfile": {
+        "summary": "TechCrunch RSS 订阅源（英文）。创投、初创公司与产品/融资动态报道。",
+        "coverage": "TechCrunch RSS 订阅源（英文）。创投、初创公司与产品/融资动态报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "创业公司",
+          "融资",
+          "风险投资",
+          "产品发布"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "technology",
+          "internet"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-theverge",
@@ -94,7 +455,40 @@
       "name": "The Verge",
       "feedUrl": "https://www.theverge.com/rss/index.xml",
       "siteUrl": "https://www.theverge.com/",
-      "description": "The Verge RSS 订阅源（英文）。覆盖消费电子、互联网产品与科技文化报道。"
+      "description": "The Verge RSS 订阅源（英文）。覆盖消费电子、互联网产品与科技文化报道。",
+      "sourceProfile": {
+        "summary": "The Verge RSS 订阅源（英文）。覆盖消费电子、互联网产品与科技文化报道。",
+        "coverage": "The Verge RSS 订阅源（英文）。覆盖消费电子、互联网产品与科技文化报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "消费电子",
+          "互联网产品",
+          "科技文化"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "technology",
+          "internet"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-arstechnica",
@@ -102,7 +496,40 @@
       "name": "Ars Technica",
       "feedUrl": "https://arstechnica.com/feed/",
       "siteUrl": "https://arstechnica.com/",
-      "description": "Ars Technica RSS 订阅源（英文）。偏深度科技、工程实践与政策分析。"
+      "description": "Ars Technica RSS 订阅源（英文）。偏深度科技、工程实践与政策分析。",
+      "sourceProfile": {
+        "summary": "Ars Technica RSS 订阅源（英文）。偏深度科技、工程实践与政策分析。",
+        "coverage": "Ars Technica RSS 订阅源（英文）。偏深度科技、工程实践与政策分析，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "深度科技",
+          "工程实践",
+          "科技政策"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "technology",
+          "internet"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-mit-tr",
@@ -110,7 +537,40 @@
       "name": "MIT Technology Review",
       "feedUrl": "https://www.technologyreview.com/feed/",
       "siteUrl": "https://www.technologyreview.com/",
-      "description": "MIT Technology Review RSS 订阅源（英文）。前沿科学、技术趋势与产业应用报道。"
+      "description": "MIT Technology Review RSS 订阅源（英文）。前沿科学、技术趋势与产业应用报道。",
+      "sourceProfile": {
+        "summary": "MIT Technology Review RSS 订阅源（英文）。前沿科学、技术趋势与产业应用报道。",
+        "coverage": "MIT Technology Review RSS 订阅源（英文）。前沿科学、技术趋势与产业应用报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "前沿科技",
+          "科学技术",
+          "产业应用"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "ai-ml"
+        ],
+        "industries": [
+          "ai",
+          "technology"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "company",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-venturebeat",
@@ -118,7 +578,41 @@
       "name": "VentureBeat",
       "feedUrl": "https://venturebeat.com/feed/",
       "siteUrl": "https://venturebeat.com/",
-      "description": "VentureBeat RSS 订阅源（英文）。覆盖 AI、游戏、数据与企业技术等方向资讯。"
+      "description": "VentureBeat RSS 订阅源（英文）。覆盖 AI、游戏、数据与企业技术等方向资讯。",
+      "sourceProfile": {
+        "summary": "VentureBeat RSS 订阅源（英文）。覆盖 AI、游戏、数据与企业技术等方向资讯。",
+        "coverage": "VentureBeat RSS 订阅源（英文）。覆盖 AI、游戏、数据与企业技术等方向资讯，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "人工智能",
+          "游戏",
+          "企业技术",
+          "数据"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "internet-platforms"
+        ],
+        "industries": [
+          "technology",
+          "internet"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-openai-blog",
@@ -126,7 +620,41 @@
       "name": "OpenAI Blog",
       "feedUrl": "https://openai.com/blog/rss.xml",
       "siteUrl": "https://openai.com/blog",
-      "description": "OpenAI 官方博客 RSS。模型发布、研究进展与安全相关公告更新。"
+      "description": "OpenAI 官方博客 RSS。模型发布、研究进展与安全相关公告更新。",
+      "sourceProfile": {
+        "summary": "OpenAI 官方博客 RSS。模型发布、研究进展与安全相关公告更新。",
+        "coverage": "OpenAI 官方博客 RSS。模型发布、研究进展与安全相关公告更新，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为第三方评价、竞品比较或市场传闻的唯一依据。",
+        "tags": [
+          "OpenAI",
+          "模型发布",
+          "AI安全",
+          "研究进展"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "ai-ml"
+        ],
+        "industries": [
+          "ai",
+          "technology"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "company",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-hnrss",
@@ -134,16 +662,81 @@
       "name": "Hacker News 头条",
       "feedUrl": "https://hnrss.org/frontpage",
       "siteUrl": "https://news.ycombinator.com/",
-      "description": "Hacker News 首页热门帖聚合订阅源。适合快速跟踪社区热点讨论与链接。"
+      "description": "Hacker News 首页热门帖聚合订阅源。适合快速跟踪社区热点讨论与链接。",
+      "sourceProfile": {
+        "summary": "Hacker News 首页热门帖聚合订阅源。适合快速跟踪社区热点讨论与链接。",
+        "coverage": "Hacker News 首页热门帖聚合订阅源。适合快速跟踪社区热点讨论与链接，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "Hacker News",
+          "开发者社区",
+          "创业",
+          "技术讨论"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "ai-ml"
+        ],
+        "industries": [
+          "ai",
+          "technology"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "company",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-apnews-latest-fulltext",
       "kind": "rss",
       "name": "美联社 AP News - 综合新闻",
       "feedUrl": "https://quanwenrss.com/apnews",
       "siteUrl": "https://apnews.com/",
-      "description": "美联社 AP News 综合新闻更新。覆盖美国与国际要闻、突发与深度报道。"
+      "description": "美联社 AP News 综合新闻更新。覆盖美国与国际要闻、突发与深度报道。",
+      "sourceProfile": {
+        "summary": "美联社 AP News 综合新闻更新。覆盖美国与国际要闻、突发与深度报道。",
+        "coverage": "美联社 AP News 综合新闻更新。覆盖美国与国际要闻、突发与深度报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "突发新闻",
+          "综合新闻"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "breaking",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-apnews-us-fulltext",
@@ -151,7 +744,40 @@
       "name": "美联社 AP News - 美国新闻",
       "feedUrl": "https://quanwenrss.com/apnews/us",
       "siteUrl": "https://apnews.com/us-news",
-      "description": "美联社 AP News 美国新闻更新。覆盖美国国内政治、社会、司法与突发新闻。"
+      "description": "美联社 AP News 美国新闻更新。覆盖美国国内政治、社会、司法与突发新闻。",
+      "sourceProfile": {
+        "summary": "美联社 AP News 美国新闻更新。覆盖美国国内政治、社会、司法与突发新闻。",
+        "coverage": "美联社 AP News 美国新闻更新。覆盖美国国内政治、社会、司法与突发新闻，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "美国新闻",
+          "政治",
+          "社会",
+          "司法"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "breaking",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-apnews-world-fulltext",
@@ -159,7 +785,39 @@
       "name": "美联社 AP News - 国际新闻",
       "feedUrl": "https://quanwenrss.com/apnews/world",
       "siteUrl": "https://apnews.com/world-news",
-      "description": "美联社 AP News 国际新闻更新。覆盖全球要闻、外交与地区局势动态。"
+      "description": "美联社 AP News 国际新闻更新。覆盖全球要闻、外交与地区局势动态。",
+      "sourceProfile": {
+        "summary": "美联社 AP News 国际新闻更新。覆盖全球要闻、外交与地区局势动态。",
+        "coverage": "美联社 AP News 国际新闻更新。覆盖全球要闻、外交与地区局势动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "外交",
+          "地区局势"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "breaking",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-apnews-investigations-fulltext",
@@ -167,7 +825,39 @@
       "name": "美联社 AP News - 深度调查",
       "feedUrl": "https://quanwenrss.com/apnews/investigations",
       "siteUrl": "https://apnews.com/hub/ap-investigations/",
-      "description": "美联社 AP 深度调查专题更新。聚焦调查报道、数据新闻与专题追踪。"
+      "description": "美联社 AP 深度调查专题更新。聚焦调查报道、数据新闻与专题追踪。",
+      "sourceProfile": {
+        "summary": "美联社 AP 深度调查专题更新。聚焦调查报道、数据新闻与专题追踪。",
+        "coverage": "美联社 AP 深度调查专题更新。聚焦调查报道、数据新闻与专题追踪，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "调查报道",
+          "数据新闻",
+          "专题追踪"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "breaking",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-apnews-fact-check-fulltext",
@@ -175,16 +865,79 @@
       "name": "美联社 AP News - 事实核查",
       "feedUrl": "https://quanwenrss.com/apnews/ap-fact-check",
       "siteUrl": "https://apnews.com/ap-fact-check",
-      "description": "美联社 AP 事实核查更新。对热点言论与流传信息进行核验与澄清。"
+      "description": "美联社 AP 事实核查更新。对热点言论与流传信息进行核验与澄清。",
+      "sourceProfile": {
+        "summary": "美联社 AP 事实核查更新。对热点言论与流传信息进行核验与澄清。",
+        "coverage": "美联社 AP 事实核查更新。对热点言论与流传信息进行核验与澄清，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "事实核查",
+          "虚假信息核查",
+          "热点澄清"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "breaking",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-bbc-latest-fulltext",
       "kind": "rss",
       "name": "BBC - 综合新闻",
       "feedUrl": "https://quanwenrss.com/bbc",
       "siteUrl": "https://www.bbc.co.uk/news",
-      "description": "BBC News 综合新闻更新。覆盖全球与英国要闻、突发与专题报道。"
+      "description": "BBC News 综合新闻更新。覆盖全球与英国要闻、突发与专题报道。",
+      "sourceProfile": {
+        "summary": "BBC News 综合新闻更新。覆盖全球与英国要闻、突发与专题报道。",
+        "coverage": "BBC News 综合新闻更新。覆盖全球与英国要闻、突发与专题报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "英国新闻",
+          "突发新闻"
+        ],
+        "geoMarkets": [
+          "uk",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bbc-world-fulltext",
@@ -192,7 +945,39 @@
       "name": "BBC - 国际新闻",
       "feedUrl": "https://quanwenrss.com/bbc/world",
       "siteUrl": "https://www.bbc.co.uk/news/world",
-      "description": "BBC News World 国际新闻更新。覆盖全球热点、地区局势与国际事件。"
+      "description": "BBC News World 国际新闻更新。覆盖全球热点、地区局势与国际事件。",
+      "sourceProfile": {
+        "summary": "BBC News World 国际新闻更新。覆盖全球热点、地区局势与国际事件。",
+        "coverage": "BBC News World 国际新闻更新。覆盖全球热点、地区局势与国际事件，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "地区局势",
+          "全球热点"
+        ],
+        "geoMarkets": [
+          "uk",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bbc-business-fulltext",
@@ -200,7 +985,39 @@
       "name": "BBC - 商业频道",
       "feedUrl": "https://quanwenrss.com/bbc/business",
       "siteUrl": "https://www.bbc.co.uk/news/business",
-      "description": "BBC News Business 商业新闻更新。覆盖宏观经济、公司动态与市场趋势。"
+      "description": "BBC News Business 商业新闻更新。覆盖宏观经济、公司动态与市场趋势。",
+      "sourceProfile": {
+        "summary": "BBC News Business 商业新闻更新。覆盖宏观经济、公司动态与市场趋势。",
+        "coverage": "BBC News Business 商业新闻更新。覆盖宏观经济、公司动态与市场趋势，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "商业新闻",
+          "宏观经济",
+          "公司动态"
+        ],
+        "geoMarkets": [
+          "uk",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bbc-technology-fulltext",
@@ -208,16 +1025,82 @@
       "name": "BBC - 科技频道",
       "feedUrl": "https://quanwenrss.com/bbc/technology",
       "siteUrl": "https://www.bbc.co.uk/news/technology",
-      "description": "BBC News Technology 科技新闻更新。覆盖互联网、AI、产品与产业趋势。"
+      "description": "BBC News Technology 科技新闻更新。覆盖互联网、AI、产品与产业趋势。",
+      "sourceProfile": {
+        "summary": "BBC News Technology 科技新闻更新。覆盖互联网、AI、产品与产业趋势。",
+        "coverage": "BBC News Technology 科技新闻更新。覆盖互联网、AI、产品与产业趋势，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "科技新闻",
+          "互联网",
+          "AI",
+          "产业趋势"
+        ],
+        "geoMarkets": [
+          "uk",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-bloomberg-latest-fulltext",
       "kind": "rss",
       "name": "彭博社 Bloomberg - 财经",
       "feedUrl": "https://quanwenrss.com/bloomberg",
       "siteUrl": "https://www.bloomberg.com",
-      "description": "Bloomberg 最新财经更新。覆盖全球市场、公司、政策与宏观经济动态。"
+      "description": "Bloomberg 最新财经更新。覆盖全球市场、公司、政策与宏观经济动态。",
+      "sourceProfile": {
+        "summary": "Bloomberg 最新财经更新。覆盖全球市场、公司、政策与宏观经济动态。",
+        "coverage": "Bloomberg 最新财经更新。覆盖全球市场、公司、政策与宏观经济动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "财经",
+          "全球市场",
+          "公司动态",
+          "宏观经济"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bloomberg-economics-fulltext",
@@ -225,7 +1108,41 @@
       "name": "彭博社 Bloomberg - 经济频道",
       "feedUrl": "https://quanwenrss.com/bloomberg/economics",
       "siteUrl": "https://www.bloomberg.com",
-      "description": "Bloomberg Economics 经济频道更新。聚焦宏观数据、利率通胀与政策解读。"
+      "description": "Bloomberg Economics 经济频道更新。聚焦宏观数据、利率通胀与政策解读。",
+      "sourceProfile": {
+        "summary": "Bloomberg Economics 经济频道更新。聚焦宏观数据、利率通胀与政策解读。",
+        "coverage": "Bloomberg Economics 经济频道更新。聚焦宏观数据、利率通胀与政策解读，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "宏观经济",
+          "利率",
+          "通胀",
+          "政策解读"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bloomberg-technology-fulltext",
@@ -233,7 +1150,41 @@
       "name": "彭博社 Bloomberg - 科技频道",
       "feedUrl": "https://quanwenrss.com/bloomberg/technology",
       "siteUrl": "https://www.bloomberg.com",
-      "description": "Bloomberg Technology 科技频道更新。覆盖科技公司动态、产品与产业趋势。"
+      "description": "Bloomberg Technology 科技频道更新。覆盖科技公司动态、产品与产业趋势。",
+      "sourceProfile": {
+        "summary": "Bloomberg Technology 科技频道更新。覆盖科技公司动态、产品与产业趋势。",
+        "coverage": "Bloomberg Technology 科技频道更新。覆盖科技公司动态、产品与产业趋势，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "科技公司",
+          "产品",
+          "产业趋势",
+          "资本市场"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bloomberg-ai-fulltext",
@@ -241,7 +1192,41 @@
       "name": "彭博社 Bloomberg - AI 科技",
       "feedUrl": "https://quanwenrss.com/bloomberg/technology-ai",
       "siteUrl": "https://www.bloomberg.com",
-      "description": "Bloomberg AI 相关更新。覆盖人工智能产业、模型应用与资本市场动态。"
+      "description": "Bloomberg AI 相关更新。覆盖人工智能产业、模型应用与资本市场动态。",
+      "sourceProfile": {
+        "summary": "Bloomberg AI 相关更新。覆盖人工智能产业、模型应用与资本市场动态。",
+        "coverage": "Bloomberg AI 相关更新。覆盖人工智能产业、模型应用与资本市场动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "人工智能",
+          "模型应用",
+          "AI产业",
+          "资本市场"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-bloomberg-cn-brief-fulltext",
@@ -249,16 +1234,83 @@
       "name": "彭博社 Bloomberg - 中文摘要",
       "feedUrl": "https://quanwenrss.com/bloomberg-cn",
       "siteUrl": "https://www.bloomberg.com",
-      "description": "Bloomberg 中文摘要更新。聚焦财经要闻速读与重点新闻摘要。"
+      "description": "Bloomberg 中文摘要更新。聚焦财经要闻速读与重点新闻摘要。",
+      "sourceProfile": {
+        "summary": "Bloomberg 中文摘要更新。聚焦财经要闻速读与重点新闻摘要。",
+        "coverage": "Bloomberg 中文摘要更新。聚焦财经要闻速读与重点新闻摘要，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "财经摘要",
+          "全球市场",
+          "重点新闻"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-caixin-latest-fulltext",
       "kind": "rss",
       "name": "财新网 - 最新报道",
       "feedUrl": "https://quanwenrss.com/caixin",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网最新文章更新。覆盖政经、金融、产业与社会热点报道。"
+      "description": "财新网最新文章更新。覆盖政经、金融、产业与社会热点报道。",
+      "sourceProfile": {
+        "summary": "财新网最新文章更新。覆盖政经、金融、产业与社会热点报道。",
+        "coverage": "财新网最新文章更新。覆盖政经、金融、产业与社会热点报道，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "政经",
+          "金融",
+          "产业",
+          "社会热点"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-caixin-world-fulltext",
@@ -266,7 +1318,42 @@
       "name": "财新网 - 世界频道",
       "feedUrl": "https://quanwenrss.com/caixin/world",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网世界频道更新。覆盖国际要闻、外交与全球经济/政治动态。"
+      "description": "财新网世界频道更新。覆盖国际要闻、外交与全球经济/政治动态。",
+      "sourceProfile": {
+        "summary": "财新网世界频道更新。覆盖国际要闻、外交与全球经济/政治动态。",
+        "coverage": "财新网世界频道更新。覆盖国际要闻、外交与全球经济/政治动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "外交",
+          "全球经济",
+          "政治"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-caixin-politics-fulltext",
@@ -274,7 +1361,41 @@
       "name": "财新网 - 政经频道",
       "feedUrl": "https://quanwenrss.com/caixin/politics",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网政经频道更新。聚焦政策解读、宏观治理与公共议题。"
+      "description": "财新网政经频道更新。聚焦政策解读、宏观治理与公共议题。",
+      "sourceProfile": {
+        "summary": "财新网政经频道更新。聚焦政策解读、宏观治理与公共议题。",
+        "coverage": "财新网政经频道更新。聚焦政策解读、宏观治理与公共议题，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "政策解读",
+          "宏观治理",
+          "公共议题"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-caixin-economy-fulltext",
@@ -282,7 +1403,42 @@
       "name": "财新网 - 金融频道",
       "feedUrl": "https://quanwenrss.com/caixin/economy",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网金融/经济频道更新。覆盖资本市场、银行保险、宏观数据与行业研究。"
+      "description": "财新网金融/经济频道更新。覆盖资本市场、银行保险、宏观数据与行业研究。",
+      "sourceProfile": {
+        "summary": "财新网金融/经济频道更新。覆盖资本市场、银行保险、宏观数据与行业研究。",
+        "coverage": "财新网金融/经济频道更新。覆盖资本市场、银行保险、宏观数据与行业研究，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "金融",
+          "资本市场",
+          "银行保险",
+          "宏观数据"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-caixin-technology-fulltext",
@@ -290,7 +1446,42 @@
       "name": "财新网 - 科技频道",
       "feedUrl": "https://quanwenrss.com/caixin/technology",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网科技频道更新。覆盖互联网、硬科技、创新产业与公司动态。"
+      "description": "财新网科技频道更新。覆盖互联网、硬科技、创新产业与公司动态。",
+      "sourceProfile": {
+        "summary": "财新网科技频道更新。覆盖互联网、硬科技、创新产业与公司动态。",
+        "coverage": "财新网科技频道更新。覆盖互联网、硬科技、创新产业与公司动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "互联网",
+          "硬科技",
+          "创新产业",
+          "公司动态"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-caixin-opinion-fulltext",
@@ -298,25 +1489,124 @@
       "name": "财新网 - 评论/数据通",
       "feedUrl": "https://quanwenrss.com/caixin/opinion",
       "siteUrl": "https://www.caixin.com/",
-      "description": "财新网评论/数据类栏目更新。包含专栏评论、观点解读与数据图表型内容。"
+      "description": "财新网评论/数据类栏目更新。包含专栏评论、观点解读与数据图表型内容。",
+      "sourceProfile": {
+        "summary": "财新网评论/数据类栏目更新。包含专栏评论、观点解读与数据图表型内容。",
+        "coverage": "财新网评论/数据类栏目更新。包含专栏评论、观点解读与数据图表型内容，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "评论",
+          "观点解读",
+          "数据图表",
+          "专栏"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income",
+          "equity-markets"
+        ],
+        "industries": [
+          "finance",
+          "macro-economy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-ftchinese-fulltext",
       "kind": "rss",
       "name": "金融时报中文网 - 综合新闻",
       "feedUrl": "https://quanwenrss.com/ft",
       "siteUrl": "https://www.ftchinese.com/",
-      "description": "FT 中文网综合新闻更新。覆盖国际时政、商业、经济与观点专栏。"
+      "description": "FT 中文网综合新闻更新。覆盖国际时政、商业、经济与观点专栏。",
+      "sourceProfile": {
+        "summary": "FT 中文网综合新闻更新。覆盖国际时政、商业、经济与观点专栏。",
+        "coverage": "FT 中文网综合新闻更新。覆盖国际时政、商业、经济与观点专栏，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际时政",
+          "商业",
+          "经济",
+          "观点专栏"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "equity-markets"
+        ],
+        "industries": [
+          "finance"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-morganstanley-china-fulltext",
       "kind": "rss",
       "name": "摩根士丹利 - 中国市场观点与洞察",
       "feedUrl": "https://quanwenrss.com/morganstanley/china",
       "siteUrl": "https://www.morganstanleychina.com/ideas",
-      "description": "摩根士丹利中国观点与洞察更新。覆盖宏观研究、行业观点与机构报告解读。"
+      "description": "摩根士丹利中国观点与洞察更新。覆盖宏观研究、行业观点与机构报告解读。",
+      "sourceProfile": {
+        "summary": "摩根士丹利中国观点与洞察更新。覆盖宏观研究、行业观点与机构报告解读。",
+        "coverage": "摩根士丹利中国观点与洞察更新。覆盖宏观研究、行业观点与机构报告解读，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "宏观研究",
+          "行业观点",
+          "机构报告",
+          "中国市场"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income"
+        ],
+        "industries": [
+          "finance"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "company",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-morganstanley-global-fulltext",
@@ -324,16 +1614,80 @@
       "name": "摩根士丹利 - 全球观点与洞察",
       "feedUrl": "https://quanwenrss.com/morganstanley/global",
       "siteUrl": "https://www.morganstanley.com/ideas",
-      "description": "Morgan Stanley 全球观点与洞察更新。覆盖市场观点、研究文章与行业趋势分析。"
+      "description": "Morgan Stanley 全球观点与洞察更新。覆盖市场观点、研究文章与行业趋势分析。",
+      "sourceProfile": {
+        "summary": "Morgan Stanley 全球观点与洞察更新。覆盖市场观点、研究文章与行业趋势分析。",
+        "coverage": "Morgan Stanley 全球观点与洞察更新。覆盖市场观点、研究文章与行业趋势分析，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "市场观点",
+          "行业趋势",
+          "机构研究",
+          "全球市场"
+        ],
+        "geoMarkets": [
+          "global"
+        ],
+        "verticals": [
+          "macro-fixed-income"
+        ],
+        "industries": [
+          "finance"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "company",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-politico-latest-fulltext",
       "kind": "rss",
       "name": "Politico - 最新新闻",
       "feedUrl": "https://quanwenrss.com/politico",
       "siteUrl": "https://www.politico.com",
-      "description": "Politico 最新新闻更新。覆盖美国政治、政策走向与重大时事。"
+      "description": "Politico 最新新闻更新。覆盖美国政治、政策走向与重大时事。",
+      "sourceProfile": {
+        "summary": "Politico 最新新闻更新。覆盖美国政治、政策走向与重大时事。",
+        "coverage": "Politico 最新新闻更新。覆盖美国政治、政策走向与重大时事，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "美国政治",
+          "政策走向",
+          "重大时事"
+        ],
+        "geoMarkets": [
+          "us"
+        ],
+        "verticals": [
+          "domestic-policy",
+          "elections-political"
+        ],
+        "industries": [
+          "policy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-politico-white-house-fulltext",
@@ -341,7 +1695,39 @@
       "name": "Politico - 白宫新闻",
       "feedUrl": "https://quanwenrss.com/politico/white-house",
       "siteUrl": "https://www.politico.com",
-      "description": "Politico 白宫新闻更新。聚焦美国总统与白宫相关政策、人事与动态。"
+      "description": "Politico 白宫新闻更新。聚焦美国总统与白宫相关政策、人事与动态。",
+      "sourceProfile": {
+        "summary": "Politico 白宫新闻更新。聚焦美国总统与白宫相关政策、人事与动态。",
+        "coverage": "Politico 白宫新闻更新。聚焦美国总统与白宫相关政策、人事与动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "白宫",
+          "美国总统",
+          "政策人事"
+        ],
+        "geoMarkets": [
+          "us"
+        ],
+        "verticals": [
+          "domestic-policy",
+          "elections-political"
+        ],
+        "industries": [
+          "policy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-politico-trade-fulltext",
@@ -349,7 +1735,40 @@
       "name": "Politico - 贸易政策",
       "feedUrl": "https://quanwenrss.com/politico/trade",
       "siteUrl": "https://www.politico.com",
-      "description": "Politico 贸易政策更新。覆盖关税、产业政策、国际贸易与监管议题。"
+      "description": "Politico 贸易政策更新。覆盖关税、产业政策、国际贸易与监管议题。",
+      "sourceProfile": {
+        "summary": "Politico 贸易政策更新。覆盖关税、产业政策、国际贸易与监管议题。",
+        "coverage": "Politico 贸易政策更新。覆盖关税、产业政策、国际贸易与监管议题，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "贸易政策",
+          "关税",
+          "产业政策",
+          "国际贸易"
+        ],
+        "geoMarkets": [
+          "us"
+        ],
+        "verticals": [
+          "domestic-policy",
+          "elections-political"
+        ],
+        "industries": [
+          "policy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-politico-finance-fulltext",
@@ -357,7 +1776,40 @@
       "name": "Politico - 金融政策",
       "feedUrl": "https://quanwenrss.com/politico/finance",
       "siteUrl": "https://www.politico.com",
-      "description": "Politico 金融政策更新。聚焦监管、财政金融政策与市场相关议题。"
+      "description": "Politico 金融政策更新。聚焦监管、财政金融政策与市场相关议题。",
+      "sourceProfile": {
+        "summary": "Politico 金融政策更新。聚焦监管、财政金融政策与市场相关议题。",
+        "coverage": "Politico 金融政策更新。聚焦监管、财政金融政策与市场相关议题，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "金融政策",
+          "监管",
+          "财政政策",
+          "市场政策"
+        ],
+        "geoMarkets": [
+          "us"
+        ],
+        "verticals": [
+          "domestic-policy",
+          "elections-political"
+        ],
+        "industries": [
+          "policy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-politico-technology-fulltext",
@@ -365,16 +1817,80 @@
       "name": "Politico - 科技政策",
       "feedUrl": "https://quanwenrss.com/politico/technology",
       "siteUrl": "https://www.politico.com",
-      "description": "Politico 科技政策更新。覆盖 AI、平台治理、隐私安全与科技监管动向。"
+      "description": "Politico 科技政策更新。覆盖 AI、平台治理、隐私安全与科技监管动向。",
+      "sourceProfile": {
+        "summary": "Politico 科技政策更新。覆盖 AI、平台治理、隐私安全与科技监管动向。",
+        "coverage": "Politico 科技政策更新。覆盖 AI、平台治理、隐私安全与科技监管动向，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "科技政策",
+          "AI监管",
+          "平台治理",
+          "隐私安全"
+        ],
+        "geoMarkets": [
+          "us"
+        ],
+        "verticals": [
+          "domestic-policy",
+          "elections-political"
+        ],
+        "industries": [
+          "policy"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-scmp-fulltext",
       "kind": "rss",
       "name": "南华早报 SCMP - 综合",
       "feedUrl": "https://quanwenrss.com/scmp",
       "siteUrl": "https://www.scmp.com/",
-      "description": "South China Morning Post（SCMP）综合更新。覆盖亚洲与国际新闻，侧重中国与区域议题。"
+      "description": "South China Morning Post（SCMP）综合更新。覆盖亚洲与国际新闻，侧重中国与区域议题。",
+      "sourceProfile": {
+        "summary": "South China Morning Post（SCMP）综合更新。覆盖亚洲与国际新闻，侧重中国与区域议题。",
+        "coverage": "South China Morning Post（SCMP）综合更新。覆盖亚洲与国际新闻，侧重中国与区域议题，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "亚洲新闻",
+          "中国议题",
+          "国际新闻"
+        ],
+        "geoMarkets": [
+          "hk-mo",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-nytimes-cn-fulltext",
@@ -382,7 +1898,40 @@
       "name": "纽约时报中文网 - 中文",
       "feedUrl": "https://quanwenrss.com/nytime",
       "siteUrl": "https://cn.nytimes.com/",
-      "description": "纽约时报中文网更新。覆盖国际与中国相关新闻、深度报道与评论。"
+      "description": "纽约时报中文网更新。覆盖国际与中国相关新闻、深度报道与评论。",
+      "sourceProfile": {
+        "summary": "纽约时报中文网更新。覆盖国际与中国相关新闻、深度报道与评论。",
+        "coverage": "纽约时报中文网更新。覆盖国际与中国相关新闻、深度报道与评论，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "国际新闻",
+          "中国新闻",
+          "深度报道",
+          "评论"
+        ],
+        "geoMarkets": [
+          "cn",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-theatlantic-latest-fulltext",
@@ -390,16 +1939,79 @@
       "name": "The Atlantic",
       "feedUrl": "https://quanwenrss.com/theatlantic",
       "siteUrl": "https://www.theatlantic.com/latest/",
-      "description": "The Atlantic 最新文章更新。覆盖美国政治、社会议题、文化评论与深度写作。"
+      "description": "The Atlantic 最新文章更新。覆盖美国政治、社会议题、文化评论与深度写作。",
+      "sourceProfile": {
+        "summary": "The Atlantic 最新文章更新。覆盖美国政治、社会议题、文化评论与深度写作。",
+        "coverage": "The Atlantic 最新文章更新。覆盖美国政治、社会议题、文化评论与深度写作，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "美国政治",
+          "社会议题",
+          "文化评论",
+          "深度写作"
+        ],
+        "geoMarkets": [
+          "us",
+          "global"
+        ],
+        "verticals": [
+          "news-media-journalism"
+        ],
+        "industries": [
+          "media"
+        ],
+        "languages": [
+          "en"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "media",
+        "confidence": "manual"
+      }
     },
-
     {
       "id": "builtin-rss-boyouquan-fulltext",
       "kind": "rss",
       "name": "博友圈",
       "feedUrl": "https://quanwenrss.com/boyouquan",
       "siteUrl": "https://www.boyouquan.com",
-      "description": "博友圈最新文章聚合更新。覆盖多站点个人博客/独立写作内容，适合作为泛读入口。"
+      "description": "博友圈最新文章聚合更新。覆盖多站点个人博客/独立写作内容，适合作为泛读入口。",
+      "sourceProfile": {
+        "summary": "博友圈最新文章聚合更新。覆盖多站点个人博客/独立写作内容，适合作为泛读入口。",
+        "coverage": "博友圈最新文章聚合更新。覆盖多站点个人博客/独立写作内容，适合作为泛读入口，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "个人博客",
+          "独立写作",
+          "泛读"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "edtech"
+        ],
+        "industries": [
+          "education"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "individual",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-60secondproductivity-fulltext",
@@ -407,7 +2019,39 @@
       "name": "60secondproductivity（Substack，全文 RSS）",
       "feedUrl": "https://quanwenrss.com/blog/60secondproductivity",
       "siteUrl": "https://60secondproductivity.substack.com/feed",
-      "description": "60secondproductivity（Substack）文章更新。以短篇效率/习惯/工作方法建议为主。"
+      "description": "60secondproductivity（Substack）文章更新。以短篇效率/习惯/工作方法建议为主。",
+      "sourceProfile": {
+        "summary": "60secondproductivity（Substack）文章更新。以短篇效率/习惯/工作方法建议为主。",
+        "coverage": "60secondproductivity（Substack）文章更新。以短篇效率/习惯/工作方法建议为主，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "效率",
+          "习惯",
+          "工作方法",
+          "Substack"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "edtech"
+        ],
+        "industries": [
+          "education"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis"
+        ],
+        "topics": [],
+        "updateCadence": "daily",
+        "audience": "professional",
+        "sourceRole": "individual",
+        "confidence": "manual"
+      }
     },
     {
       "id": "builtin-rss-moj-legislation-solicitation",
@@ -415,66 +2059,42 @@
       "name": "司法部 - 立法意见征集（Atom）",
       "feedUrl": "https://quanwenrss.com/gov/moj/lifayijianzhengji",
       "siteUrl": "http://www.moj.gov.cn/",
-      "description": "司法部立法意见征集更新。包含征求意见稿发布、通知公告与相关政策动态。"
-    },
-    {
-      "id": "builtin-web-anthropic-news",
-      "kind": "web",
-      "name": "Anthropic News",
-      "url": "https://www.anthropic.com/news",
-      "crawlListUrl": "https://www.anthropic.com/news",
-      "crawlSelectors": {
-        "item": "ul[class*=\"PublicationList\"] > li",
-        "link": "a[href^=\"/news/\"]",
-        "title": "span[class*=\"title\"]",
-        "date": "time[class*=\"date\"]"
-      },
-      "description": "Anthropic 官方新闻与研究动态。覆盖模型发布、安全研究、产品更新与公司公告。"
-    },
-    {
-      "id": "builtin-web-cloudflare-blog",
-      "kind": "web",
-      "name": "Cloudflare Blog",
-      "url": "https://blog.cloudflare.com/",
-      "crawlListUrl": "https://blog.cloudflare.com/",
-      "crawlSelectors": {
-        "item": "article",
-        "link": "a[data-testid=\"post-title\"]",
-        "title": "a[data-testid=\"post-title\"] h2",
-        "summary": "[data-testid=\"post-content\"]",
-        "date": "[data-testid=\"post-date\"]"
-      },
-      "description": "Cloudflare 官方博客。覆盖网络安全、边缘计算、性能优化与互联网基础设施动态。"
-    },
-    {
-      "id": "builtin-web-github-blog",
-      "kind": "web",
-      "name": "GitHub Blog",
-      "url": "https://github.blog/",
-      "crawlListUrl": "https://github.blog/",
-      "crawlSelectors": {
-        "item": "article.post-card",
-        "link": "a.post-card__link",
-        "title": "a.post-card__link",
-        "summary": "div.color-fg-muted p",
-        "date": "time[datetime]"
-      },
-      "description": "GitHub 官方博客。覆盖开发者工具、平台功能、开源生态与安全公告。"
-    },
-    {
-      "id": "builtin-web-vercel-blog",
-      "kind": "web",
-      "name": "Vercel Blog",
-      "url": "https://vercel.com/blog",
-      "crawlListUrl": "https://vercel.com/blog",
-      "crawlSelectors": {
-        "item": "article[aria-label][class*=\"article-card\"]",
-        "link": "a[href^=\"/blog/\"][class*=\"post\"]",
-        "title": "h2",
-        "summary": "p[class*=\"intro\"]",
-        "date": "time[datetime]"
-      },
-      "description": "Vercel 官方博客。覆盖前端工程、部署平台、AI 应用开发与产品更新。"
+      "description": "司法部立法意见征集更新。包含征求意见稿发布、通知公告与相关政策动态。",
+      "sourceProfile": {
+        "summary": "司法部立法意见征集更新。包含征求意见稿发布、通知公告与相关政策动态。",
+        "coverage": "司法部立法意见征集更新。包含征求意见稿发布、通知公告与相关政策动态，适合用于相关主题监控的候选信源。",
+        "exclusions": "不适合作为与其覆盖领域无关主题的主信源。",
+        "tags": [
+          "立法意见",
+          "征求意见稿",
+          "政策动态",
+          "司法部"
+        ],
+        "geoMarkets": [
+          "cn"
+        ],
+        "verticals": [
+          "legal-judiciary",
+          "regulation-compliance"
+        ],
+        "industries": [
+          "legal",
+          "policy"
+        ],
+        "languages": [
+          "zh-CN"
+        ],
+        "contentTypes": [
+          "news",
+          "analysis",
+          "official-update"
+        ],
+        "topics": [],
+        "updateCadence": "weekly",
+        "audience": "policy-maker",
+        "sourceRole": "government",
+        "confidence": "manual"
+      }
     }
   ]
 }

@@ -1,5 +1,11 @@
 {
-  "match": {
-    "alertLabel": "新匹配"
+  "generic": {
+    "title": "有新版本",
+    "body": "发现新版本，请更新应用。"
+  },
+  "alert": {
+    "alertLabel": "新提醒",
+    "pushTitle": "提醒：{monitorTitle}",
+    "pushBody": "{title}"
   }
 }

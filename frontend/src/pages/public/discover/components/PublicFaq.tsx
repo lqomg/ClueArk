@@ -1,12 +1,16 @@
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { GITHUB_REPO_URL } from '@/constants/site';
 import type { WebTranslationKey } from '@/i18n/locales/en';
+
+const SUPPORT_EMAIL = 'support@clueark.com';
 
 const FAQS: ReadonlyArray<{ q: WebTranslationKey; a: WebTranslationKey }> = [
   { q: 'public.faqQ1', a: 'public.faqA1' },
   { q: 'public.faqQ2', a: 'public.faqA2' },
   { q: 'public.faqQ3', a: 'public.faqA3' },
+  { q: 'public.faqQ4', a: 'public.faqA4' },
+  { q: 'public.faqQ5', a: 'public.faqA5' },
+  { q: 'public.faqQ6', a: 'public.faqA6' },
 ];
 
 export function PublicFaq() {
@@ -45,12 +49,10 @@ export function PublicFaq() {
               {t('public.supportBody')}
             </p>
             <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={`mailto:${SUPPORT_EMAIL}`}
               className="btn-primary mt-3 inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-[12px] font-medium sm:mt-4 sm:px-4"
             >
-              <span className="truncate">{t('public.openSource')}</span>
+              <span className="truncate">{SUPPORT_EMAIL}</span>
               <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
             </a>
           </div>

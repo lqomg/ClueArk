@@ -1,0 +1,41 @@
+import { Type } from 'class-transformer';
+import { IsDateString, IsIn, IsInt, IsMongoId, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+/** pending = 未嵌入（含未写入字段）；非字面入库态 */
+const PIPELINE_STATUSES = ['pending', 'embedded', 'matched', 'failed'] as const;
+
+export class ListAdminFeedItemsQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number = 20;
+
+  @IsOptional()
+  @IsMongoId()
+  sourceId?: string;
+
+  @IsOptional()
+  @IsIn([...PIPELINE_STATUSES])
+  pipelineStatus?: (typeof PIPELINE_STATUSES)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @IsOptional()
+  @IsDateString()
+  publishedFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  publishedTo?: string;
+}

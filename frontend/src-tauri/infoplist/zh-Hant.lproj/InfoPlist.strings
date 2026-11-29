@@ -1,0 +1,3 @@
+﻿/* Traditional Chinese keeps the English product name. */
+CFBundleDisplayName = "ClueArk";
+CFBundleName = "ClueArk";

@@ -1,27 +1,72 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthDialog } from '@/components/auth/AuthDialog';
-import { GithubRepoLink } from '@/components/GithubRepoLink';
 import { useAuthStore } from '@/stores/authStore';
 import type { AuthTokenResponse, PublicAuthIntent } from '@/pages/auth/types';
+import { PublicDownloads } from './components/PublicDownloads';
 import { PublicExamples } from './components/PublicExamples';
 import { PublicFaq } from './components/PublicFaq';
 import { PublicHeader } from './components/PublicHeader';
 import { PublicManifesto } from './components/PublicManifesto';
+import { PublicOfficialShowcase } from './components/PublicOfficialShowcase';
+import { ToastHost } from '@/components/ui/Toast';
+import { isTauri } from '@/lib/platform';
+import { isPublicLandingPath } from '@/lib/publicLandingPath';
+
+/** SPA 首屏/路由切换不会自动滚到 hash；字体与布局稳定后再滚，并短重试。 */
+function useScrollToHash() {
+  const { hash, pathname } = useLocation();
+
+  useEffect(() => {
+    const id = hash.replace(/^#/, '').trim();
+    if (!id) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    const maxAttempts = 12;
+
+    const tryScroll = () => {
+      if (cancelled) return;
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < maxAttempts) {
+        window.setTimeout(tryScroll, 50);
+      }
+    };
+
+    // 等一帧再滚，避免 React 刚挂载时浏览器已滚顶被盖住
+    const raf = window.requestAnimationFrame(() => {
+      window.setTimeout(tryScroll, 0);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+    };
+  }, [hash, pathname]);
+}
 
 export function PublicDiscoveryPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const token = useAuthStore((state) => state.token);
   const [authIntent, setAuthIntent] = useState<PublicAuthIntent | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  useScrollToHash();
+
   const openLogin = useCallback((intent: PublicAuthIntent) => setAuthIntent(intent), []);
   const closeAuth = useCallback(() => setAuthIntent(null), []);
 
+  /** 兼容 /login → /?auth=login&from=…、/register → ?auth=register，与未登录访问 /app 的跳转 */
   useEffect(() => {
     if (token) return;
     const auth = searchParams.get('auth');
@@ -38,9 +83,17 @@ export function PublicDiscoveryPage() {
         ? from
         : '/app/home';
     if (auth === 'register') {
-      openLogin({ type: 'register', label: t('auth.register'), redirect });
+      openLogin({
+        type: 'register',
+        label: t('auth.register'),
+        redirect,
+      });
     } else {
-      openLogin({ type: 'login', label: t('public.loginContext'), redirect });
+      openLogin({
+        type: 'login',
+        label: t('public.loginContext'),
+        redirect,
+      });
     }
     const next = new URLSearchParams(searchParams);
     next.delete('auth');
@@ -70,6 +123,7 @@ export function PublicDiscoveryPage() {
     openLogin({ type: 'create', prompt: '', label: t('public.startCreate') });
   }
 
+  /** 示例卡片：等同搜索框提交该示例文案 */
   function handleExample(prompt: string) {
     const text = prompt.trim();
     if (!text) return;
@@ -82,6 +136,7 @@ export function PublicDiscoveryPage() {
 
   async function handleAuthComplete(_data: AuthTokenResponse, intent: PublicAuthIntent) {
     setAuthIntent(null);
+    // 登录/注册成功后一律进工作台；勿依赖副作用或官网语言同步抢导航
     if (intent.type === 'create') {
       navigate(
         intent.prompt ? `/app/home?intent=${encodeURIComponent(intent.prompt)}` : '/app/home',
@@ -94,6 +149,12 @@ export function PublicDiscoveryPage() {
         '/app/home',
       { replace: true },
     );
+  }
+
+  // 桌面端是产品壳：已登录且登录弹层已关闭时进工作台。
+  // 弹层仍开着时不要因 setSession 抢 Navigate，否则会拆掉邮箱登录表单；失败/401 再弹回时又落到默认手机号。
+  if (isTauri() && token && !authIntent && isPublicLandingPath(location.pathname)) {
+    return <Navigate to="/app/home" replace />;
   }
 
   return (
@@ -156,27 +217,32 @@ export function PublicDiscoveryPage() {
         </section>
         <section className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-6 sm:py-12 lg:px-10">
           <div className="mx-auto w-full max-w-[1120px] space-y-10 sm:space-y-12">
+            <PublicOfficialShowcase />
             <PublicExamples onSelect={handleExample} />
             <PublicManifesto />
           </div>
+          <PublicDownloads />
           <PublicFaq />
         </section>
       </main>
       <footer className="border-t border-neutral-100 px-4 py-5 text-[11px] text-neutral-400 sm:px-6 sm:py-6">
         <div className="mx-auto flex w-full max-w-[1600px] flex-col justify-between gap-3 sm:flex-row sm:items-center lg:px-4">
-          <span>观枢 ClueArk · open source</span>
+          <span>观枢 ClueArk · clueark.com</span>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label={t('public.navLabel')}>
-            <GithubRepoLink className="text-neutral-400 hover:text-neutral-700 [&_span]:text-neutral-400" />
-            <a href="/legal/terms" className="transition hover:text-neutral-700">
+            <a href="mailto:support@clueark.com" className="transition hover:text-neutral-700">
+              support@clueark.com
+            </a>
+            <a href="/legal/terms.html" className="transition hover:text-neutral-700">
               {t('legal.termsTitle')}
             </a>
-            <a href="/legal/privacy" className="transition hover:text-neutral-700">
+            <a href="/legal/privacy.html" className="transition hover:text-neutral-700">
               {t('legal.privacyTitle')}
             </a>
           </nav>
         </div>
       </footer>
       <AuthDialog intent={authIntent} onClose={closeAuth} onComplete={handleAuthComplete} />
+      <ToastHost />
     </div>
   );
 }

@@ -39,21 +39,82 @@ export function normalizeUserTimeZone(tz: string | null | undefined): string {
   }
 }
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+/** 浏览器/设备 IANA 时区，无效时回退产品默认 */
+export function getDeviceTimeZone(): string {
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+      return normalizeUserTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    }
+  } catch {
+    // ignore
+  }
+  return FALLBACK_USER_TIMEZONE;
+}
 
-/** 相对「现在」的简短文案（基于 UTC 瞬时差，与时区无关） */
-export function relTimeIso(iso: string | null): string {
+/** 时区 UTC 偏移标签（如 UTC+8） */
+export function getUtcOffsetLabel(tz?: string): string {
+  const timeZone = normalizeUserTimeZone(tz);
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'shortOffset',
+    }).formatToParts(new Date());
+    const name = parts.find((p) => p.type === 'timeZoneName')?.value ?? '';
+    if (name.startsWith('GMT')) return `UTC${name.slice(3)}`;
+    return name;
+  } catch {
+    return '';
+  }
+}
+
+/** HH:MM:SS in user timezone */
+export function formatUserLocalTime(now: Date, tz?: string): string {
+  const timeZone = normalizeUserTimeZone(tz);
+  try {
+    return new Intl.DateTimeFormat(intlLocaleTag(), {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(now);
+  } catch {
+    return dayjs(now).tz(timeZone).format('HH:mm:ss');
+  }
+}
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** 精确到日的日历日期（用户时区） */
+export function formatDayDate(iso: string, timeZone?: string): string {
+  const d = dayjs(iso).tz(normalizeUserTimeZone(timeZone));
+  if (!d.isValid()) return '—';
+  return d.format('YYYY-MM-DD');
+}
+
+/**
+ * 相对「现在」的简短文案。
+ * - &lt;24h：分钟 / 小时
+ * - 1～3 天：N 天前（不再出现「35 小时前」）
+ * - 更早：具体日期 YYYY-MM-DD（用户时区，缺省回退产品默认时区）
+ */
+export function relTimeIso(iso: string | null, timeZone?: string): string {
   if (!iso) return '—';
   const t = dayjs(iso).valueOf();
   if (Number.isNaN(t)) return '—';
   const diff = Date.now() - t;
+  if (diff < 0) return formatDayDate(iso, timeZone);
   const m = Math.floor(diff / 60000);
   if (m < 1) return tr('datetime.justNow');
   if (m < 60) return tr('datetime.minutesAgo', { count: m });
   const h = Math.floor(m / 60);
-  if (h < 48) return tr('datetime.hoursAgo', { count: h });
-  const d = Math.floor(h / 24);
-  return tr('datetime.daysAgo', { count: d });
+  if (h < 24) return tr('datetime.hoursAgo', { count: h });
+  if (diff <= THREE_DAYS_MS) {
+    const d = Math.max(1, Math.floor(h / 24));
+    return tr('datetime.daysAgo', { count: d });
+  }
+  return formatDayDate(iso, timeZone);
 }
 
 /**
@@ -87,40 +148,106 @@ export function formatClueMetaTime(iso: string, timeZone: string): string {
   return `${y}/${mo}/${day} ${hm}`;
 }
 
-/** 卡片顶行：短绝对时间（用户时区） */
-export function feedCardAbsoluteShort(iso: string, timeZone: string): string {
-  return dayjs(iso).tz(timeZone).format('M/D HH:mm');
+export type TimePrecision = 'instant' | 'day';
+
+/** 会话气泡旁轻量时间：今天仅 HH:mm，更早带月日 */
+export function formatChatMessageTime(
+  iso: string | null | undefined,
+  timeZone: string,
+): string {
+  if (!iso) return '';
+  const event = dayjs(iso).tz(normalizeUserTimeZone(timeZone));
+  if (!event.isValid()) return '';
+  const now = dayjs().tz(normalizeUserTimeZone(timeZone));
+  const hm = event.format('HH:mm');
+  if (event.format('YYYY-MM-DD') === now.format('YYYY-MM-DD')) return hm;
+  if (event.year() === now.year()) return `${event.format('M/D')} ${hm}`;
+  return `${event.format('YYYY/M/D')} ${hm}`;
 }
 
-export function formatFeedCardHeaderRelative(
+/** 卡片顶行：短绝对时间（用户时区）；day 精度只显示日期 */
+export function feedCardAbsoluteShort(
   iso: string,
   timeZone: string,
+  precision: TimePrecision = 'instant',
+): string {
+  const d = dayjs(iso).tz(timeZone);
+  if (!d.isValid()) return '—';
+  if (precision === 'day') return d.format('M/D');
+  return d.format('M/D HH:mm');
+}
+
+/** 通知列表：今天相对 / 昨天 HH:mm / 更早 MM-DD HH:mm（用户时区） */
+export function formatNotificationListTime(
+  iso: string | null,
+  timeZone: string,
 ): { display: string; absolute: string } {
-  const raw = iso;
-  if (!raw) return { display: tr('datetime.unknown'), absolute: '' };
-  const d = dayjs(raw);
-  const t = d.valueOf();
-  if (Number.isNaN(t)) return { display: tr('datetime.unknown'), absolute: '' };
+  if (!iso) return { display: '—', absolute: '' };
+  const event = dayjs(iso).tz(timeZone);
+  if (!event.isValid()) return { display: '—', absolute: '' };
 
-  const absolute = feedCardAbsoluteShort(raw, timeZone);
-  const diff = Date.now() - t;
-  if (diff < 0) return { display: absolute, absolute };
+  const absolute = event.format('MM-DD HH:mm');
+  const now = dayjs().tz(timeZone);
+  const hm = event.format('HH:mm');
+  const eventDay = event.format('YYYY-MM-DD');
+  const todayDay = now.format('YYYY-MM-DD');
+  const yestDay = now.subtract(1, 'day').format('YYYY-MM-DD');
 
-  if (diff < 60_000) return { display: tr('datetime.justNow'), absolute };
-
-  if (diff < 3600_000) {
-    const min = Math.floor(diff / 60_000);
-    if (min >= 45) return { display: tr('datetime.hoursAgo', { count: 1 }), absolute };
-    return { display: tr('datetime.minutesAgo', { count: min }), absolute };
+  if (event.valueOf() > now.valueOf() + 60_000) {
+    return { display: absolute, absolute };
   }
 
-  if (diff < 86_400_000) {
+  if (eventDay === todayDay) {
+    const diff = Date.now() - event.valueOf();
+    if (diff < 60_000) return { display: tr('datetime.justNow'), absolute };
+    if (diff < 3600_000) {
+      const min = Math.floor(diff / 60_000);
+      if (min >= 45) return { display: tr('datetime.hoursAgo', { count: 1 }), absolute };
+      return { display: tr('datetime.minutesAgo', { count: min }), absolute };
+    }
     const hr = Math.floor(diff / 3600_000);
     return { display: tr('datetime.hoursAgo', { count: hr }), absolute };
   }
 
-  const day = Math.floor(diff / 86_400_000);
-  if (day < 7) return { display: tr('datetime.daysAgo', { count: day }), absolute };
+  if (eventDay === yestDay) {
+    return { display: tr('datetime.yesterday', { time: hm }), absolute };
+  }
+
+  return { display: absolute, absolute };
+}
+
+/** 与 App 一致：24h 内相对；更早短绝对，避免「1天前 · 始于 1天前」 */
+export const DEVELOPMENT_LIST_REL_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 进展列表时间（首页卡 / 专题时间线共用）：
+ * 24h 内相对；≥24h 为用户时区短绝对（M/D HH:mm）；day 精度只显示日期。
+ */
+export function formatDevelopmentListTime(
+  iso: string | null | undefined,
+  timeZone: string,
+  precision: TimePrecision = 'instant',
+): { display: string; absolute: string } {
+  if (!iso) return { display: '—', absolute: '' };
+  const d = dayjs(iso);
+  const t = d.valueOf();
+  if (Number.isNaN(t)) return { display: '—', absolute: '' };
+
+  const absolute = feedCardAbsoluteShort(iso, timeZone, precision);
+  if (precision === 'day') return { display: absolute, absolute };
+
+  const diff = Date.now() - t;
+  if (diff < 0) return { display: absolute, absolute };
+
+  if (diff < DEVELOPMENT_LIST_REL_WINDOW_MS) {
+    if (diff < 60_000) return { display: tr('datetime.justNow'), absolute };
+    if (diff < 3600_000) {
+      const min = Math.floor(diff / 60_000);
+      return { display: tr('datetime.minutesAgo', { count: min }), absolute };
+    }
+    const hr = Math.floor(diff / 3600_000);
+    return { display: tr('datetime.hoursAgo', { count: hr }), absolute };
+  }
 
   return { display: absolute, absolute };
 }
@@ -139,17 +266,24 @@ export function formatClusterTimeHint(earliestIso: string | null | undefined): s
 export function formatTimelineStampParts(
   publishedAt: string,
   timeZone: string,
+  precision: TimePrecision = 'instant',
 ): { datePart: string; timePart: string } | null {
   if (!publishedAt) return null;
   const d = dayjs(publishedAt).tz(timeZone);
   if (!d.isValid()) return null;
+  if (precision === 'day') return { datePart: d.format('M/D'), timePart: '' };
   return { datePart: d.format('M/D'), timePart: d.format('HH:mm') };
 }
 
-/** 列表/管理页：短日期时间（用户时区） */
-export function formatShortDateTime(iso: string | null | undefined, timeZone: string): string {
+/** 列表/管理页：短日期时间（用户时区）；day 精度只显示日期 */
+export function formatShortDateTime(
+  iso: string | null | undefined,
+  timeZone: string,
+  precision: TimePrecision = 'instant',
+): string {
   if (!iso) return '—';
   const d = dayjs(iso).tz(timeZone);
   if (!d.isValid()) return '—';
+  if (precision === 'day') return d.format('YYYY/MM/DD');
   return d.format('YYYY/MM/DD HH:mm');
 }

@@ -19,10 +19,11 @@ export class MonitoredSourcesService {
       if (!next.has(id)) dec.push(id);
     }
     if (inc.length) {
+      const now = new Date();
       await this.sourceModel
         .updateMany(
           { _id: { $in: inc.map((id) => new Types.ObjectId(id)) } },
-          { $inc: { monitoredByCount: 1 } },
+          { $inc: { monitoredByCount: 1 }, $set: { nextPollAt: now } },
         )
         .exec();
     }

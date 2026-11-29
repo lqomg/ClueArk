@@ -32,6 +32,9 @@ export function extractLogContextFromPayload(payload: Record<string, unknown> | 
   if (typeof payload.kind === 'string') ctx.kind = payload.kind;
   if (typeof payload.monitorId === 'string') ctx.monitorId = payload.monitorId;
   if (typeof payload.feedItemId === 'string') ctx.feedItemId = payload.feedItemId;
+  if (!ctx.feedItemId && typeof payload.triggerFeedItemId === 'string') {
+    ctx.feedItemId = payload.triggerFeedItemId;
+  }
   return ctx;
 }
 

@@ -1,204 +1,494 @@
+import { Avatar, Button, Card, Collapse, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography, Upload, message } from 'antd';
+import type { FormInstance, UploadProps } from 'antd';
 import { useState } from 'react';
-import { Button, Form, Input, InputNumber, Select, Space, Switch, Upload, message } from 'antd';
-import type { UploadProps } from 'antd';
-import { useTranslation } from 'react-i18next';
-import type { AdminSource } from '@/shared/types';
-import { SOURCE_KINDS } from '@/shared/constants';
-import { probeWebList, uploadSourceAvatar } from '@/features/sources/api';
+import type { AdminSource, ResolvedSocialUser, SuggestedSourceProfile } from '@/shared/types';
+import { SOURCE_KINDS, SOCIAL_PLATFORMS } from '@/shared/constants';
+import {
+  SOURCE_PROFILE_AUDIENCE_OPTIONS,
+  SOURCE_PROFILE_CONTENT_TYPE_OPTIONS,
+  SOURCE_PROFILE_GEO_MARKET_OPTIONS,
+  SOURCE_PROFILE_INDUSTRY_OPTIONS,
+  SOURCE_PROFILE_LANGUAGE_OPTIONS,
+  SOURCE_PROFILE_UPDATE_CADENCE_OPTIONS,
+  SOURCE_PROFILE_VERTICAL_OPTIONS,
+} from '@/shared/constants/source-profile-taxonomy';
+import { sourceRoleLabel } from '@/shared/constants/monitor-labels';
+import {
+  sourceEnabledFieldExtra,
+  sourcePollIntervalFieldExtra,
+} from '@/shared/constants/source-status-labels';
+import { uploadSourceAvatar, resolveSocialUser } from '@/features/sources/api';
 import { ApiError } from '@/shared/api/http';
+import { useTranslation } from 'react-i18next';
 
-const DEFAULT_HOT_MAPPER = {
-  itemsPath: '$.items',
-  titlePath: '$.title',
-  urlPath: '$.url',
-};
+const PROFILE_LIST_KEYS = ['tags', 'geoMarkets', 'verticals', 'industries', 'languages', 'contentTypes', 'topics'] as const;
+const PROFILE_TEXT_KEYS = ['summary', 'coverage', 'exclusions', 'sourceRole', 'updateCadence', 'audience'] as const;
+
+function defaultSourceProfile(sourceRole: string) {
+  return {
+    tags: [],
+    geoMarkets: [],
+    verticals: [],
+    industries: [],
+    languages: [],
+    contentTypes: [],
+    topics: [],
+    updateCadence: 'daily',
+    audience: 'professional',
+    sourceRole,
+    summary: '',
+    coverage: '',
+    exclusions: '',
+  };
+}
+
+function defaultSourceRoleForKind(kind: string): string {
+  if (kind === 'web') return 'media';
+  return kind === 'social' ? 'individual' : 'media';
+}
+
+function profileListHasValues(value: unknown): boolean {
+  return Array.isArray(value) && value.some((v) => String(v ?? '').trim());
+}
+
+function applySuggestedSourceProfile(form: FormInstance, suggested: SuggestedSourceProfile) {
+  const currentProfile = (form.getFieldValue('sourceProfile') as Record<string, unknown> | undefined) ?? {};
+  const patch: Record<string, unknown> = {};
+
+  for (const key of PROFILE_TEXT_KEYS) {
+    const current = String(currentProfile[key] ?? '').trim();
+    const next = String(suggested[key] ?? '').trim();
+    if (!current && next) patch[key] = next;
+  }
+  for (const key of PROFILE_LIST_KEYS) {
+    if (!profileListHasValues(currentProfile[key]) && Array.isArray(suggested[key]) && suggested[key].length) {
+      patch[key] = suggested[key];
+    }
+  }
+
+  if (Object.keys(patch).length) {
+    form.setFieldValue('sourceProfile', { ...currentProfile, ...patch });
+  }
+}
+
+function SourceProfileFormSection({ defaultSourceRole }: { defaultSourceRole: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Form.Item
+        name={['sourceProfile', 'summary']}
+        label={t('sources.form.aiSummary')}
+        extra={t('sources.form.aiSummaryExtra')}
+      >
+        <Input.TextArea rows={3} />
+      </Form.Item>
+      <Collapse
+        size="small"
+        ghost
+        items={[
+          {
+            key: 'profile',
+            label: t('sources.form.profile'),
+            children: (
+              <>
+                <Form.Item name={['sourceProfile', 'tags']} label={t('sources.form.tags')}>
+                  <Select mode="tags" tokenSeparators={[',', '，']} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'geoMarkets']} label={t('sources.form.geoMarkets')}>
+                  <Select mode="multiple" options={SOURCE_PROFILE_GEO_MARKET_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'verticals']} label={t('sources.form.verticals')}>
+                  <Select mode="multiple" options={SOURCE_PROFILE_VERTICAL_OPTIONS} showSearch optionFilterProp="label" />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'industries']} label={t('sources.form.industries')}>
+                  <Select mode="multiple" options={SOURCE_PROFILE_INDUSTRY_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'languages']} label={t('sources.form.languages')}>
+                  <Select mode="multiple" options={SOURCE_PROFILE_LANGUAGE_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'contentTypes']} label={t('sources.form.contentTypes')}>
+                  <Select mode="multiple" options={SOURCE_PROFILE_CONTENT_TYPE_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'topics']} label={t('sources.form.topics')}>
+                  <Select mode="tags" tokenSeparators={[',', '，']} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'updateCadence']} label={t('sources.form.updateCadence')}>
+                  <Select options={SOURCE_PROFILE_UPDATE_CADENCE_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'audience']} label={t('sources.form.audience')}>
+                  <Select options={SOURCE_PROFILE_AUDIENCE_OPTIONS} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'sourceRole']} label={t('sources.form.sourceRole')} initialValue={defaultSourceRole}>
+                  <Select
+                    options={['media', 'individual', 'company', 'government', 'community', 'other'].map((role) => ({
+                      value: role,
+                      label: sourceRoleLabel(role),
+                    }))}
+                  />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'coverage']} label={t('sources.form.coverage')}>
+                  <Input.TextArea rows={2} />
+                </Form.Item>
+                <Form.Item name={['sourceProfile', 'exclusions']} label={t('sources.form.exclusions')}>
+                  <Input.TextArea rows={2} />
+                </Form.Item>
+              </>
+            ),
+          },
+        ]}
+      />
+    </>
+  );
+}
 
 export function SourceFormFields() {
   const { t } = useTranslation();
   const form = Form.useFormInstance();
   const kind = Form.useWatch('kind', form) ?? 'rss';
-  const [probeLoading, setProbeLoading] = useState(false);
+  const displayName = String(Form.useWatch('displayName', form) ?? '').trim();
+  const avatarUrl = String(Form.useWatch('avatarUrl', form) ?? '').trim();
+  const [resolving, setResolving] = useState(false);
+  const [resolved, setResolved] = useState<ResolvedSocialUser | null>(null);
 
   const kindLabel = (k: string) => {
-    if (k === 'web') return t('source.form.kindWeb');
-    if (k === 'rss') return t('source.form.kindRss');
-    if (k === 'hot_api') return t('source.form.kindHotApi');
+    if (k === 'rss') return 'RSS';
+    if (k === 'social') return t('sources.form.kindSocial');
+    if (k === 'web') return t('sources.form.kindWeb');
     return k;
   };
 
+  const socialPlatform = Form.useWatch(['social', 'platform'], form) ?? 'x';
+  const socialBio = String(Form.useWatch(['social', 'bio'], form) ?? '').trim();
+  const socialProfileUrl = String(Form.useWatch(['social', 'profileUrl'], form) ?? '').trim();
+  const socialScreenName = String(Form.useWatch(['social', 'screenName'], form) ?? '').replace(/^@/, '').trim();
+
+  const socialPlatformLabel = (p: string) => {
+    if (p === 'x') return 'X（Twitter）';
+    if (p === 'truthsocial') return 'Truth Social';
+    return p;
+  };
+
+  async function handleResolveSocial() {
+    const screenName = String(form.getFieldValue(['social', 'screenName']) ?? '').trim();
+    const platform = String(form.getFieldValue(['social', 'platform']) ?? 'x').trim() || 'x';
+    if (!screenName) {
+      message.warning(t('sources.form.needHandle'));
+      return;
+    }
+    setResolving(true);
+    try {
+      const user = await resolveSocialUser(platform, screenName);
+      setResolved(user);
+      form.setFieldsValue({
+        social: {
+          platform: user.platform,
+          screenName: user.screenName,
+          userId: user.userId,
+          profileUrl: user.profileUrl,
+          bio: user.bio,
+        },
+      });
+      const currentName = String(form.getFieldValue('displayName') ?? '').trim().replace(/^@/, '');
+      const resolvedHandle = String(user.screenName ?? '').replace(/^@/, '').trim().toLowerCase();
+      // 空，或仍是 handle（含上次解析落到 screenName 的情况），用展示名覆盖
+      if (!currentName || currentName.toLowerCase() === resolvedHandle) {
+        form.setFieldValue('displayName', user.displayName);
+      }
+      const currentAvatarKey = String(form.getFieldValue('avatarKey') ?? '').trim();
+      if (!currentAvatarKey && user.avatarKey) {
+        form.setFieldValue('avatarKey', user.avatarKey);
+        form.setFieldValue('avatarUrl', user.avatarUrl ?? '');
+      }
+      if (user.suggestedSourceProfile) {
+        applySuggestedSourceProfile(form, user.suggestedSourceProfile);
+      }
+      message.success(t('sources.form.resolved'));
+    } catch (e) {
+      setResolved(null);
+      message.error(e instanceof ApiError ? e.message : t('sources.form.resolveFailed'));
+    } finally {
+      setResolving(false);
+    }
+  }
+
   const uploadProps: UploadProps = {
     showUploadList: false,
+    accept: 'image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico',
     beforeUpload: async (file) => {
       try {
         const res = await uploadSourceAvatar(file);
+        form.setFieldValue('avatarKey', res.avatarKey);
         form.setFieldValue('avatarUrl', res.avatarUrl);
-        message.success(t('source.form.avatarUploaded'));
+        message.success(t('sources.form.avatarUploaded'));
       } catch {
-        message.error(t('source.form.uploadFailed'));
+        message.error(t('sources.form.uploadFailed'));
       }
       return false;
     },
   };
-
-  const onProbeSelectors = async () => {
-    const web = form.getFieldValue('web') as Record<string, unknown> | undefined;
-    const listUrl =
-      trimOrUndef(web?.crawlListUrl) || trimOrUndef(web?.url) || '';
-    if (!listUrl) {
-      message.warning(t('source.form.probeNeedUrl'));
-      return;
-    }
-    const sel = (web?.crawlSelectors ?? {}) as Record<string, unknown>;
-    setProbeLoading(true);
-    try {
-      const res = await probeWebList({
-        url: listUrl,
-        ...(trimOrUndef(sel.item) ? { item: trimOrUndef(sel.item) } : {}),
-        ...(trimOrUndef(sel.link) ? { link: trimOrUndef(sel.link) } : {}),
-        ...(trimOrUndef(sel.title) ? { title: trimOrUndef(sel.title) } : {}),
-        ...(trimOrUndef(sel.summary) ? { summary: trimOrUndef(sel.summary) } : {}),
-        ...(trimOrUndef(sel.date) ? { date: trimOrUndef(sel.date) } : {}),
-      });
-      if (res.crawlSelectors) {
-        form.setFieldsValue({
-          web: {
-            ...(web ?? {}),
-            crawlSelectors: {
-              item: res.crawlSelectors.item,
-              link: res.crawlSelectors.link,
-              title: res.crawlSelectors.title,
-              summary: res.crawlSelectors.summary ?? trimOrUndef(sel.summary) ?? '',
-              date: res.crawlSelectors.date ?? '',
-            },
-          },
-        });
-      }
-      if (res.ok) {
-        message.success(
-          t('source.form.probeOk', {
-            count: res.score.goodCount,
-            withTime: res.score.withTime,
-          }),
-        );
-      } else {
-        message.warning(
-          t('source.form.probeWeak', {
-            error: res.error || res.score.error || 'failed',
-            count: res.score.goodCount,
-          }),
-        );
-      }
-    } catch (e) {
-      const msg = e instanceof ApiError ? e.message : t('source.form.probeFailed');
-      message.error(msg);
-    } finally {
-      setProbeLoading(false);
-    }
-  };
+  const avatarField = (
+    <Form.Item label={t('sources.form.avatar')}>
+      <Space align="center">
+        <Avatar size={40} src={avatarUrl || undefined}>
+          {(displayName || 'S').slice(0, 1).toUpperCase()}
+        </Avatar>
+        <Upload {...uploadProps}>
+          <Button>{t('sources.form.upload')}</Button>
+        </Upload>
+        {avatarUrl ? (
+          <Button
+            type="link"
+            onClick={() => {
+              form.setFieldValue('avatarKey', '');
+              form.setFieldValue('avatarUrl', '');
+            }}
+          >
+            {t('sources.form.remove')}
+          </Button>
+        ) : null}
+      </Space>
+      {/* avatarKey 为提交后端的权威字段；avatarUrl 仅本地预览 */}
+      <Form.Item name="avatarKey" hidden><Input /></Form.Item>
+      <Form.Item name="avatarUrl" hidden><Input /></Form.Item>
+    </Form.Item>
+  );
 
   return (
     <>
-      <Form.Item name="kind" label={t('source.form.kind')} rules={[{ required: true }]}>
+      <Form.Item name="kind" label={t('sources.form.kind')} rules={[{ required: true }]}>
         <Select options={SOURCE_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))} />
       </Form.Item>
-      <Form.Item name="displayName" label={t('source.form.displayName')} rules={[{ required: true }]}>
-        <Input />
-      </Form.Item>
-      <Form.Item name="avatarUrl" label={t('source.form.avatarUrl')}>
-        <Input addonAfter={<Upload {...uploadProps}>{t('source.form.upload')}</Upload>} />
-      </Form.Item>
-      <Form.Item name="note" label={t('source.form.note')}>
-        <Input.TextArea rows={2} />
-      </Form.Item>
-      <Form.Item name="pollIntervalSec" label={t('source.form.pollIntervalSec')}>
-        <InputNumber min={30} style={{ width: '100%' }} placeholder={t('source.form.pollIntervalPlaceholder')} />
-      </Form.Item>
-      <Form.Item name="enabled" label={t('source.form.enabled')} valuePropName="checked">
-        <Switch />
-      </Form.Item>
-      <Form.Item name="sortOrder" label={t('source.form.sortOrder')}>
-        <InputNumber style={{ width: '100%' }} />
-      </Form.Item>
-
-      {kind === 'web' ? (
+      {kind !== 'social' ? (
         <>
-          <Form.Item name={['web', 'url']} label={t('source.form.siteUrl')} rules={[{ required: true }]}>
-            <Input placeholder="https://example.com/" />
-          </Form.Item>
-          <Form.Item name={['web', 'crawlListUrl']} label={t('source.form.listUrl')}>
-            <Input placeholder={t('source.form.listUrlPlaceholder')} />
-          </Form.Item>
-          <Form.Item label={t('source.form.probeLabel')}>
-            <Space>
-              <Button loading={probeLoading} onClick={() => void onProbeSelectors()}>
-                {t('source.form.probeAction')}
-              </Button>
-              <span style={{ color: 'var(--ant-color-text-secondary)', fontSize: 12 }}>
-                {t('source.form.probeHint')}
-              </span>
-            </Space>
-          </Form.Item>
-          <Form.Item
-            name={['web', 'crawlSelectors', 'item']}
-            label={t('source.form.selectorItem')}
-            rules={[{ required: true }]}
-          >
-            <Input placeholder="article.item" />
-          </Form.Item>
-          <Form.Item
-            name={['web', 'crawlSelectors', 'link']}
-            label={t('source.form.selectorLink')}
-            rules={[{ required: true }]}
-          >
-            <Input placeholder="a@href" />
-          </Form.Item>
-          <Form.Item
-            name={['web', 'crawlSelectors', 'title']}
-            label={t('source.form.selectorTitle')}
-            rules={[{ required: true }]}
-          >
-            <Input placeholder=".title" />
-          </Form.Item>
-          <Form.Item name={['web', 'crawlSelectors', 'summary']} label={t('source.form.selectorSummary')}>
+          <Form.Item name="displayName" label={t('sources.form.name')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name={['web', 'crawlSelectors', 'date']} label={t('source.form.selectorDate')}>
-            <Input />
+          {avatarField}
+          <Form.Item name="note" label={t('sources.form.note')}>
+            <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item
+            name="pollIntervalSec"
+            label={t('sources.form.pollInterval')}
+            extra={sourcePollIntervalFieldExtra()}
+          >
+            <InputNumber min={60} max={86400} style={{ width: '100%' }} placeholder={t('sources.form.pollPlaceholder')} />
+          </Form.Item>
+          <Form.Item
+            name="enabled"
+            label={t('sources.form.enabled')}
+            valuePropName="checked"
+            extra={sourceEnabledFieldExtra()}
+          >
+            <Switch checkedChildren={t('sources.form.enabled')} unCheckedChildren={t('sources.form.hardStop')} />
+          </Form.Item>
+          <Form.Item name="sortOrder" label={t('sources.form.sortOrder')}>
+            <InputNumber style={{ width: '100%' }} />
           </Form.Item>
         </>
       ) : null}
 
       {kind === 'rss' ? (
-        <Form.Item name={['rss', 'feedUrl']} label={t('source.form.feedUrl')} rules={[{ required: true }]}>
+        <Form.Item name={['rss', 'feedUrl']} label={'Feed URL'} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
       ) : null}
 
-      {kind === 'hot_api' ? (
+      {kind === 'web' ? (
         <>
-          <Form.Item name={['hot', 'url']} label={t('source.form.apiUrl')} rules={[{ required: true }]}>
-            <Input />
+          <Form.Item name={['web', 'url']} label={t('sources.form.webUrl')} rules={[{ required: true }]}>
+            <Input placeholder="https://example.com/news" />
           </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'itemsPath']} label="itemsPath" rules={[{ required: true }]}>
-            <Input placeholder="$.items" />
+          <Form.Item name={['web', 'mode']} label={t('sources.form.webMode')} initialValue="list">
+            <Select
+              options={[
+                { value: 'list', label: t('sources.form.modeList') },
+                { value: 'sitemap', label: 'Sitemap' },
+                { value: 'single_page', label: t('sources.form.modeSingle') },
+              ]}
+            />
           </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'titlePath']} label="titlePath">
-            <Input placeholder="$.title" />
-          </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'urlPath']} label="urlPath">
-            <Input placeholder="$.url" />
-          </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'idPath']} label="idPath">
-            <Input placeholder="$.id" />
-          </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'pubDatePath']} label="pubDatePath">
-            <Input placeholder="$.pubDate" />
-          </Form.Item>
-          <Form.Item name={['hot', 'mapper', 'summaryPath']} label="summaryPath">
-            <Input placeholder="$.summary" />
-          </Form.Item>
+          <Collapse
+            size="small"
+            ghost
+            items={[
+              {
+                key: 'web',
+                label: t('sources.form.webRules'),
+                children: (
+                  <>
+                    <Form.Item name={['web', 'listItemSelector']} label={t('sources.form.listItemSelector')}>
+                      <Input placeholder="article.news-item" />
+                    </Form.Item>
+                    <Form.Item name={['web', 'linkSelector']} label={t('sources.form.linkSelector')}>
+                      <Input placeholder="a" />
+                    </Form.Item>
+                    <Form.Item name={['web', 'titleSelector']} label={t('sources.form.titleSelector')}>
+                      <Input placeholder="h1, a.title" />
+                    </Form.Item>
+                    <Form.Item name={['web', 'summarySelector']} label={t('sources.form.summarySelector')}>
+                      <Input placeholder=".summary, main" />
+                    </Form.Item>
+                    <Form.Item name={['web', 'publishedAtSelector']} label={t('sources.form.publishedAtSelector')}>
+                      <Input placeholder="time" />
+                    </Form.Item>
+                    <Form.Item name={['web', 'includePatterns']} label={t('sources.form.includePatterns')}>
+                      <Select mode="tags" tokenSeparators={[',', '，']} />
+                    </Form.Item>
+                    <Form.Item name={['web', 'excludePatterns']} label={t('sources.form.excludePatterns')}>
+                      <Select mode="tags" tokenSeparators={[',', '，']} />
+                    </Form.Item>
+                  </>
+                ),
+              },
+            ]}
+          />
         </>
       ) : null}
+
+      {kind === 'social' ? (
+        <>
+          <Form.Item
+            name={['social', 'platform']}
+            label={t('sources.form.platform')}
+            rules={[{ required: true }]}
+            initialValue="x"
+          >
+            <Select
+              options={SOCIAL_PLATFORMS.map((p) => ({ value: p, label: socialPlatformLabel(p) }))}
+              onChange={(p) => {
+                setResolved(null);
+                if (p === 'truthsocial') {
+                  form.setFieldsValue({
+                    social: {
+                      ...(form.getFieldValue('social') ?? {}),
+                      platform: 'truthsocial',
+                      screenName: 'realDonaldTrump',
+                      profileUrl: 'https://truthsocial.com/@realDonaldTrump',
+                    },
+                  });
+                }
+              }}
+            />
+          </Form.Item>
+          {socialPlatform === 'truthsocial' ? (
+            <Form.Item
+              name={['social', 'screenName']}
+              label={t('sources.form.truthAccount')}
+              rules={[{ required: true }]}
+              extra={t('sources.form.truthExtra')}
+              initialValue="realDonaldTrump"
+            >
+              <Input readOnly />
+            </Form.Item>
+          ) : (
+            <Form.Item label={t('sources.form.xAccount')} required>
+              <Space.Compact block>
+                <Form.Item name={['social', 'screenName']} rules={[{ required: true }]} noStyle>
+                  <Input placeholder="@handle" />
+                </Form.Item>
+                <Button loading={resolving} onClick={() => void handleResolveSocial()}>
+                  {t('sources.form.resolve')}
+                </Button>
+              </Space.Compact>
+            </Form.Item>
+          )}
+          {socialPlatform === 'truthsocial' ? (
+            <Button
+              style={{ marginBottom: 16 }}
+              loading={resolving}
+              onClick={() => void handleResolveSocial()}
+            >
+              {t('sources.form.resolveTrump')}
+            </Button>
+          ) : null}
+          {resolved || displayName || socialBio ? (
+            <Card size="small">
+              <Card.Meta
+                avatar={<Avatar size={48} src={avatarUrl || resolved?.avatarUrl || undefined}>{(displayName || socialScreenName || 'X').slice(0, 1).toUpperCase()}</Avatar>}
+                title={
+                  <Space size={8} wrap>
+                    <Typography.Text strong>{displayName || resolved?.displayName || socialScreenName}</Typography.Text>
+                    {socialScreenName ? <Tag color="blue">@{socialScreenName}</Tag> : null}
+                  </Space>
+                }
+                description={
+                  <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                    {socialBio ? (
+                      <Typography.Paragraph type="secondary" ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
+                        {socialBio}
+                      </Typography.Paragraph>
+                    ) : (
+                      <Typography.Text type="secondary">{t('sources.form.bioHint')}</Typography.Text>
+                    )}
+                    {socialProfileUrl ? (
+                      <Typography.Text type="secondary" copyable={{ text: socialProfileUrl }}>
+                        {socialProfileUrl}
+                      </Typography.Text>
+                    ) : null}
+                  </Space>
+                }
+              />
+            </Card>
+          ) : null}
+          <Form.Item name="displayName" label={t('sources.form.name')}>
+            <Input placeholder={t('sources.form.displayNamePlaceholder')} />
+          </Form.Item>
+          <Collapse
+            size="small"
+            ghost
+            items={[
+              {
+                key: 'technical',
+                label: t('sources.form.techOps'),
+                children: (
+                  <>
+                    <Form.Item name={['social', 'bio']} label={t('sources.form.bio')}>
+                      <Input.TextArea rows={2} />
+                    </Form.Item>
+                    <Form.Item name={['social', 'userId']} label={t('sources.form.userId')}>
+                      <Input placeholder={t('sources.form.userIdPlaceholder')} />
+                    </Form.Item>
+                    <Form.Item name={['social', 'profileUrl']} label={t('sources.form.profileUrl')}>
+                      <Input
+                        placeholder={
+                          socialPlatform === 'truthsocial'
+                            ? 'https://truthsocial.com/@...'
+                            : 'https://x.com/...'
+                        }
+                      />
+                    </Form.Item>
+                    {avatarField}
+                    <Form.Item name="note" label={t('sources.form.note')}>
+                      <Input.TextArea rows={2} />
+                    </Form.Item>
+                    <Form.Item
+                      name="pollIntervalSec"
+                      label={t('sources.form.pollInterval')}
+                      extra={sourcePollIntervalFieldExtra()}
+                    >
+                      <InputNumber min={60} max={86400} style={{ width: '100%' }} placeholder={t('sources.form.pollPlaceholder')} />
+                    </Form.Item>
+                    <Form.Item
+                      name="enabled"
+                      label={t('sources.form.enabled')}
+                      valuePropName="checked"
+                      extra={sourceEnabledFieldExtra()}
+                    >
+                      <Switch checkedChildren={t('sources.form.enabled')} unCheckedChildren={t('sources.form.hardStop')} />
+                    </Form.Item>
+                    <Form.Item name="sortOrder" label={t('sources.form.sortOrder')}>
+                      <InputNumber style={{ width: '100%' }} />
+                    </Form.Item>
+                  </>
+                ),
+              },
+            ]}
+          />
+        </>
+      ) : null}
+
+      <SourceProfileFormSection defaultSourceRole={defaultSourceRoleForKind(kind)} />
     </>
   );
 }
@@ -209,106 +499,142 @@ function trimOrUndef(value: unknown): string | undefined {
   return trimmed || undefined;
 }
 
+function buildSocialPayload(raw: unknown, isCreate: boolean): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const s = raw as Record<string, unknown>;
+  const screenName = trimOrUndef(s.screenName)?.replace(/^@/, '');
+  if (!screenName) return undefined;
+  // UpdateSourceDto / SourceSocialPatchDto：kind、platform、userId 不可变，勿提交以免 forbidNonWhitelisted
+  const out: Record<string, unknown> = { screenName };
+  if (isCreate) {
+    out.platform = trimOrUndef(s.platform) ?? 'x';
+    const userId = trimOrUndef(s.userId);
+    if (userId) out.userId = userId;
+  }
+  const profileUrl = trimOrUndef(s.profileUrl);
+  const bio = trimOrUndef(s.bio);
+  if (profileUrl) out.profileUrl = profileUrl;
+  if (bio) out.bio = bio;
+  return out;
+}
+
 function buildWebPayload(raw: unknown): Record<string, unknown> | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const w = raw as Record<string, unknown>;
   const url = trimOrUndef(w.url);
   if (!url) return undefined;
-  const crawlListUrl = trimOrUndef(w.crawlListUrl);
-  const sel = w.crawlSelectors as Record<string, unknown> | undefined;
-  const item = trimOrUndef(sel?.item);
-  const link = trimOrUndef(sel?.link);
-  const title = trimOrUndef(sel?.title);
-  const out: Record<string, unknown> = { url };
-  if (crawlListUrl) out.crawlListUrl = crawlListUrl;
-  if (item && link && title) {
-    out.crawlSelectors = {
-      item,
-      link,
-      title,
-      ...(trimOrUndef(sel?.summary) ? { summary: trimOrUndef(sel?.summary) } : {}),
-      ...(trimOrUndef(sel?.date) ? { date: trimOrUndef(sel?.date) } : {}),
-    };
-  }
-  return out;
-}
-
-function buildHotPayload(raw: unknown): Record<string, unknown> | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const h = raw as Record<string, unknown>;
-  const url = trimOrUndef(h.url);
-  if (!url) return undefined;
-  const mapperRaw = h.mapper as Record<string, unknown> | undefined;
-  const itemsPath = trimOrUndef(mapperRaw?.itemsPath);
-  const out: Record<string, unknown> = { url };
-  if (itemsPath) {
-    const mapper: Record<string, string> = { itemsPath };
-    for (const key of ['titlePath', 'urlPath', 'idPath', 'pubDatePath', 'summaryPath'] as const) {
-      const v = trimOrUndef(mapperRaw?.[key]);
-      if (v) mapper[key] = v;
-    }
-    out.mapper = mapper;
-  }
-  return out;
-}
-
-export function buildSourcePayload(values: Record<string, unknown>, isCreate: boolean): Record<string, unknown> {
-  const kind = values.kind as string;
-  const body: Record<string, unknown> = {
-    kind,
-    displayName: values.displayName,
-    note: values.note,
-    avatarUrl: values.avatarUrl,
+  const out: Record<string, unknown> = {
+    url,
+    mode: trimOrUndef(w.mode) ?? 'list',
   };
-  if (values.pollIntervalSec != null && values.pollIntervalSec !== '') {
-    body.pollIntervalSec = values.pollIntervalSec;
+  for (const key of ['listItemSelector', 'linkSelector', 'titleSelector', 'summarySelector', 'publishedAtSelector'] as const) {
+    const value = trimOrUndef(w[key]);
+    if (value) out[key] = value;
   }
-  if (isCreate) {
-    body.enabled = values.enabled ?? true;
-    body.sortOrder = values.sortOrder ?? 0;
-  } else {
-    if (values.enabled !== undefined) body.enabled = values.enabled;
-    if (values.sortOrder !== undefined) body.sortOrder = values.sortOrder;
+  const includePatterns = trimList(w.includePatterns);
+  if (includePatterns) out.includePatterns = includePatterns;
+  const excludePatterns = trimList(w.excludePatterns);
+  if (excludePatterns) out.excludePatterns = excludePatterns;
+  return out;
+}
+
+function trimList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out = value.map((v) => String(v ?? '').trim()).filter(Boolean);
+  return out.length ? out : undefined;
+}
+
+function buildSourceProfilePayload(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const profile = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  const summary = trimOrUndef(profile.summary);
+  if (summary) out.summary = summary;
+  for (const key of ['coverage', 'exclusions', 'sourceRole'] as const) {
+    const value = trimOrUndef(profile[key]);
+    if (value) out[key] = value;
   }
-  if (kind === 'web') {
-    const web = buildWebPayload(values.web);
-    if (web) body.web = web;
-  } else if (kind === 'rss') {
-    const feedUrl = trimOrUndef((values.rss as Record<string, unknown> | undefined)?.feedUrl);
-    if (feedUrl) body.rss = { feedUrl };
-  } else if (kind === 'hot_api') {
-    const hot = buildHotPayload(values.hot);
-    if (hot) body.hot = hot;
+  for (const key of ['tags', 'geoMarkets', 'verticals', 'industries', 'languages', 'contentTypes', 'topics'] as const) {
+    const list = trimList(profile[key]);
+    if (list) out[key] = list;
   }
-  return body;
+  for (const key of ['updateCadence', 'audience'] as const) {
+    const value = trimOrUndef(profile[key]);
+    if (value) out[key] = value;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export function sourceToFormValues(source: AdminSource): Record<string, unknown> {
-  const web = source.web as Record<string, unknown> | null | undefined;
-  const hot = source.hot as { url?: string; mapper?: Record<string, string> | null } | null | undefined;
   const rss = source.rss as { feedUrl?: string } | null | undefined;
+  const social = source.social as
+    | { platform?: string; userId?: string; screenName?: string; profileUrl?: string; bio?: string }
+    | null
+    | undefined;
+  const web = source.web as
+    | {
+        url?: string;
+        mode?: string;
+        listItemSelector?: string;
+        linkSelector?: string;
+        titleSelector?: string;
+        summarySelector?: string;
+        publishedAtSelector?: string;
+        includePatterns?: string[];
+        excludePatterns?: string[];
+      }
+    | null
+    | undefined;
+  const sourceProfile = source.sourceProfile as Record<string, unknown> | null | undefined;
+  const sourceRole = defaultSourceRoleForKind(source.kind);
   return {
     kind: source.kind,
     displayName: source.displayName,
+    avatarKey: source.avatarKey ?? '',
     avatarUrl: source.avatarUrl ?? '',
     note: source.note ?? '',
     pollIntervalSec: source.pollIntervalSec ?? undefined,
     enabled: source.enabled,
     sortOrder: source.sortOrder ?? 0,
+    rss: rss ? { feedUrl: rss.feedUrl ?? '' } : {},
     web: web
       ? {
           url: web.url ?? '',
-          crawlListUrl: web.crawlListUrl ?? '',
-          crawlSelectors: web.crawlSelectors ?? {},
+          mode: web.mode ?? 'list',
+          listItemSelector: web.listItemSelector ?? '',
+          linkSelector: web.linkSelector ?? '',
+          titleSelector: web.titleSelector ?? '',
+          summarySelector: web.summarySelector ?? '',
+          publishedAtSelector: web.publishedAtSelector ?? '',
+          includePatterns: web.includePatterns ?? [],
+          excludePatterns: web.excludePatterns ?? [],
         }
-      : {},
-    rss: rss ? { feedUrl: rss.feedUrl ?? '' } : {},
-    hot: hot
+      : {
+          url: '',
+          mode: 'list',
+          listItemSelector: '',
+          linkSelector: '',
+          titleSelector: '',
+          summarySelector: '',
+          publishedAtSelector: '',
+          includePatterns: [],
+          excludePatterns: [],
+        },
+    social: social
       ? {
-          url: hot.url ?? '',
-          mapper: hot.mapper ?? DEFAULT_HOT_MAPPER,
+          platform: social.platform ?? 'x',
+          userId: social.userId ?? '',
+          screenName: social.screenName ?? '',
+          profileUrl: social.profileUrl ?? '',
+          bio: social.bio ?? '',
         }
-      : { url: '', mapper: DEFAULT_HOT_MAPPER },
+      : { platform: 'x', screenName: '', userId: '', profileUrl: '', bio: '' },
+    sourceProfile: sourceProfile
+      ? {
+          ...defaultSourceProfile(sourceRole),
+          ...sourceProfile,
+        }
+      : defaultSourceProfile(sourceRole),
   };
 }
 
@@ -317,6 +643,45 @@ export function defaultCreateFormValues(): Record<string, unknown> {
     kind: 'rss',
     enabled: true,
     sortOrder: 0,
-    hot: { url: '', mapper: DEFAULT_HOT_MAPPER },
+    social: { platform: 'x', screenName: '', userId: '', profileUrl: '', bio: '' },
+    web: { url: '', mode: 'list', includePatterns: [], excludePatterns: [] },
+    sourceProfile: defaultSourceProfile('media'),
   };
+}
+
+export function buildSourcePayload(values: Record<string, unknown>, isCreate: boolean): Record<string, unknown> {
+  const kind = values.kind as string;
+  const socialScreenName = trimOrUndef((values.social as Record<string, unknown> | undefined)?.screenName)?.replace(/^@/, '');
+  const displayName =
+    trimOrUndef(values.displayName) ??
+    (kind === 'social' && socialScreenName ? socialScreenName : undefined);
+  const body: Record<string, unknown> = {
+    displayName,
+    note: values.note,
+    avatarKey: typeof values.avatarKey === 'string' ? values.avatarKey : '',
+  };
+  if (isCreate) {
+    body.kind = kind;
+    body.enabled = values.enabled ?? true;
+    body.sortOrder = values.sortOrder ?? 0;
+  } else {
+    if (values.enabled !== undefined) body.enabled = values.enabled;
+    if (values.sortOrder !== undefined) body.sortOrder = values.sortOrder;
+  }
+  if (values.pollIntervalSec != null && values.pollIntervalSec !== '') {
+    body.pollIntervalSec = values.pollIntervalSec;
+  }
+  if (kind === 'rss') {
+    const feedUrl = trimOrUndef((values.rss as Record<string, unknown> | undefined)?.feedUrl);
+    if (feedUrl) body.rss = { feedUrl };
+  } else if (kind === 'social') {
+    const social = buildSocialPayload(values.social, isCreate);
+    if (social) body.social = social;
+  } else if (kind === 'web') {
+    const web = buildWebPayload(values.web);
+    if (web) body.web = web;
+  }
+  const sourceProfile = buildSourceProfilePayload(values.sourceProfile);
+  if (sourceProfile) body.sourceProfile = sourceProfile;
+  return body;
 }

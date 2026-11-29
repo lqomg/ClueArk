@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { ConflictException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from './users.service';
@@ -16,7 +17,25 @@ export class UsersBootstrapService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    await this.usersService.ensureIdentityIndexes().catch((e) => {
+      const msg = e instanceof Error ? e.message : String(e);
+      this.logger.warn(`用户身份索引同步失败：${msg}`);
+    });
     await this.seedSuperAdmin();
+    await this.seedSystemUser();
+  }
+
+  private async seedSystemUser() {
+    const email = (this.config.get<string>('SYSTEM_USER_EMAIL') || 'system@clueark.local')
+      .trim()
+      .toLowerCase();
+    try {
+      const id = await this.usersService.ensureSystemUser(email);
+      this.logger.log(`系统用户已就绪：${email} (id=${id})`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      this.logger.warn(`系统用户种子失败：${msg}`);
+    }
   }
 
   private async seedSuperAdmin() {
@@ -34,8 +53,10 @@ export class UsersBootstrapService implements OnModuleInit {
         this.logger.warn('生产环境未设置 ADMIN_PASSWORD，跳过超级管理员种子（请手动创建管理员或配置环境变量）');
         return;
       }
-      password = '123456qian';
-      this.logger.warn(`开发环境未设置 ADMIN_PASSWORD，使用默认密码（请务必登录后修改）：${password}`);
+      password = randomBytes(18).toString('base64url');
+      this.logger.warn(
+        `开发环境未设置 ADMIN_PASSWORD，已生成一次性临时密码（请登录后立即修改）：${password}`,
+      );
     }
 
     try {

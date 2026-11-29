@@ -1,0 +1,6 @@
+# Tauri 构建产物
+/target/
+/gen/
+
+# macOS 图标由 `npx tauri icon` 生成；Windows ICO 由 windows/nsis/generate-branding.ps1 生成并入库
+/icons/*.icns

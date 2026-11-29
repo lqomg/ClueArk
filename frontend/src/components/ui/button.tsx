@@ -14,20 +14,20 @@ export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'inline-flex items-center justify-center gap-2 rounded-lg bg-ark-accent font-bold text-black shadow-lg shadow-ark-accent/15 hover:opacity-95 disabled:opacity-40',
+    'btn-primary inline-flex items-center justify-center gap-2 rounded-md font-semibold relative disabled:opacity-40',
   secondary:
-    'inline-flex items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:bg-white/5 disabled:opacity-50',
+    'inline-flex items-center justify-center rounded-md border border-dashed border-ark-border/50 bg-ark-surface/80 text-ark-text hover:bg-ark-surface disabled:opacity-50',
   outline:
-    'inline-flex items-center justify-center rounded-lg border border-ark-border font-medium text-slate-300 transition hover:border-ark-accent/50 hover:text-ark-accent disabled:opacity-40',
+    'inline-flex items-center justify-center rounded-md border border-ark-border/40 font-medium text-ark-text transition hover:border-ark-text/50 disabled:opacity-40',
   outlineSoft:
-    'inline-flex items-center justify-center rounded-lg border border-ark-border text-sm text-slate-300 transition hover:bg-white/5 disabled:opacity-40',
+    'inline-flex items-center justify-center rounded-md border border-ark-border/30 text-sm text-ark-muted transition hover:bg-ark-surface-high/40 disabled:opacity-40',
   accent:
-    'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-ark-accent/40 bg-ark-accent/10 text-xs font-semibold text-ark-accent transition hover:bg-ark-accent/20 disabled:opacity-50',
+    'inline-flex h-9 items-center justify-center gap-2 rounded-md tex-leather-dark text-xs font-semibold text-ark-gold transition hover:brightness-110 disabled:opacity-50',
   ghost:
-    'inline-flex items-center justify-center rounded-lg border border-ark-border text-xs font-semibold text-ark-text transition hover:border-ark-accent/50 hover:text-ark-accent disabled:opacity-50',
-  link: 'inline-flex items-center justify-center font-semibold text-ark-accent underline-offset-2 hover:underline disabled:opacity-50',
+    'inline-flex items-center justify-center rounded-md border border-ark-border/30 text-xs font-semibold text-ark-text transition hover:border-ark-text/40 disabled:opacity-50',
+  link: 'inline-flex items-center justify-center font-semibold text-ark-text underline-offset-4 hover:underline disabled:opacity-50',
   dangerGhost:
-    'inline-flex items-center justify-center text-xs text-slate-500 underline-offset-2 hover:text-red-300 hover:underline disabled:opacity-50',
+    'inline-flex items-center justify-center text-xs text-ark-muted underline-offset-2 hover:text-ark-danger hover:underline disabled:opacity-50',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -54,6 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn(
         variantClasses[variant],
         variant !== 'link' && variant !== 'dangerGhost' && sizeClasses[size],
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ark-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ark-bg',
         className,
       )}
       {...props}

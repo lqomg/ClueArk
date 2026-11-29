@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-desktop-notification-permission"
+description = "Allows querying and requesting native desktop notification permission."
+commands.allow = [
+  "is_desktop_native_notification_available",
+  "get_desktop_notification_permission_state",
+  "request_desktop_notification_permission",
+  "show_desktop_toast",
+]

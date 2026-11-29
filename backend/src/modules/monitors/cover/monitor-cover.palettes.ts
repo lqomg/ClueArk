@@ -1,0 +1,86 @@
+import type { MonitorCoverPalette } from './monitor-cover.types';
+
+/** 策展色板：深浅混用，避免随机撞色 */
+export const MONITOR_COVER_PALETTES: readonly MonitorCoverPalette[] = [
+  {
+    id: 'ink_gold',
+    bg: '#1a1814',
+    fg: '#f3efe6',
+    muted: '#d4af78',
+    accent: '#d4af78',
+    panel: '#242018',
+  },
+  {
+    id: 'forest_split',
+    bg: '#0e3d2e',
+    fg: '#d8e6d2',
+    muted: '#b7d4c4',
+    accent: '#d8e6d2',
+    panel: '#102018',
+  },
+  {
+    id: 'navy_horizon',
+    bg: '#0b1c2c',
+    fg: '#eef5fb',
+    muted: '#7eb6d9',
+    accent: '#e8f0f7',
+    panel: '#132636',
+  },
+  {
+    id: 'paper_brief',
+    bg: '#f4f0e6',
+    fg: '#22201a',
+    muted: '#8a6a3d',
+    accent: '#22201a',
+    panel: '#ebe4d6',
+  },
+  {
+    id: 'ember_cut',
+    bg: '#3a2416',
+    fg: '#f1e7cf',
+    muted: '#f1e7cf',
+    accent: '#c45c26',
+    panel: '#4a3020',
+  },
+  {
+    id: 'signal_mono',
+    bg: '#0a0a0a',
+    fg: '#f4f4f0',
+    muted: '#d6ff3f',
+    accent: '#d6ff3f',
+    panel: '#141414',
+  },
+  {
+    id: 'dusk_wash',
+    bg: '#2c3348',
+    fg: '#fff8f2',
+    muted: '#e8c4b0',
+    accent: '#c98b6a',
+    panel: '#5c4a5e',
+  },
+  {
+    id: 'slate_blue',
+    bg: '#10131a',
+    fg: '#f0f3f8',
+    muted: '#8eb0ff',
+    accent: '#2f6fed',
+    panel: '#1a2030',
+  },
+  {
+    id: 'sand_ink',
+    bg: '#e4d5bc',
+    fg: '#2a2118',
+    muted: '#5c4a32',
+    accent: '#2a2118',
+    // 浅色面板：split_field 等布局把标题画在 accent 上时用 panel，须与 accent 对比
+    panel: '#f3ebe0',
+  },
+  {
+    id: 'teal_pulse',
+    bg: '#063a3a',
+    fg: '#e8fffb',
+    muted: '#7ad9c8',
+    accent: '#40d2be',
+    panel: '#0a4a4a',
+  },
+] as const;

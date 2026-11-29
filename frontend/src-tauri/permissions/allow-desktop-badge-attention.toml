@@ -1,0 +1,10 @@
+[[permission]]
+identifier = "allow-desktop-badge-attention"
+description = "Allows updating tray/dock/taskbar unread badge and requesting user attention."
+commands.allow = [
+  "set_desktop_unread_badge",
+  "request_desktop_user_attention",
+  "clear_desktop_user_attention",
+  "flash_desktop_tray",
+  "show_desktop_main_window",
+]

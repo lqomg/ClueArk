@@ -1,30 +1,40 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getNotificationUnreadCount } from '@/api/notifications';
+import { useCallback, useEffect } from 'react';
 import { useAuthStore } from '@/stores/authStore';
+import { useNotificationUnreadStore } from '@/stores/notificationUnreadStore';
+import { notificationRuntime } from '@/notifications/notificationRuntime';
+import { isTauri } from '@/lib/platform';
 
 export function useNotificationUnread(pollMs = 60_000) {
   const token = useAuthStore((s) => s.token);
-  const [count, setCount] = useState(0);
+  const count = useNotificationUnreadStore((s) => s.count);
+  const refreshFromStore = useNotificationUnreadStore((s) => s.refresh);
 
   const refresh = useCallback(async () => {
-    if (!token) {
-      setCount(0);
-      return;
-    }
-    try {
-      const n = await getNotificationUnreadCount();
-      setCount(n);
-    } catch {
-      /* ignore */
-    }
-  }, [token]);
+    await refreshFromStore();
+  }, [refreshFromStore]);
 
   useEffect(() => {
     void refresh();
-    if (!token || pollMs <= 0) return;
-    const t = window.setInterval(() => void refresh(), pollMs);
-    return () => window.clearInterval(t);
+    if (!token) return;
+    // WebSocket 实时事件触发即时刷新；轮询作为兜底（断线时仍能更新）
+    const unsubscribe = notificationRuntime.subscribe(() => void refresh());
+    let t: ReturnType<typeof setInterval> | null = null;
+    if (pollMs > 0) {
+      t = setInterval(() => void refresh(), pollMs);
+    }
+    return () => {
+      unsubscribe();
+      if (t) clearInterval(t);
+    };
   }, [refresh, token, pollMs]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const safeCount = Math.max(0, count);
+    void import('@/desktop/tauriBridge')
+      .then(({ setDesktopUnreadBadge }) => setDesktopUnreadBadge(safeCount))
+      .catch(() => {});
+  }, [count]);
 
   return { count, refresh };
 }
