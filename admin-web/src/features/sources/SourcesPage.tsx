@@ -238,8 +238,8 @@ export function SourcesPage() {
           if (row.kind === 'web') return t('sources.page.kindWeb');
           if (row.kind !== 'social') return row.kind;
           const platform =
-            typeof (row.social as { platform?: string })?.platform === 'string'
-              ? String((row.social as { platform?: string }).platform)
+            typeof row.config?.platform === 'string'
+              ? String(row.config.platform)
               : 'x';
           if (platform === 'truthsocial') return t('sources.page.socialTruth');
           if (platform === 'x') return t('sources.page.socialX');

@@ -1,51 +1,33 @@
-import { openUrlForSource } from './fingerprint.util';
+import type { SourceConfig, SourceCrawlStateView } from './source-config.types';
 import { type SourceKind } from './source-kind';
-import { SOCIAL_PLATFORM } from './social-platform';
 import { normalizeSourceProfile, type SourceProfilePayload } from './source-profile';
 
 export type ResolveAvatarUrl = (key: string | null) => string | null;
 
 export type AdminSourceView = ReturnType<typeof serializeSource>;
 
-export function serializeSource(doc: Record<string, unknown>, resolveAvatarUrl: ResolveAvatarUrl) {
+export type SourceOpenUrlFn = (doc: {
+  kind?: string | null;
+  config?: SourceConfig | Record<string, unknown> | null;
+  crawl?: SourceCrawlStateView | null;
+}) => string;
+
+export function serializeSource(
+  doc: Record<string, unknown>,
+  resolveAvatarUrl: ResolveAvatarUrl,
+  openUrl: SourceOpenUrlFn = () => '',
+) {
   const kind = doc.kind as SourceKind;
-  const rss = doc.rss as { feedUrl?: string; siteUrl?: string; titleHint?: string } | undefined;
-  const social = doc.social as
-    | {
-        platform?: string;
-        userId?: string;
-        screenName?: string;
-        profileUrl?: string;
-        bio?: string;
-        lastSeenPostId?: string | null;
-        lastSuccessAt?: Date | null;
-        lastErrorAt?: Date | null;
-        lastError?: string;
-      }
-    | undefined;
-  const web = doc.web as
-    | {
-        url?: string;
-        mode?: string;
-        listItemSelector?: string;
-        linkSelector?: string;
-        titleSelector?: string;
-        summarySelector?: string;
-        publishedAtSelector?: string;
-        includePatterns?: string[];
-        excludePatterns?: string[];
-        lastContentHash?: string;
-        lastSuccessAt?: Date | null;
-        lastErrorAt?: Date | null;
-        lastError?: string;
-      }
-    | undefined;
+  const config = (doc.config ?? {}) as Record<string, unknown>;
+  const crawl = (doc.crawl ?? {}) as SourceCrawlStateView;
   const sourceProfile = doc.sourceProfile as SourceProfilePayload | null | undefined;
   const normalizedProfile = normalizeSourceProfile(sourceProfile, {
     fallbackSummary: String(doc.note ?? ''),
     updatedAt: sourceProfile?.updatedAt ?? null,
   });
   const avatarKey = (doc.avatarKey as string | null | undefined) ?? null;
+  const toIso = (v: unknown) => (v instanceof Date ? v.toISOString() : null);
+
   return {
     id: String(doc._id),
     kind,
@@ -53,37 +35,14 @@ export function serializeSource(doc: Record<string, unknown>, resolveAvatarUrl: 
     avatarKey,
     avatarUrl: resolveAvatarUrl(avatarKey),
     fingerprint: doc.fingerprint,
-    rss: rss ?? null,
-    social: social
-      ? {
-          platform: social.platform ?? SOCIAL_PLATFORM.X,
-          userId: social.userId ?? '',
-          screenName: social.screenName ?? '',
-          profileUrl: social.profileUrl ?? '',
-          bio: social.bio ?? '',
-          lastSeenPostId: social.lastSeenPostId ?? null,
-          lastSuccessAt: social.lastSuccessAt instanceof Date ? social.lastSuccessAt.toISOString() : null,
-          lastErrorAt: social.lastErrorAt instanceof Date ? social.lastErrorAt.toISOString() : null,
-          lastError: social.lastError ?? '',
-        }
-      : null,
-    web: web
-      ? {
-          url: web.url ?? '',
-          mode: web.mode ?? 'list',
-          listItemSelector: web.listItemSelector ?? '',
-          linkSelector: web.linkSelector ?? '',
-          titleSelector: web.titleSelector ?? '',
-          summarySelector: web.summarySelector ?? '',
-          publishedAtSelector: web.publishedAtSelector ?? '',
-          includePatterns: Array.isArray(web.includePatterns) ? web.includePatterns : [],
-          excludePatterns: Array.isArray(web.excludePatterns) ? web.excludePatterns : [],
-          lastContentHash: web.lastContentHash ?? '',
-          lastSuccessAt: web.lastSuccessAt instanceof Date ? web.lastSuccessAt.toISOString() : null,
-          lastErrorAt: web.lastErrorAt instanceof Date ? web.lastErrorAt.toISOString() : null,
-          lastError: web.lastError ?? '',
-        }
-      : null,
+    config,
+    crawl: {
+      lastSuccessAt: toIso(crawl.lastSuccessAt) ?? (typeof crawl.lastSuccessAt === 'string' ? crawl.lastSuccessAt : null),
+      lastErrorAt: toIso(crawl.lastErrorAt) ?? (typeof crawl.lastErrorAt === 'string' ? crawl.lastErrorAt : null),
+      lastError: String(crawl.lastError ?? ''),
+      cursor: crawl.cursor ?? null,
+      contentHash: String(crawl.contentHash ?? ''),
+    },
     note: doc.note ?? '',
     sourceProfile: {
       ...normalizedProfile,
@@ -98,7 +57,7 @@ export function serializeSource(doc: Record<string, unknown>, resolveAvatarUrl: 
     pollIntervalSec: typeof doc.pollIntervalSec === 'number' ? doc.pollIntervalSec : null,
     lastPolledAt: doc.lastPolledAt instanceof Date ? doc.lastPolledAt.toISOString() : null,
     nextPollAt: doc.nextPollAt instanceof Date ? doc.nextPollAt.toISOString() : null,
-    openUrl: openUrlForSource(kind, rss, social, web),
+    openUrl: openUrl({ kind, config, crawl }),
     expandOrigin: doc.expandOrigin
       ? {
           monitorId: String((doc.expandOrigin as { monitorId?: string }).monitorId ?? ''),

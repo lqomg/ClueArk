@@ -2,7 +2,7 @@ import { Avatar, Button, Card, Collapse, Form, Input, InputNumber, Select, Space
 import type { FormInstance, UploadProps } from 'antd';
 import { useState } from 'react';
 import type { AdminSource, ResolvedSocialUser, SuggestedSourceProfile } from '@/shared/types';
-import { SOURCE_KINDS, SOCIAL_PLATFORMS } from '@/shared/constants';
+import { SOURCE_ADAPTER_FORM_META, SOCIAL_PLATFORMS } from '@/shared/constants';
 import {
   SOURCE_PROFILE_AUDIENCE_OPTIONS,
   SOURCE_PROFILE_CONTENT_TYPE_OPTIONS,
@@ -157,10 +157,10 @@ export function SourceFormFields() {
     return k;
   };
 
-  const socialPlatform = Form.useWatch(['social', 'platform'], form) ?? 'x';
-  const socialBio = String(Form.useWatch(['social', 'bio'], form) ?? '').trim();
-  const socialProfileUrl = String(Form.useWatch(['social', 'profileUrl'], form) ?? '').trim();
-  const socialScreenName = String(Form.useWatch(['social', 'screenName'], form) ?? '').replace(/^@/, '').trim();
+  const socialPlatform = Form.useWatch(['config', 'platform'], form) ?? 'x';
+  const socialBio = String(Form.useWatch(['config', 'bio'], form) ?? '').trim();
+  const socialProfileUrl = String(Form.useWatch(['config', 'profileUrl'], form) ?? '').trim();
+  const socialScreenName = String(Form.useWatch(['config', 'screenName'], form) ?? '').replace(/^@/, '').trim();
 
   const socialPlatformLabel = (p: string) => {
     if (p === 'x') return 'X（Twitter）';
@@ -169,8 +169,8 @@ export function SourceFormFields() {
   };
 
   async function handleResolveSocial() {
-    const screenName = String(form.getFieldValue(['social', 'screenName']) ?? '').trim();
-    const platform = String(form.getFieldValue(['social', 'platform']) ?? 'x').trim() || 'x';
+    const screenName = String(form.getFieldValue(['config', 'screenName']) ?? '').trim();
+    const platform = String(form.getFieldValue(['config', 'platform']) ?? 'x').trim() || 'x';
     if (!screenName) {
       message.warning(t('sources.form.needHandle'));
       return;
@@ -180,7 +180,7 @@ export function SourceFormFields() {
       const user = await resolveSocialUser(platform, screenName);
       setResolved(user);
       form.setFieldsValue({
-        social: {
+        config: {
           platform: user.platform,
           screenName: user.screenName,
           userId: user.userId,
@@ -256,7 +256,12 @@ export function SourceFormFields() {
   return (
     <>
       <Form.Item name="kind" label={t('sources.form.kind')} rules={[{ required: true }]}>
-        <Select options={SOURCE_KINDS.map((k) => ({ value: k, label: kindLabel(k) }))} />
+        <Select
+          options={SOURCE_ADAPTER_FORM_META.map((m) => ({
+            value: m.kind,
+            label: kindLabel(m.kind),
+          }))}
+        />
       </Form.Item>
       {kind !== 'social' ? (
         <>
@@ -289,17 +294,17 @@ export function SourceFormFields() {
       ) : null}
 
       {kind === 'rss' ? (
-        <Form.Item name={['rss', 'feedUrl']} label={'Feed URL'} rules={[{ required: true }]}>
+        <Form.Item name={['config', 'feedUrl']} label={'Feed URL'} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
       ) : null}
 
       {kind === 'web' ? (
         <>
-          <Form.Item name={['web', 'url']} label={t('sources.form.webUrl')} rules={[{ required: true }]}>
+          <Form.Item name={['config', 'url']} label={t('sources.form.webUrl')} rules={[{ required: true }]}>
             <Input placeholder="https://example.com/news" />
           </Form.Item>
-          <Form.Item name={['web', 'mode']} label={t('sources.form.webMode')} initialValue="list">
+          <Form.Item name={['config', 'mode']} label={t('sources.form.webMode')} initialValue="list">
             <Select
               options={[
                 { value: 'list', label: t('sources.form.modeList') },
@@ -317,25 +322,25 @@ export function SourceFormFields() {
                 label: t('sources.form.webRules'),
                 children: (
                   <>
-                    <Form.Item name={['web', 'listItemSelector']} label={t('sources.form.listItemSelector')}>
+                    <Form.Item name={['config', 'listItemSelector']} label={t('sources.form.listItemSelector')}>
                       <Input placeholder="article.news-item" />
                     </Form.Item>
-                    <Form.Item name={['web', 'linkSelector']} label={t('sources.form.linkSelector')}>
+                    <Form.Item name={['config', 'linkSelector']} label={t('sources.form.linkSelector')}>
                       <Input placeholder="a" />
                     </Form.Item>
-                    <Form.Item name={['web', 'titleSelector']} label={t('sources.form.titleSelector')}>
+                    <Form.Item name={['config', 'titleSelector']} label={t('sources.form.titleSelector')}>
                       <Input placeholder="h1, a.title" />
                     </Form.Item>
-                    <Form.Item name={['web', 'summarySelector']} label={t('sources.form.summarySelector')}>
+                    <Form.Item name={['config', 'summarySelector']} label={t('sources.form.summarySelector')}>
                       <Input placeholder=".summary, main" />
                     </Form.Item>
-                    <Form.Item name={['web', 'publishedAtSelector']} label={t('sources.form.publishedAtSelector')}>
+                    <Form.Item name={['config', 'publishedAtSelector']} label={t('sources.form.publishedAtSelector')}>
                       <Input placeholder="time" />
                     </Form.Item>
-                    <Form.Item name={['web', 'includePatterns']} label={t('sources.form.includePatterns')}>
+                    <Form.Item name={['config', 'includePatterns']} label={t('sources.form.includePatterns')}>
                       <Select mode="tags" tokenSeparators={[',', '，']} />
                     </Form.Item>
-                    <Form.Item name={['web', 'excludePatterns']} label={t('sources.form.excludePatterns')}>
+                    <Form.Item name={['config', 'excludePatterns']} label={t('sources.form.excludePatterns')}>
                       <Select mode="tags" tokenSeparators={[',', '，']} />
                     </Form.Item>
                   </>
@@ -349,7 +354,7 @@ export function SourceFormFields() {
       {kind === 'social' ? (
         <>
           <Form.Item
-            name={['social', 'platform']}
+            name={['config', 'platform']}
             label={t('sources.form.platform')}
             rules={[{ required: true }]}
             initialValue="x"
@@ -360,8 +365,8 @@ export function SourceFormFields() {
                 setResolved(null);
                 if (p === 'truthsocial') {
                   form.setFieldsValue({
-                    social: {
-                      ...(form.getFieldValue('social') ?? {}),
+                    config: {
+                      ...(form.getFieldValue('config') ?? {}),
                       platform: 'truthsocial',
                       screenName: 'realDonaldTrump',
                       profileUrl: 'https://truthsocial.com/@realDonaldTrump',
@@ -373,7 +378,7 @@ export function SourceFormFields() {
           </Form.Item>
           {socialPlatform === 'truthsocial' ? (
             <Form.Item
-              name={['social', 'screenName']}
+              name={['config', 'screenName']}
               label={t('sources.form.truthAccount')}
               rules={[{ required: true }]}
               extra={t('sources.form.truthExtra')}
@@ -384,7 +389,7 @@ export function SourceFormFields() {
           ) : (
             <Form.Item label={t('sources.form.xAccount')} required>
               <Space.Compact block>
-                <Form.Item name={['social', 'screenName']} rules={[{ required: true }]} noStyle>
+                <Form.Item name={['config', 'screenName']} rules={[{ required: true }]} noStyle>
                   <Input placeholder="@handle" />
                 </Form.Item>
                 <Button loading={resolving} onClick={() => void handleResolveSocial()}>
@@ -443,13 +448,13 @@ export function SourceFormFields() {
                 label: t('sources.form.techOps'),
                 children: (
                   <>
-                    <Form.Item name={['social', 'bio']} label={t('sources.form.bio')}>
+                    <Form.Item name={['config', 'bio']} label={t('sources.form.bio')}>
                       <Input.TextArea rows={2} />
                     </Form.Item>
-                    <Form.Item name={['social', 'userId']} label={t('sources.form.userId')}>
+                    <Form.Item name={['config', 'userId']} label={t('sources.form.userId')}>
                       <Input placeholder={t('sources.form.userIdPlaceholder')} />
                     </Form.Item>
-                    <Form.Item name={['social', 'profileUrl']} label={t('sources.form.profileUrl')}>
+                    <Form.Item name={['config', 'profileUrl']} label={t('sources.form.profileUrl')}>
                       <Input
                         placeholder={
                           socialPlatform === 'truthsocial'
@@ -566,25 +571,7 @@ function buildSourceProfilePayload(raw: unknown): Record<string, unknown> | unde
 }
 
 export function sourceToFormValues(source: AdminSource): Record<string, unknown> {
-  const rss = source.rss as { feedUrl?: string } | null | undefined;
-  const social = source.social as
-    | { platform?: string; userId?: string; screenName?: string; profileUrl?: string; bio?: string }
-    | null
-    | undefined;
-  const web = source.web as
-    | {
-        url?: string;
-        mode?: string;
-        listItemSelector?: string;
-        linkSelector?: string;
-        titleSelector?: string;
-        summarySelector?: string;
-        publishedAtSelector?: string;
-        includePatterns?: string[];
-        excludePatterns?: string[];
-      }
-    | null
-    | undefined;
+  const cfg = source.config as Record<string, unknown> | null | undefined;
   const sourceProfile = source.sourceProfile as Record<string, unknown> | null | undefined;
   const sourceRole = defaultSourceRoleForKind(source.kind);
   return {
@@ -596,39 +583,23 @@ export function sourceToFormValues(source: AdminSource): Record<string, unknown>
     pollIntervalSec: source.pollIntervalSec ?? undefined,
     enabled: source.enabled,
     sortOrder: source.sortOrder ?? 0,
-    rss: rss ? { feedUrl: rss.feedUrl ?? '' } : {},
-    web: web
-      ? {
-          url: web.url ?? '',
-          mode: web.mode ?? 'list',
-          listItemSelector: web.listItemSelector ?? '',
-          linkSelector: web.linkSelector ?? '',
-          titleSelector: web.titleSelector ?? '',
-          summarySelector: web.summarySelector ?? '',
-          publishedAtSelector: web.publishedAtSelector ?? '',
-          includePatterns: web.includePatterns ?? [],
-          excludePatterns: web.excludePatterns ?? [],
-        }
-      : {
-          url: '',
-          mode: 'list',
-          listItemSelector: '',
-          linkSelector: '',
-          titleSelector: '',
-          summarySelector: '',
-          publishedAtSelector: '',
-          includePatterns: [],
-          excludePatterns: [],
-        },
-    social: social
-      ? {
-          platform: social.platform ?? 'x',
-          userId: social.userId ?? '',
-          screenName: social.screenName ?? '',
-          profileUrl: social.profileUrl ?? '',
-          bio: social.bio ?? '',
-        }
-      : { platform: 'x', screenName: '', userId: '', profileUrl: '', bio: '' },
+    config: {
+      feedUrl: typeof cfg?.feedUrl === 'string' ? cfg.feedUrl : '',
+      url: typeof cfg?.url === 'string' ? cfg.url : '',
+      mode: typeof cfg?.mode === 'string' ? cfg.mode : 'list',
+      listItemSelector: typeof cfg?.listItemSelector === 'string' ? cfg.listItemSelector : '',
+      linkSelector: typeof cfg?.linkSelector === 'string' ? cfg.linkSelector : '',
+      titleSelector: typeof cfg?.titleSelector === 'string' ? cfg.titleSelector : '',
+      summarySelector: typeof cfg?.summarySelector === 'string' ? cfg.summarySelector : '',
+      publishedAtSelector: typeof cfg?.publishedAtSelector === 'string' ? cfg.publishedAtSelector : '',
+      includePatterns: Array.isArray(cfg?.includePatterns) ? cfg.includePatterns : [],
+      excludePatterns: Array.isArray(cfg?.excludePatterns) ? cfg.excludePatterns : [],
+      platform: typeof cfg?.platform === 'string' ? cfg.platform : 'x',
+      userId: typeof cfg?.userId === 'string' ? cfg.userId : '',
+      screenName: typeof cfg?.screenName === 'string' ? cfg.screenName : '',
+      profileUrl: typeof cfg?.profileUrl === 'string' ? cfg.profileUrl : '',
+      bio: typeof cfg?.bio === 'string' ? cfg.bio : '',
+    },
     sourceProfile: sourceProfile
       ? {
           ...defaultSourceProfile(sourceRole),
@@ -643,15 +614,49 @@ export function defaultCreateFormValues(): Record<string, unknown> {
     kind: 'rss',
     enabled: true,
     sortOrder: 0,
-    social: { platform: 'x', screenName: '', userId: '', profileUrl: '', bio: '' },
-    web: { url: '', mode: 'list', includePatterns: [], excludePatterns: [] },
+    config: {
+      feedUrl: '',
+      platform: 'x',
+      screenName: '',
+      userId: '',
+      profileUrl: '',
+      bio: '',
+      url: '',
+      mode: 'list',
+      listItemSelector: '',
+      linkSelector: '',
+      titleSelector: '',
+      summarySelector: '',
+      publishedAtSelector: '',
+      includePatterns: [],
+      excludePatterns: [],
+    },
     sourceProfile: defaultSourceProfile('media'),
   };
 }
 
+function buildConfigPayload(
+  kind: string,
+  raw: unknown,
+  isCreate: boolean,
+): Record<string, unknown> | undefined {
+  if (kind === 'rss') {
+    const feedUrl = trimOrUndef((raw as Record<string, unknown> | undefined)?.feedUrl);
+    return feedUrl ? { feedUrl } : undefined;
+  }
+  if (kind === 'social') {
+    return buildSocialPayload(raw, isCreate);
+  }
+  if (kind === 'web') {
+    return buildWebPayload(raw);
+  }
+  return undefined;
+}
+
 export function buildSourcePayload(values: Record<string, unknown>, isCreate: boolean): Record<string, unknown> {
   const kind = values.kind as string;
-  const socialScreenName = trimOrUndef((values.social as Record<string, unknown> | undefined)?.screenName)?.replace(/^@/, '');
+  const configValues = values.config as Record<string, unknown> | undefined;
+  const socialScreenName = trimOrUndef(configValues?.screenName)?.replace(/^@/, '');
   const displayName =
     trimOrUndef(values.displayName) ??
     (kind === 'social' && socialScreenName ? socialScreenName : undefined);
@@ -671,16 +676,8 @@ export function buildSourcePayload(values: Record<string, unknown>, isCreate: bo
   if (values.pollIntervalSec != null && values.pollIntervalSec !== '') {
     body.pollIntervalSec = values.pollIntervalSec;
   }
-  if (kind === 'rss') {
-    const feedUrl = trimOrUndef((values.rss as Record<string, unknown> | undefined)?.feedUrl);
-    if (feedUrl) body.rss = { feedUrl };
-  } else if (kind === 'social') {
-    const social = buildSocialPayload(values.social, isCreate);
-    if (social) body.social = social;
-  } else if (kind === 'web') {
-    const web = buildWebPayload(values.web);
-    if (web) body.web = web;
-  }
+  const config = buildConfigPayload(kind, configValues, isCreate);
+  if (config) body.config = config;
   const sourceProfile = buildSourceProfilePayload(values.sourceProfile);
   if (sourceProfile) body.sourceProfile = sourceProfile;
   return body;

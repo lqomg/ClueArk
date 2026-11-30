@@ -35,3 +35,25 @@ export const SOURCE_KINDS = ['rss', 'social', 'web'] as const;
 
 export const SOCIAL_PLATFORMS = ['x', 'truthsocial'] as const;
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+
+/**
+ * Mirrors backend SourceIngestAdapter.formMeta (SourcesModule registry).
+ * When adding a kind adapter, update this list alongside backend adapters/.
+ */
+export const SOURCE_ADAPTER_FORM_META = [
+  {
+    kind: 'rss' as const,
+    jobType: 'source_poll' as const,
+    requiresExternalConfig: false,
+  },
+  {
+    kind: 'web' as const,
+    jobType: 'source_poll' as const,
+    requiresExternalConfig: false,
+  },
+  {
+    kind: 'social' as const,
+    jobType: 'crawl_social' as const,
+    requiresExternalConfig: true,
+  },
+] as const;

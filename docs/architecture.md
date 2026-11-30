@@ -53,10 +53,13 @@ Optional: `LEGACY_COSINE_TIMELINE=1` uses the older cosine-hit notification path
 |------|------|
 | `rss` | Standard RSS/Atom |
 | `web` | List URL + CSS selectors (API probe / optional LLM selector assist) |
-| `social` | X or Truth Social via Twidata (`TWIDATA_API_KEY`) |
+| `social` | X or Truth Social via `SocialUpstream` (default Twidata, `TWIDATA_API_KEY`) |
 
-Built-in seeds: `data/built-in-catalog.json` (`BUILTIN_CATALOG_PATH`).  
-Full source guide (kinds, web modes, Twidata default, how to add another social upstream): [`sources.md`](./sources.md) · [中文](./sources_zh.md).
+Ingest is routed through an in-process `SourceAdapterRegistry` (`backend/src/modules/sources/adapters/`).  
+`Source` documents use `kind` + static `config` + runtime `crawl` (no parallel rss/web/social subdocs).  
+Fingerprint formulas live on adapters; duplicate conflicts are enforced in `SourcesService`.  
+Built-in seeds: `data/built-in-catalog.json`.  
+Full source guide: [`sources.md`](./sources.md) · [中文](./sources_zh.md).
 
 ## Process roles · 进程角色
 

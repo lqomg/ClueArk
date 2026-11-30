@@ -1,6 +1,6 @@
 import { SOURCE_KIND, SOURCE_KINDS, type SourceKind } from './source-kind';
 import { parseSocialPlatform, socialProfileUrl, type SocialPlatform } from './social-platform';
-import { buildFingerprint } from './fingerprint.util';
+import { fingerprintUrlKey } from './fingerprint.util';
 import { isValidSourceAvatarKey } from './source-avatar.util';
 import type { CreateSourceDto } from './dto/create-source.dto';
 import type { UpdateSourceDto } from './dto/update-source.dto';
@@ -65,9 +65,7 @@ export type SourceImportExportRow = {
   /** R2 object key in shared bucket; usable across environments. */
   avatarKey?: string | null;
   pollIntervalSec?: number | null;
-  rss?: Record<string, unknown>;
-  social?: SocialImportShape;
-  web?: WebImportShape;
+  config: Record<string, unknown>;
   sourceProfile?: SourceProfileShape;
 };
 
@@ -90,6 +88,33 @@ export function isObjectId24(s: string): boolean {
   return /^[a-f0-9]{24}$/i.test(s);
 }
 
+function parseImportConfig(r: Record<string, unknown>): Record<string, unknown> | null {
+  const c = r.config;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  return c as Record<string, unknown>;
+}
+
+/** Recompute fingerprint from import row `kind` + `config` (matches adapter formulas). */
+export function fingerprintFromRow(kind: SourceKind, config: Record<string, unknown>): string | null {
+  if (kind === SOURCE_KIND.RSS) {
+    const feedUrl = typeof config.feedUrl === 'string' ? config.feedUrl.trim() : '';
+    const key = feedUrl ? fingerprintUrlKey(feedUrl) : null;
+    return key ? `rss|${key}` : null;
+  }
+  if (kind === SOURCE_KIND.WEB) {
+    const url = typeof config.url === 'string' ? config.url.trim() : '';
+    const key = url ? fingerprintUrlKey(url) : null;
+    return key ? `web|${key}` : null;
+  }
+  if (kind === SOURCE_KIND.SOCIAL) {
+    const platform = parseSocialPlatform(typeof config.platform === 'string' ? config.platform : '');
+    const userId = typeof config.userId === 'string' ? config.userId.trim() : '';
+    if (!platform || !userId) return null;
+    return `social|${platform}|${userId}`;
+  }
+  return null;
+}
+
 /**
  * Fingerprint candidates from an import row (cross-env overlay):
  * 1. Explicit fingerprint on row (from export; most reliable);
@@ -105,26 +130,10 @@ export function importRowFingerprintCandidates(r: Record<string, unknown>): stri
   }
 
   const kind = parseKind(r.kind);
-  if (kind === SOURCE_KIND.RSS && r.rss && typeof r.rss === 'object' && !Array.isArray(r.rss)) {
-    const feedUrl = (r.rss as Record<string, unknown>).feedUrl;
-    if (typeof feedUrl === 'string') {
-      const fp = buildFingerprint(SOURCE_KIND.RSS, { rssFeedUrl: feedUrl });
-      if (fp) out.add(fp);
-    }
-  } else if (kind === SOURCE_KIND.SOCIAL && r.social && typeof r.social === 'object' && !Array.isArray(r.social)) {
-    const s = r.social as Record<string, unknown>;
-    const platform = parseSocialPlatform(typeof s.platform === 'string' ? s.platform : '');
-    const userId = typeof s.userId === 'string' ? s.userId.trim() : '';
-    if (platform && userId) {
-      const fp = buildFingerprint(SOURCE_KIND.SOCIAL, { socialPlatform: platform, socialUserId: userId });
-      if (fp) out.add(fp);
-    }
-  } else if (kind === SOURCE_KIND.WEB && r.web && typeof r.web === 'object' && !Array.isArray(r.web)) {
-    const url = (r.web as Record<string, unknown>).url;
-    if (typeof url === 'string') {
-      const fp = buildFingerprint(SOURCE_KIND.WEB, { webUrl: url });
-      if (fp) out.add(fp);
-    }
+  const config = parseImportConfig(r);
+  if (kind && config) {
+    const fp = fingerprintFromRow(kind, config);
+    if (fp) out.add(fp);
   }
 
   return [...out];
@@ -253,7 +262,13 @@ function parseSourceProfile(raw: unknown): SourceProfileShape | undefined {
   return out;
 }
 
-/** Parse social import fields (must be ingest-complete: platform + numeric userId + screenName). */
+function requireImportConfig(r: Record<string, unknown>): Record<string, unknown> {
+  const c = parseImportConfig(r);
+  if (!c) throw new Error('config_required');
+  return c;
+}
+
+/** Parse social config fields (must be ingest-complete: platform + numeric userId + screenName). */
 export function parseSocialImportFields(raw: unknown): SocialImportShape {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('social_required');
   const o = raw as Record<string, unknown>;
@@ -285,7 +300,7 @@ export function parseSocialImportFields(raw: unknown): SocialImportShape {
   };
 }
 
-/** Update import: social.userId/platform must match DB (cannot change primary key via import). */
+/** Update import: config.platform / config.userId must match DB (cannot change primary key via import). */
 export function assertSocialImportMatchesExisting(
   imported: SocialImportShape,
   existing: { platform?: string; userId?: string },
@@ -351,6 +366,79 @@ export function parseWebImportFields(raw: unknown): WebImportShape {
   return out as WebImportShape;
 }
 
+function parseRssImportConfig(raw: Record<string, unknown>): Record<string, unknown> {
+  const feedUrl = typeof raw.feedUrl === 'string' ? raw.feedUrl.trim() : '';
+  if (!feedUrl) throw new Error('rss_feed_required');
+  const siteUrl = typeof raw.siteUrl === 'string' && raw.siteUrl.trim() ? raw.siteUrl.trim() : undefined;
+  const titleHint = typeof raw.titleHint === 'string' && raw.titleHint.trim() ? raw.titleHint.trim() : undefined;
+  if (titleHint && titleHint.length > 200) throw new Error('invalid_title_hint');
+  return {
+    feedUrl,
+    ...(siteUrl ? { siteUrl } : {}),
+    ...(titleHint ? { titleHint } : {}),
+  };
+}
+
+function exportConfigFromRow(kind: SourceKind, row: Record<string, unknown>): Record<string, unknown> {
+  const raw = row.config;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('invalid_config');
+  }
+  const s = raw as Record<string, unknown>;
+
+  if (kind === SOURCE_KIND.RSS) {
+    return parseRssImportConfig(s);
+  }
+
+  if (kind === SOURCE_KIND.SOCIAL) {
+    const platform = parseSocialPlatform(typeof s.platform === 'string' ? s.platform : '');
+    const userId = typeof s.userId === 'string' ? s.userId.trim() : '';
+    const screenName = typeof s.screenName === 'string' ? s.screenName.replace(/^@/, '').trim() : '';
+    let profileUrl = typeof s.profileUrl === 'string' ? s.profileUrl.trim() : '';
+    if (platform && screenName && !profileUrl) profileUrl = socialProfileUrl(platform, screenName);
+    const bio = typeof s.bio === 'string' ? s.bio.trim() : '';
+    if (!platform || !userId || !screenName || !profileUrl) throw new Error('invalid_config');
+    return {
+      platform,
+      userId,
+      screenName,
+      profileUrl,
+      ...(bio ? { bio } : {}),
+    };
+  }
+
+  if (kind === SOURCE_KIND.WEB) {
+    const url = typeof s.url === 'string' ? s.url.trim() : '';
+    if (!url) throw new Error('invalid_config');
+    const modeRaw = typeof s.mode === 'string' ? s.mode.trim() : 'list';
+    const mode = (SOURCE_WEB_MODES as readonly string[]).includes(modeRaw) ? (modeRaw as SourceWebMode) : 'list';
+    const web: WebImportShape = { url, mode };
+    for (const key of [
+      'listItemSelector',
+      'linkSelector',
+      'titleSelector',
+      'summarySelector',
+      'publishedAtSelector',
+    ] as const) {
+      const v = typeof s[key] === 'string' ? s[key].trim() : '';
+      if (v) web[key] = v;
+    }
+    if (Array.isArray(s.includePatterns)) {
+      web.includePatterns = s.includePatterns
+        .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        .map((x) => x.trim());
+    }
+    if (Array.isArray(s.excludePatterns)) {
+      web.excludePatterns = s.excludePatterns
+        .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        .map((x) => x.trim());
+    }
+    return web as unknown as Record<string, unknown>;
+  }
+
+  throw new Error('invalid_kind');
+}
+
 /** Turn admin list serialization into re-importable rows (strip runtime/read-only fields). */
 export function sourceRowToImportExport(row: Record<string, unknown>): SourceImportExportRow {
   const kind = parseKind(row.kind);
@@ -361,6 +449,7 @@ export function sourceRowToImportExport(row: Record<string, unknown>): SourceImp
     displayName: String(row.displayName ?? '').trim(),
     note: typeof row.note === 'string' ? row.note : '',
     enabled: row.enabled !== false,
+    config: exportConfigFromRow(kind, row),
   };
 
   const id = typeof row.id === 'string' ? row.id.trim() : '';
@@ -385,61 +474,6 @@ export function sourceRowToImportExport(row: Record<string, unknown>): SourceImp
     const sp = { ...(row.sourceProfile as Record<string, unknown>) };
     delete sp.updatedAt;
     out.sourceProfile = sp as SourceProfileShape;
-  }
-
-  if (kind === SOURCE_KIND.RSS && row.rss && typeof row.rss === 'object' && !Array.isArray(row.rss)) {
-    const s = row.rss as Record<string, unknown>;
-    out.rss = {
-      feedUrl: typeof s.feedUrl === 'string' ? s.feedUrl : '',
-      ...(typeof s.siteUrl === 'string' && s.siteUrl.trim() ? { siteUrl: s.siteUrl } : {}),
-      ...(typeof s.titleHint === 'string' && s.titleHint.trim() ? { titleHint: s.titleHint } : {}),
-    };
-  } else if (kind === SOURCE_KIND.SOCIAL && row.social && typeof row.social === 'object' && !Array.isArray(row.social)) {
-    const s = row.social as Record<string, unknown>;
-    const platform = parseSocialPlatform(typeof s.platform === 'string' ? s.platform : '');
-    const userId = typeof s.userId === 'string' ? s.userId.trim() : '';
-    const screenName = typeof s.screenName === 'string' ? s.screenName.replace(/^@/, '').trim() : '';
-    let profileUrl = typeof s.profileUrl === 'string' ? s.profileUrl.trim() : '';
-    if (platform && screenName && !profileUrl) profileUrl = socialProfileUrl(platform, screenName);
-    const bio = typeof s.bio === 'string' ? s.bio.trim() : '';
-    if (platform && userId && screenName && profileUrl) {
-      out.social = {
-        platform,
-        userId,
-        screenName,
-        profileUrl,
-        ...(bio ? { bio } : {}),
-      };
-    }
-  } else if (kind === SOURCE_KIND.WEB && row.web && typeof row.web === 'object' && !Array.isArray(row.web)) {
-    const s = row.web as Record<string, unknown>;
-    const url = typeof s.url === 'string' ? s.url.trim() : '';
-    const modeRaw = typeof s.mode === 'string' ? s.mode.trim() : 'list';
-    const mode = (SOURCE_WEB_MODES as readonly string[]).includes(modeRaw) ? (modeRaw as SourceWebMode) : 'list';
-    if (url) {
-      const web: WebImportShape = { url, mode };
-      for (const key of [
-        'listItemSelector',
-        'linkSelector',
-        'titleSelector',
-        'summarySelector',
-        'publishedAtSelector',
-      ] as const) {
-        const v = typeof s[key] === 'string' ? s[key].trim() : '';
-        if (v) web[key] = v;
-      }
-      if (Array.isArray(s.includePatterns)) {
-        web.includePatterns = s.includePatterns
-          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-          .map((x) => x.trim());
-      }
-      if (Array.isArray(s.excludePatterns)) {
-        web.excludePatterns = s.excludePatterns
-          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-          .map((x) => x.trim());
-      }
-      out.web = web;
-    }
   }
 
   return out;
@@ -475,15 +509,9 @@ export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWit
     avatarKey = t || undefined;
   } else throw new Error('invalid_avatar_key');
 
+  const configRaw = requireImportConfig(r);
+
   if (kind === SOURCE_KIND.RSS) {
-    const rss = r.rss;
-    if (!rss || typeof rss !== 'object' || Array.isArray(rss)) throw new Error('rss_required');
-    const s = rss as Record<string, unknown>;
-    const feedUrl = typeof s.feedUrl === 'string' ? s.feedUrl.trim() : '';
-    if (!feedUrl) throw new Error('rss_feed_required');
-    const siteUrl = typeof s.siteUrl === 'string' && s.siteUrl.trim() ? s.siteUrl.trim() : undefined;
-    const titleHint = typeof s.titleHint === 'string' && s.titleHint.trim() ? s.titleHint.trim() : undefined;
-    if (titleHint && titleHint.length > 200) throw new Error('invalid_title_hint');
     return {
       kind,
       displayName,
@@ -493,16 +521,12 @@ export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWit
       sortOrder,
       pollIntervalSec,
       avatarKey,
-      rss: {
-        feedUrl,
-        ...(siteUrl ? { siteUrl } : {}),
-        ...(titleHint ? { titleHint } : {}),
-      },
+      config: parseRssImportConfig(configRaw),
     };
   }
 
   if (kind === SOURCE_KIND.SOCIAL) {
-    const social = parseSocialImportFields(r.social);
+    const social = parseSocialImportFields(configRaw);
     return {
       kind,
       displayName,
@@ -512,7 +536,7 @@ export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWit
       sortOrder,
       pollIntervalSec,
       avatarKey,
-      social,
+      config: social as unknown as Record<string, unknown>,
       importViaJson: true,
     };
   }
@@ -527,7 +551,7 @@ export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWit
       sortOrder,
       pollIntervalSec,
       avatarKey,
-      web: parseWebImportFields(r.web),
+      config: parseWebImportFields(configRaw) as unknown as Record<string, unknown>,
     };
   }
 
@@ -578,29 +602,19 @@ export function importRowToUpdateDto(expectedKind: SourceKind, r: Record<string,
     } else throw new Error('invalid_avatar_key');
   }
 
+  const configRaw = requireImportConfig(r);
+
   if (kind === SOURCE_KIND.RSS) {
-    const rss = r.rss;
-    if (!rss || typeof rss !== 'object' || Array.isArray(rss)) throw new Error('rss_required');
-    const s = rss as Record<string, unknown>;
-    const feedUrl = typeof s.feedUrl === 'string' ? s.feedUrl.trim() : '';
-    if (!feedUrl) throw new Error('rss_feed_required');
-    const siteUrl = typeof s.siteUrl === 'string' && s.siteUrl.trim() ? s.siteUrl.trim() : undefined;
-    const titleHint = typeof s.titleHint === 'string' && s.titleHint.trim() ? s.titleHint.trim() : undefined;
-    if (titleHint && titleHint.length > 200) throw new Error('invalid_title_hint');
-    out.rss = {
-      feedUrl,
-      ...(siteUrl !== undefined ? { siteUrl } : {}),
-      ...(titleHint !== undefined ? { titleHint } : {}),
-    };
+    out.config = parseRssImportConfig(configRaw);
   } else if (kind === SOURCE_KIND.SOCIAL) {
-    const social = parseSocialImportFields(r.social);
-    out.social = {
+    const social = parseSocialImportFields(configRaw);
+    out.config = {
       screenName: social.screenName,
       profileUrl: social.profileUrl,
       ...(social.bio !== undefined ? { bio: social.bio } : {}),
     };
   } else if (kind === SOURCE_KIND.WEB) {
-    out.web = parseWebImportFields(r.web);
+    out.config = parseWebImportFields(configRaw) as unknown as Record<string, unknown>;
   } else {
     throw new Error('invalid_kind');
   }

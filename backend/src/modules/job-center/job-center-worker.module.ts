@@ -10,6 +10,7 @@ import { DevelopmentsModule } from '../intel-agent/developments/developments.mod
 import { HengModule } from '../heng/heng.module';
 import { Source, SourceSchema } from '../sources/schemas/source.schema';
 import { NotificationsModule } from '../intel-agent/notifications/notifications.module';
+import { SourcesModule } from '../sources/sources.module';
 import { TwidataModule } from '../twidata/twidata.module';
 import { JobCenterCoreModule } from './job-center-core.module';
 import { JobHandlerService } from './job-handler.service';
@@ -31,6 +32,7 @@ import { WorkerRuntimeCoordinator } from './worker-runtime.coordinator';
     HengModule,
     NotificationsModule,
     TwidataModule,
+    SourcesModule,
   ],
   providers: [
     JobHandlerService,

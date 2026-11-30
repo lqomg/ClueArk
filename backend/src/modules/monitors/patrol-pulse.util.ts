@@ -1,5 +1,7 @@
 /** Patrol pulse / home watch duty report: public DTOs and time synthesis (no I/O). */
 
+import { sourceLastSuccessRaw } from '../sources/adapters/source-last-success.util';
+
 export const PATROL_STATS_RECENT_HOURS = 24;
 
 export type PatrolPulsePublic = {
@@ -29,17 +31,13 @@ export function emptyPatrolPulse(sourceCount = 0): PatrolPulsePublic {
   };
 }
 
-/** Per-source patrol timestamp: social/web use lastSuccessAt; RSS uses lastPolledAt (weaker signal). */
+/** Per-source patrol timestamp: prefer crawl.lastSuccessAt; else lastPolledAt. */
 export function sourcePatrolAt(doc: {
   kind?: string | null;
   lastPolledAt?: Date | string | null;
-  social?: { lastSuccessAt?: Date | string | null } | null;
-  web?: { lastSuccessAt?: Date | string | null } | null;
+  crawl?: { lastSuccessAt?: Date | string | null } | null;
 }): Date | null {
-  const kind = String(doc.kind ?? '').trim();
-  if (kind === 'social') return toDate(doc.social?.lastSuccessAt);
-  if (kind === 'web') return toDate(doc.web?.lastSuccessAt);
-  return toDate(doc.lastPolledAt);
+  return toDate(sourceLastSuccessRaw(doc) ?? null);
 }
 
 export function maxDate(dates: Array<Date | null | undefined>): Date | null {

@@ -7,13 +7,13 @@ describe('boundSourceChipsFromDocs', () => {
         _id: 'a',
         displayName: '市政府',
         kind: 'rss',
-        rss: { siteUrl: 'https://chengdu.gov.cn', feedUrl: 'https://chengdu.gov.cn/rss.xml' },
+        config: { siteUrl: 'https://chengdu.gov.cn', feedUrl: 'https://chengdu.gov.cn/rss.xml' },
       },
       {
         _id: 'b',
         displayName: '经信局',
         kind: 'web',
-        web: { url: 'https://jxj.chengdu.gov.cn' },
+        config: { url: 'https://jxj.chengdu.gov.cn' },
       },
     ]);
     expect(chips.map((chip) => chip.id)).toEqual(['b', 'a']);
@@ -25,7 +25,15 @@ describe('boundSourceChipsFromDocs', () => {
   it('resolves avatar keys to public urls', () => {
     const chips = boundSourceChipsFromDocs(
       ['a'],
-      [{ _id: 'a', displayName: 'OpenAI', kind: 'web', avatarKey: 'avatars/openai.png', web: { url: 'https://openai.com' } }],
+      [
+        {
+          _id: 'a',
+          displayName: 'OpenAI',
+          kind: 'web',
+          avatarKey: 'avatars/openai.png',
+          config: { url: 'https://openai.com' },
+        },
+      ],
       (key) => (key ? `https://cdn.example/${key}` : null),
     );
     expect(chips[0]?.avatarUrl).toBe('https://cdn.example/avatars/openai.png');
@@ -41,21 +49,27 @@ describe('boundSourceChipsFromDocs', () => {
           kind: 'web',
           note: '备注',
           sourceProfile: { summary: '画像摘要' },
-          web: { url: 'https://a.example' },
+          config: { url: 'https://a.example' },
         },
         {
           _id: 'b',
           displayName: 'B',
           kind: 'social',
           note: '备注',
-          social: { platform: 'x', screenName: 'b', bio: '平台简介', profileUrl: 'https://x.com/b' },
+          config: {
+            platform: 'x',
+            screenName: 'b',
+            userId: '1',
+            bio: '平台简介',
+            profileUrl: 'https://x.com/b',
+          },
         },
         {
           _id: 'c',
           displayName: 'C',
           kind: 'rss',
           note: '仅备注',
-          rss: { feedUrl: 'https://c.example/rss.xml' },
+          config: { feedUrl: 'https://c.example/rss.xml' },
         },
       ],
     );
@@ -66,7 +80,7 @@ describe('boundSourceChipsFromDocs', () => {
     expect(
       boundSourceChipOpenUrl({
         kind: 'web',
-        web: { url: 'javascript:alert(1)' },
+        config: { url: 'javascript:alert(1)' },
       }),
     ).toBe('');
   });

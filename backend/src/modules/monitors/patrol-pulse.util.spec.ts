@@ -6,18 +6,18 @@ import {
 } from './patrol-pulse.util';
 
 describe('patrol-pulse.util', () => {
-  it('sourcePatrolAt prefers social/web success and rss lastPolledAt', () => {
+  it('sourcePatrolAt prefers crawl.lastSuccessAt then lastPolledAt', () => {
     expect(
       sourcePatrolAt({
         kind: 'social',
         lastPolledAt: new Date('2026-01-01T00:00:00Z'),
-        social: { lastSuccessAt: new Date('2026-01-02T00:00:00Z') },
+        crawl: { lastSuccessAt: new Date('2026-01-02T00:00:00Z') },
       })?.toISOString(),
     ).toBe('2026-01-02T00:00:00.000Z');
     expect(
       sourcePatrolAt({
         kind: 'web',
-        web: { lastSuccessAt: new Date('2026-01-03T00:00:00Z') },
+        crawl: { lastSuccessAt: new Date('2026-01-03T00:00:00Z') },
       })?.toISOString(),
     ).toBe('2026-01-03T00:00:00.000Z');
     expect(

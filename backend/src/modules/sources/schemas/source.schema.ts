@@ -1,8 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
-import { SOCIAL_PLATFORMS, type SocialPlatform } from '../social-platform';
+import { Document, SchemaTypes } from 'mongoose';
 import { SOURCE_KINDS, type SourceKind } from '../source-kind';
-import { SOURCE_WEB_MODES, type SourceWebMode } from '../source-web';
 import {
   SOURCE_PROFILE_CONFIDENCES,
   SOURCE_PROFILE_SOURCE_ROLES,
@@ -18,55 +16,13 @@ import {
   SOURCE_PROFILE_UPDATE_CADENCES,
   SOURCE_PROFILE_VERTICALS,
 } from '../source-profile-taxonomy';
+import type { SourceConfig } from '../source-config.types';
 
 export type SourceDocument = Source & Document;
 
+/** Unified crawl runtime (watermarks / errors); static identity lives in config. */
 @Schema({ _id: false })
-export class SourceRss {
-  @Prop({ required: true, trim: true, maxlength: 2048 })
-  feedUrl: string;
-
-  @Prop({ trim: true, maxlength: 2048 })
-  siteUrl?: string;
-
-  @Prop({ trim: true, maxlength: 200 })
-  titleHint?: string;
-}
-export const SourceRssSchema = SchemaFactory.createForClass(SourceRss);
-
-/** Plain web source: list page / sitemap / single page. */
-@Schema({ _id: false })
-export class SourceWeb {
-  @Prop({ required: true, trim: true, maxlength: 2048 })
-  url: string;
-
-  @Prop({ type: String, enum: SOURCE_WEB_MODES, default: 'list' })
-  mode: SourceWebMode;
-
-  @Prop({ default: '', trim: true, maxlength: 300 })
-  listItemSelector: string;
-
-  @Prop({ default: '', trim: true, maxlength: 300 })
-  linkSelector: string;
-
-  @Prop({ default: '', trim: true, maxlength: 300 })
-  titleSelector: string;
-
-  @Prop({ default: '', trim: true, maxlength: 300 })
-  summarySelector: string;
-
-  @Prop({ default: '', trim: true, maxlength: 300 })
-  publishedAtSelector: string;
-
-  @Prop({ type: [{ type: String, trim: true, maxlength: 200 }], default: [] })
-  includePatterns: string[];
-
-  @Prop({ type: [{ type: String, trim: true, maxlength: 200 }], default: [] })
-  excludePatterns: string[];
-
-  @Prop({ default: '', trim: true, maxlength: 128 })
-  lastContentHash: string;
-
+export class SourceCrawlState {
   @Prop({ type: Date, default: null })
   lastSuccessAt: Date | null;
 
@@ -75,8 +31,16 @@ export class SourceWeb {
 
   @Prop({ default: '', trim: true, maxlength: 500 })
   lastError: string;
+
+  /** Opaque cursor (e.g. social lastSeenPostId). */
+  @Prop({ trim: true, maxlength: 64, default: null })
+  cursor: string | null;
+
+  /** Content hash for web change detection. */
+  @Prop({ default: '', trim: true, maxlength: 128 })
+  contentHash: string;
 }
-export const SourceWebSchema = SchemaFactory.createForClass(SourceWeb);
+export const SourceCrawlStateSchema = SchemaFactory.createForClass(SourceCrawlState);
 
 /** Unified source profile for retrieval and LLM source selection. */
 @Schema({ _id: false })
@@ -143,44 +107,9 @@ export class SourceExpandOrigin {
 }
 export const SourceExpandOriginSchema = SchemaFactory.createForClass(SourceExpandOrigin);
 
-/** Social account source (X, etc.). */
-@Schema({ _id: false })
-export class SourceSocial {
-  @Prop({ type: String, enum: SOCIAL_PLATFORMS, required: true })
-  platform: SocialPlatform;
-
-  /** Platform user ID (X snowflake). */
-  @Prop({ required: true, trim: true, maxlength: 32 })
-  userId: string;
-
-  @Prop({ required: true, trim: true, maxlength: 64 })
-  screenName: string;
-
-  @Prop({ trim: true, maxlength: 2048 })
-  profileUrl?: string;
-
-  /** Platform public bio, raw material; AI selection narrative lives in sourceProfile. */
-  @Prop({ default: '', trim: true, maxlength: 2000 })
-  bio: string;
-
-  /** Incremental watermark: latest ingested post ID. */
-  @Prop({ trim: true, maxlength: 32, default: null })
-  lastSeenPostId: string | null;
-
-  @Prop({ type: Date, default: null })
-  lastSuccessAt: Date | null;
-
-  @Prop({ type: Date, default: null })
-  lastErrorAt: Date | null;
-
-  @Prop({ default: '', trim: true, maxlength: 500 })
-  lastError: string;
-}
-export const SourceSocialSchema = SchemaFactory.createForClass(SourceSocial);
-
 /**
  * Site-wide unified source.
- * Pool combines built-in seeds and admin-maintained sources; no origin attribution split.
+ * Static kind config in `config`; crawl runtime in `crawl`.
  */
 @Schema({ timestamps: true })
 export class Source {
@@ -193,14 +122,12 @@ export class Source {
   @Prop({ required: true, maxlength: 512 })
   fingerprint: string;
 
-  @Prop({ type: SourceRssSchema })
-  rss?: SourceRss;
+  /** Kind-specific static config; shape validated by the SourceIngestAdapter. */
+  @Prop({ type: SchemaTypes.Mixed, required: true })
+  config: SourceConfig;
 
-  @Prop({ type: SourceSocialSchema })
-  social?: SourceSocial;
-
-  @Prop({ type: SourceWebSchema })
-  web?: SourceWeb;
+  @Prop({ type: SourceCrawlStateSchema, default: () => ({}) })
+  crawl: SourceCrawlState;
 
   @Prop({ type: SourceProfileSchema, default: () => ({}) })
   sourceProfile: SourceProfile;
@@ -225,7 +152,7 @@ export class Source {
   @Prop({ default: 0, index: true })
   monitoredByCount: number;
 
-  /** Poll interval (seconds); used by RSS scheduler. */
+  /** Poll interval (seconds); used by scheduler. */
   @Prop({ default: null })
   pollIntervalSec: number | null;
 
@@ -241,7 +168,6 @@ export class Source {
 
 export const SourceSchema = SchemaFactory.createForClass(Source);
 
-// partial index only deletedAt:null (avoid $exists:false — $or form fails index build on some Mongo versions)
 SourceSchema.index(
   { fingerprint: 1 },
   { unique: true, partialFilterExpression: { deletedAt: null } },
@@ -249,6 +175,7 @@ SourceSchema.index(
 
 SourceSchema.index({ enabled: 1, sortOrder: 1, displayName: 1 });
 SourceSchema.index({ enabled: 1, kind: 1, updatedAt: -1 });
+SourceSchema.index({ enabled: 1, kind: 1, 'config.platform': 1 });
 SourceSchema.index({ enabled: 1, 'sourceProfile.tags': 1 });
 SourceSchema.index({ enabled: 1, 'sourceProfile.industries': 1 });
 SourceSchema.index({ enabled: 1, 'sourceProfile.geoMarkets': 1 });

@@ -1,5 +1,6 @@
 import { SOURCE_KIND, SOURCE_KINDS, type SourceKind } from '../sources/source-kind';
-import { openUrlForSource } from '../sources/fingerprint.util';
+import { parseSocialPlatform, SOCIAL_PLATFORM, socialProfileUrl } from '../sources/social-platform';
+import type { RssSourceConfig, SocialSourceConfig, WebSourceConfig } from '../sources/source-config.types';
 
 export type MonitorBoundSourceChip = {
   id: string;
@@ -18,20 +19,14 @@ type ChipDoc = {
   note?: unknown;
   avatarKey?: string | null;
   sourceProfile?: { summary?: string } | null;
-  rss?: { feedUrl?: string; siteUrl?: string } | null;
-  social?: {
-    platform?: string;
-    screenName?: string;
-    profileUrl?: string;
-    bio?: string;
-  } | null;
-  web?: { url?: string } | null;
+  config?: Record<string, unknown> | null;
 };
 
 function chipDescription(doc: ChipDoc): string {
   const profile = String(doc.sourceProfile?.summary ?? '').trim();
   if (profile) return profile.slice(0, 500);
-  const bio = String(doc.social?.bio ?? '').trim();
+  const cfg = (doc.config ?? {}) as SocialSourceConfig;
+  const bio = String(cfg.bio ?? '').trim();
   if (bio) return bio.slice(0, 500);
   const note = String(doc.note ?? '').trim();
   return note ? note.slice(0, 500) : '';
@@ -52,16 +47,22 @@ function httpLink(raw: unknown): string {
 /** RSS: prefer site page; fall back to feed URL when no site. */
 export function boundSourceChipOpenUrl(doc: ChipDoc): string {
   const kind = String(doc.kind ?? '');
+  const cfg = (doc.config ?? {}) as Record<string, unknown>;
   if (kind === SOURCE_KIND.RSS) {
-    return httpLink(doc.rss?.siteUrl) || httpLink(doc.rss?.feedUrl);
+    const rss = cfg as RssSourceConfig;
+    return httpLink(rss.siteUrl) || httpLink(rss.feedUrl);
   }
-  if (kind === SOURCE_KIND.WEB) return httpLink(doc.web?.url);
+  if (kind === SOURCE_KIND.WEB) return httpLink((cfg as WebSourceConfig).url);
   if (kind === SOURCE_KIND.SOCIAL) {
-    const profile = httpLink(doc.social?.profileUrl);
+    const social = cfg as SocialSourceConfig;
+    const profile = httpLink(social.profileUrl);
     if (profile) return profile;
-    return httpLink(
-      openUrlForSource(SOURCE_KIND.SOCIAL, undefined, doc.social ?? undefined, undefined),
-    );
+    const sn = String(social.screenName ?? '')
+      .replace(/^@/, '')
+      .trim();
+    if (!sn) return '';
+    const platform = parseSocialPlatform(String(social.platform ?? '')) ?? SOCIAL_PLATFORM.X;
+    return httpLink(socialProfileUrl(platform, sn));
   }
   return '';
 }

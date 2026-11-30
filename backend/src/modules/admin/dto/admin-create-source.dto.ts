@@ -1,8 +1,6 @@
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { SOURCE_KINDS, type SourceKind } from '../../sources/source-kind';
-import { SourceRssDto } from '../../sources/dto/source-rss.dto';
-import { SourceSocialDto } from '../../sources/dto/source-social.dto';
 import { SourceProfileDto } from '../../sources/dto/source-profile.dto';
 
 /** Admin creates a source */
@@ -16,15 +14,8 @@ export class AdminCreateSourceDto {
   @MaxLength(200)
   displayName: string;
 
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceRssDto)
-  rss?: SourceRssDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceSocialDto)
-  social?: SourceSocialDto;
+  @IsObject()
+  config: Record<string, unknown>;
 
   @IsOptional()
   @ValidateNested()

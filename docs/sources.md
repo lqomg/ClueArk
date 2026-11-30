@@ -1,77 +1,62 @@
 # Sources · 信源说明
 
-What ClueArk can ingest today, how social crawl is wired, and how to extend it.  
-观枢当前支持的信源类型、社交采集如何接入，以及如何自行扩展。
+What ClueArk can ingest today, and how to extend via the **in-process Adapter Registry**.  
+观枢当前支持的信源类型，以及如何通过进程内 Adapter 注册表扩展。
 
 中文版：[`sources_zh.md`](./sources_zh.md)
 
-## Kinds (site-wide)
+## Document shape
 
-Aligned with Mongo / API (`SOURCE_KIND`):
+Mongo `Source` (no parallel `rss` / `web` / `social` fields):
 
-| Kind | Role | Worker job |
-|------|------|------------|
-| `rss` | RSS / Atom feeds | `source_poll` |
-| `web` | HTML pages (selectors / sitemap / single page) | `source_poll` |
-| `social` | Social accounts (X / Truth Social) | `crawl_social` |
+| Field | Role |
+|-------|------|
+| `kind` | `rss` \| `web` \| `social` (`SOURCE_KIND`) |
+| `config` | Static kind config (validated by the Adapter) |
+| `crawl` | Runtime: `lastSuccessAt`, `lastErrorAt`, `lastError`, `cursor`, `contentHash` |
+| `fingerprint` | Unique identity key; **formula lives on the Adapter**; conflict checks stay in `SourcesService` |
 
-Built-in seeds: `data/built-in-catalog.json` (`BUILTIN_CATALOG_PATH`).
+Example `config` by kind:
 
-### `web` modes
+- `rss`: `{ feedUrl, siteUrl?, titleHint? }`
+- `web`: `{ url, mode?, selectors..., includePatterns?, excludePatterns? }`
+- `social`: `{ platform, userId, screenName, profileUrl?, bio? }` (watermark → `crawl.cursor`)
 
-| Mode | Role |
-|------|------|
-| `list` | List / notice / article index page + CSS selectors (default) |
-| `sitemap` | Sitemap URL |
-| `single_page` | Single page |
+Built-in seeds: `data/built-in-catalog.json` (entries use `config`).
 
-### `social` platforms
+## Kinds & adapters
 
-| Platform | Role |
-|----------|------|
-| `x` | X (Twitter) |
-| `truthsocial` | Truth Social |
+| Kind | Worker job | Adapter |
+|------|------------|---------|
+| `rss` | `source_poll` | `RssSourceAdapter` |
+| `web` | `source_poll` | `WebSourceAdapter` |
+| `social` | `crawl_social` | `SocialSourceAdapter` |
 
-## Social upstream (Twidata by default)
+Code: `backend/src/modules/sources/adapters/`.
 
-**Default implementation** talks to [Twidata](https://twidata.wvovw.com) (`backend/src/modules/twidata/`).  
-For deployments that need **reliable reachability from mainland China**, Twidata is the recommended default upstream.
+### Fingerprint & dedupe
 
-| Env | Role |
-|-----|------|
-| `TWIDATA_BASE_URL` | API base (default `https://twidata.wvovw.com`) |
-| `TWIDATA_API_KEY` | Bearer key; without it, social crawl is skipped |
+1. **Source identity**: `adapter.buildFingerprint(config)` → string; `SourcesService` enforces uniqueness.
+2. **Item dedupe**: `FeedIngestService` (guid / itemKey); adapters only need stable external ids on normalized items.
 
-This is a **deployment recommendation**, not a runtime region picker — the code does not auto-select a region.
+`fingerprint.util.ts` only keeps shared helpers (`fingerprintUrlKey`, `contentHash`) — no kind switch.
 
-Without `TWIDATA_API_KEY`, `rss` / `web` still work; `social` sources will not be crawled.
+### Social platforms / upstream
 
-## Replacing or adding a social upstream
+| Platform | Handler |
+|----------|---------|
+| `x` | `XPlatformHandler` |
+| `truthsocial` | `TruthSocialPlatformHandler` |
 
-Social ingest is **not** a drop-in env swap today. Crawl logic is wired to Twidata request/response shapes (`TwidataClient`, `TwidataXService`, `TwidataTruthService`, `SocialFetchService`).
+Default `SocialUpstream`: `TwidataSocialUpstream` (`SOCIAL_UPSTREAM`). Env: `TWIDATA_BASE_URL`, `TWIDATA_API_KEY`.
 
-Pointing `TWIDATA_BASE_URL` at an incompatible API (for example **X Corp**’s official API, or a third-party such as **wexapi.io**) will **not** work unless that API matches Twidata’s contract.
+## How to extend
 
-To use another upstream you need to:
-
-1. Implement an adapter with the same responsibilities as `SocialFetchService` (resolve account → fetch timeline / posts → normalize into feed items).
-2. Register it on the `crawl_social` job path in the worker.
-3. Keep Truth Social / X platform enums in sync with what you actually support.
-
-X Corp official API and wexapi.io are **examples of alternative upstreams** you can integrate yourself — they are **not** built-in provider options.
-
-## Roadmap
-
-We plan to expand sources over time:
-
-- More **kinds** beyond `rss` / `web` / `social`
-- More **social platforms** and/or **upstream providers**
-- Clearer pluggable adapters so swapping crawl backends is less invasive
-
-What ships today remains the three kinds above. Broader social / hot sources are also tracked on the root README roadmap.
+- **New social platform**: enum + `SocialPlatformHandler` + upstream support; register in `SourcesModule`.
+- **New upstream**: implement `SocialUpstream`, rebind `SOCIAL_UPSTREAM`.
+- **New kind**: `SOURCE_KIND` + typed `config` convention + `SourceIngestAdapter` (`parseConfig`, `buildFingerprint`, `ingest`, …) + admin `SOURCE_ADAPTER_FORM_META`.
 
 ## Related
 
 - Architecture: [`architecture.md`](./architecture.md)
-- Env template: [`.env.example`](../.env.example)
-- Deploy: [`../deploy/README.md`](../deploy/README.md)
+- Env: [`.env.example`](../.env.example)

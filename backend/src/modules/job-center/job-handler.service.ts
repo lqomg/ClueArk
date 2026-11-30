@@ -2,8 +2,7 @@ import { JobSchedulerService } from './job-scheduler.service';
 import { Injectable, Optional } from '@nestjs/common';
 import { SystemSettingsService } from '../system-settings/system-settings.service';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { FeedIngestService } from '../feed-items/feed-ingest.service';
+import { Model } from 'mongoose';
 import { MonitorPipelineService } from '../monitor-pipeline/monitor-pipeline.service';
 import { IntelAgentService } from '../intel-agent/intel-agent.service';
 import { CreationBaselineService } from '../intel-agent/alert/creation-baseline.service';
@@ -14,7 +13,8 @@ import { EmailAlertNotificationService } from '../intel-agent/notifications/emai
 import { DevelopmentsLocalizeJobService } from '../intel-agent/developments/developments-localize-job.service';
 import { EvidenceImageService } from '../feed-items/evidence-image.service';
 import { MonitorCoverageRepairService } from '../monitors/monitor-coverage-repair.service';
-import { SocialFetchService } from '../twidata/social-fetch.service';
+import { SourceAdapterRegistry } from '../sources/adapters/source-adapter.registry';
+import { SOURCE_KIND } from '../sources/source-kind';
 import type {
   CrawlSocialPayload,
   ItemReadyPayload,
@@ -33,7 +33,6 @@ import type {
 export class JobHandlerService {
   constructor(
     @InjectModel(Source.name) private readonly sourceModel: Model<SourceDocument>,
-    private readonly ingest: FeedIngestService,
     private readonly pipeline: MonitorPipelineService,
     private readonly intelAgent: IntelAgentService,
     private readonly pushNotifications: PushNotificationService,
@@ -43,7 +42,7 @@ export class JobHandlerService {
     private readonly systemSettings: SystemSettingsService,
     private readonly evidenceImage: EvidenceImageService,
     private readonly coverageRepair: MonitorCoverageRepairService,
-    private readonly socialFetch: SocialFetchService,
+    private readonly sourceAdapters: SourceAdapterRegistry,
     @Optional() private readonly creationBaseline?: CreationBaselineService,
   ) {}
 
@@ -75,20 +74,9 @@ export class JobHandlerService {
 
   async handleSourcePoll(payload: SourcePollPayload): Promise<Record<string, unknown>> {
     const { sourceId, kind } = payload;
-    let upserted = 0;
     try {
-      if (kind === 'rss' && payload.feedUrl) {
-        upserted = await this.ingest.ingestOneSource(
-          new Types.ObjectId(sourceId),
-          payload.feedUrl,
-        );
-      } else if (kind === 'web' && payload.web?.url) {
-        upserted = await this.ingest.ingestOneWebSource(
-          new Types.ObjectId(sourceId),
-          payload.web,
-        );
-      }
-      return { upserted, kind, sourceId };
+      const result = await this.sourceAdapters.get(kind).ingest(payload);
+      return { ...result, kind, sourceId };
     } finally {
       await this.touchSourcePollSchedule(sourceId);
     }
@@ -191,6 +179,6 @@ export class JobHandlerService {
   }
 
   async handleCrawlSocial(payload: CrawlSocialPayload): Promise<Record<string, unknown>> {
-    return this.socialFetch.runCrawlSocial(payload);
+    return this.sourceAdapters.get(SOURCE_KIND.SOCIAL).ingest(payload);
   }
 }

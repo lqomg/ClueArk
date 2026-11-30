@@ -1,27 +1,6 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { SourceSocialPatchDto } from './source-social.dto';
-import { SourceWebPatchDto } from './source-web.dto';
 import { SourceProfileDto } from './source-profile.dto';
-
-export class SourceRssPatchDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(8)
-  @MaxLength(2048)
-  feedUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(8)
-  @MaxLength(2048)
-  siteUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  titleHint?: string;
-}
 
 export class UpdateSourceDto {
   @IsOptional()
@@ -35,20 +14,10 @@ export class UpdateSourceDto {
   @MaxLength(2000)
   note?: string;
 
+  /** Partial or full kind config merge; validated by Adapter.parseConfig after merge. */
   @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceRssPatchDto)
-  rss?: SourceRssPatchDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceSocialPatchDto)
-  social?: SourceSocialPatchDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceWebPatchDto)
-  web?: SourceWebPatchDto;
+  @IsObject()
+  config?: Record<string, unknown>;
 
   @IsOptional()
   @ValidateNested()

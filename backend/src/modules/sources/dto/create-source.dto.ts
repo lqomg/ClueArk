@@ -1,9 +1,6 @@
-import { IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { SOURCE_KINDS, type SourceKind } from '../source-kind';
-import { SourceRssDto } from './source-rss.dto';
-import { SourceSocialDto } from './source-social.dto';
-import { SourceWebDto } from './source-web.dto';
 import { SourceProfileDto } from './source-profile.dto';
 
 export class CreateSourceDto {
@@ -16,20 +13,9 @@ export class CreateSourceDto {
   @MaxLength(200)
   displayName: string;
 
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceRssDto)
-  rss?: SourceRssDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceSocialDto)
-  social?: SourceSocialDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceWebDto)
-  web?: SourceWebDto;
+  /** Kind-specific static config; validated by SourceIngestAdapter.parseConfig. */
+  @IsObject()
+  config: Record<string, unknown>;
 
   @IsOptional()
   @ValidateNested()

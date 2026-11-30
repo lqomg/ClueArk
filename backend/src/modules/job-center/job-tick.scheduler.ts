@@ -5,12 +5,13 @@ import { CronJob } from 'cron';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { MonitorPipelineService } from '../monitor-pipeline/monitor-pipeline.service';
+import { SourceAdapterRegistry } from '../sources/adapters/source-adapter.registry';
+import { SocialPlatformRegistry } from '../sources/adapters/social/social-platform.registry';
 import { Source, SourceDocument } from '../sources/schemas/source.schema';
 import { SOURCE_KIND } from '../sources/source-kind';
 import { pollIntervalBounds, resolveEffectivePollIntervalSec, shouldDeferUnmonitoredPoll } from '../sources/source-poll-interval.util';
-import { SOCIAL_PLATFORM, SOCIAL_PLATFORMS } from '../sources/social-platform';
-import { TwidataClient } from '../twidata/twidata.client';
 import { LoggerService } from '../logger';
+import { SocialFetchService } from '../twidata/social-fetch.service';
 import {
   buildWorkerCronSpecs,
   CRON_COVERAGE_HEALTH,
@@ -40,7 +41,9 @@ export class JobTickScheduler implements OnApplicationBootstrap {
     private readonly scheduler: JobSchedulerService,
     private readonly lifecycle: JobLifecycleService,
     private readonly pipeline: MonitorPipelineService,
-    private readonly twidata: TwidataClient,
+    private readonly socialFetch: SocialFetchService,
+    private readonly sourceAdapters: SourceAdapterRegistry,
+    private readonly socialPlatforms: SocialPlatformRegistry,
     private readonly systemSettings: SystemSettingsService,
     private readonly schedulerRegistry: SchedulerRegistry,
     loggerService: LoggerService,
@@ -186,10 +189,11 @@ export class JobTickScheduler implements OnApplicationBootstrap {
     const now = new Date();
     try {
       const pollBounds = this.sourcePollBounds();
+      const pollKinds = this.sourceAdapters.pollKinds();
       const due = await this.sourceModel
         .find({
           enabled: true,
-          kind: { $in: [SOURCE_KIND.RSS, SOURCE_KIND.WEB] },
+          kind: { $in: pollKinds },
           $and: [
             { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] },
             { $or: [{ nextPollAt: null }, { nextPollAt: { $lte: now } }] },
@@ -217,24 +221,17 @@ export class JobTickScheduler implements OnApplicationBootstrap {
           deferred += 1;
           continue;
         }
-        const sourceId = String(src._id);
-        let enq: { skipped?: boolean } | null = null;
-        if (src.kind === SOURCE_KIND.RSS && src.rss?.feedUrl) {
-          enq = await this.scheduler.enqueue({
-            type: 'source_poll',
-            payload: { sourceId, kind: 'rss', feedUrl: src.rss.feedUrl },
-            trigger: trigger === 'startup' ? 'startup' : 'cron',
-          });
-        } else if (src.kind === SOURCE_KIND.WEB && src.web?.url) {
-          enq = await this.scheduler.enqueue({
-            type: 'source_poll',
-            payload: { sourceId, kind: 'web', web: src.web },
-            trigger: trigger === 'startup' ? 'startup' : 'cron',
-          });
-        } else {
+        const adapter = this.sourceAdapters.tryGet(src.kind);
+        const job = adapter?.canEnqueue(src) ? adapter.toJobEnqueue(src) : null;
+        if (!job || job.type !== 'source_poll') {
           await this.bumpSocialNextPollAt(src._id, src.pollIntervalSec, src.monitoredByCount);
           continue;
         }
+        const enq = await this.scheduler.enqueue({
+          type: job.type,
+          payload: job.payload,
+          trigger: trigger === 'startup' ? 'startup' : 'cron',
+        });
         if (enq.skipped) {
           await this.bumpSocialNextPollAt(src._id, src.pollIntervalSec, src.monitoredByCount);
         } else {
@@ -255,8 +252,9 @@ export class JobTickScheduler implements OnApplicationBootstrap {
     if (this.crawlSocialTicking) return;
     this.crawlSocialTicking = true;
     try {
-      if (!this.twidata.isConfigured()) {
-        this.logger.warn('event=crawl_social_skip reason=twidata_api_key_missing');
+      const socialAdapter = this.sourceAdapters.get(SOURCE_KIND.SOCIAL);
+      if (!socialAdapter.isIngestConfigured() || !this.socialFetch.isConfigured()) {
+        this.logger.warn('event=crawl_social_skip reason=upstream_not_configured');
         return;
       }
 
@@ -282,31 +280,16 @@ export class JobTickScheduler implements OnApplicationBootstrap {
           deferred += 1;
           continue;
         }
-        const social = row.social as {
-          platform?: string;
-          userId?: string;
-          screenName?: string;
-          lastSeenPostId?: string | null;
-        } | undefined;
-        const userId = social?.userId?.trim();
-        if (!userId) {
+        const job =
+          socialAdapter.canEnqueue(row) ? socialAdapter.toJobEnqueue(row) : null;
+        if (!job || job.type !== 'crawl_social') {
           await this.bumpSocialNextPollAt(row._id, row.pollIntervalSec, row.monitoredByCount);
           continue;
         }
 
-        const platform = (social?.platform?.trim().toLowerCase() || SOCIAL_PLATFORM.X) as
-          | typeof SOCIAL_PLATFORM.X
-          | typeof SOCIAL_PLATFORM.TRUTHSOCIAL;
-
         const enq = await this.scheduler.enqueue({
-          type: 'crawl_social',
-          payload: {
-            sourceId: String(row._id),
-            platform,
-            userId,
-            screenName: (social?.screenName ?? '').replace(/^@/, '').trim(),
-            lastSeenPostId: social?.lastSeenPostId ?? null,
-          },
+          type: job.type,
+          payload: job.payload,
           trigger: trigger === 'startup' ? 'startup' : 'cron',
         });
         if (enq.skipped) {
@@ -327,11 +310,12 @@ export class JobTickScheduler implements OnApplicationBootstrap {
 
 
   private dueSocialFilter(now: Date, monitored: boolean) {
+    const socialKinds = this.sourceAdapters.socialCrawlKinds();
     return {
-      kind: SOURCE_KIND.SOCIAL,
+      kind: { $in: socialKinds.length ? socialKinds : [SOURCE_KIND.SOCIAL] },
       enabled: true,
-      'social.platform': { $in: [...SOCIAL_PLATFORMS] },
-      'social.userId': { $exists: true, $ne: '' },
+      'config.platform': { $in: this.socialPlatforms.platforms() },
+      'config.userId': { $exists: true, $ne: '' },
       monitoredByCount: monitored ? { $gt: 0 } : { $in: [0, null] },
       $and: [
         { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] },

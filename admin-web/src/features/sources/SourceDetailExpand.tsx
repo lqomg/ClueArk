@@ -29,12 +29,13 @@ function kindUrlLabel(kind: string): string {
 }
 
 function kindPrimaryUrl(source: AdminSource): string | null {
+  const config = source.config;
   if (source.kind === 'rss') {
-    const feed = source.rss?.feedUrl;
+    const feed = config?.feedUrl;
     return typeof feed === 'string' && feed ? feed : null;
   }
   if (source.kind === 'social') {
-    const url = source.social?.profileUrl;
+    const url = config?.profileUrl;
     return typeof url === 'string' && url ? url : null;
   }
   const open = source.openUrl;
@@ -98,20 +99,20 @@ export function SourceDetailExpand({ source }: { source: AdminSource }) {
           dash
         )}
       </Descriptions.Item>
-      {source.kind === 'rss' && source.rss?.siteUrl ? (
+      {source.kind === 'rss' && source.config?.siteUrl ? (
         <Descriptions.Item label={t('sources.detail.siteUrl')} span={2}>
-          <Typography.Link href={String(source.rss.siteUrl)} target="_blank" rel="noopener noreferrer">
-            {String(source.rss.siteUrl)}
+          <Typography.Link href={String(source.config.siteUrl)} target="_blank" rel="noopener noreferrer">
+            {String(source.config.siteUrl)}
           </Typography.Link>
         </Descriptions.Item>
       ) : null}
       {source.kind === 'social' ? (
         <>
           <Descriptions.Item label={t('sources.detail.xAccount')}>
-            @{source.social?.screenName ?? dash}
+            @{typeof source.config?.screenName === 'string' ? source.config.screenName : dash}
           </Descriptions.Item>
           <Descriptions.Item label={t('sources.detail.userId')}>
-            {source.social?.userId ? <Typography.Text copyable>{source.social.userId}</Typography.Text> : dash}
+            {source.config?.userId ? <Typography.Text copyable>{String(source.config.userId)}</Typography.Text> : dash}
           </Descriptions.Item>
         </>
       ) : null}
@@ -179,13 +180,13 @@ export function SourceDetailExpand({ source }: { source: AdminSource }) {
       {source.kind === 'social' ? (
         <>
           <Descriptions.Item label={t('sources.detail.lastFetchOk')}>
-            {typeof source.social?.lastSuccessAt === 'string' && source.social.lastSuccessAt
-              ? formatDateTime(source.social.lastSuccessAt)
+            {typeof source.crawl?.lastSuccessAt === 'string' && source.crawl.lastSuccessAt
+              ? formatDateTime(source.crawl.lastSuccessAt)
               : dash}
           </Descriptions.Item>
           <Descriptions.Item label={t('sources.detail.lastFetchError')} span={2}>
-            {typeof source.social?.lastError === 'string' && source.social.lastError.trim()
-              ? source.social.lastError
+            {typeof source.crawl?.lastError === 'string' && source.crawl.lastError.trim()
+              ? source.crawl.lastError
               : dash}
           </Descriptions.Item>
         </>

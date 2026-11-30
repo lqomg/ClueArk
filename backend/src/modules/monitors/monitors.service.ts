@@ -536,19 +536,22 @@ export class MonitorsService {
     if (!oids.length) return [];
     const rows = await this.sourceModel
       .find({ _id: { $in: oids } })
-      .select({ kind: 1, displayName: 1, note: 1, social: 1, web: 1, rss: 1 })
+      .select({ kind: 1, displayName: 1, note: 1, config: 1 })
       .lean()
       .exec();
     return rows.map((row) => {
-      const social = row.social as { screenName?: string } | null | undefined;
-      const web = row.web as { url?: string } | null | undefined;
-      const rss = row.rss as { feedUrl?: string; siteUrl?: string } | null | undefined;
-      const url = String(web?.url || rss?.siteUrl || rss?.feedUrl || '').trim();
+      const cfg = (row.config ?? {}) as {
+        screenName?: string;
+        url?: string;
+        feedUrl?: string;
+        siteUrl?: string;
+      };
+      const url = String(cfg.url || cfg.siteUrl || cfg.feedUrl || '').trim();
       return {
         id: String(row._id),
         kind: String(row.kind ?? ''),
         displayName: String(row.displayName ?? ''),
-        screenName: social?.screenName,
+        screenName: cfg.screenName,
         url: url || undefined,
         note: String(row.note ?? '').trim() || undefined,
       };
@@ -562,19 +565,23 @@ export class MonitorsService {
     if (!oids.length) return [];
     const rows = await this.sourceModel
       .find({ _id: { $in: oids } })
-      .select({ displayName: 1, note: 1, web: 1, rss: 1 })
+      .select({ displayName: 1, note: 1, config: 1, kind: 1 })
       .lean()
       .exec();
     return rows.map((row) => {
-      const web = row.web as { url?: string; mode?: string } | null | undefined;
-      const rss = row.rss as { feedUrl?: string; siteUrl?: string } | null | undefined;
-      const url = String(web?.url || rss?.siteUrl || rss?.feedUrl || '').trim();
+      const cfg = (row.config ?? {}) as {
+        url?: string;
+        mode?: string;
+        feedUrl?: string;
+        siteUrl?: string;
+      };
+      const url = String(cfg.url || cfg.siteUrl || cfg.feedUrl || '').trim();
       return {
         id: String(row._id),
         displayName: String(row.displayName ?? ''),
         url: url || undefined,
         note: String(row.note ?? '').trim() || undefined,
-        webMode: web?.mode ? String(web.mode) : undefined,
+        webMode: row.kind === 'web' && cfg.mode ? String(cfg.mode) : undefined,
       };
     });
   }
@@ -1106,7 +1113,7 @@ export class MonitorsService {
         _id: { $in: ids.map((id) => new Types.ObjectId(id)) },
         $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }],
       })
-      .select({ kind: 1, lastPolledAt: 1, 'social.lastSuccessAt': 1, 'web.lastSuccessAt': 1 })
+      .select({ kind: 1, lastPolledAt: 1, 'crawl.lastSuccessAt': 1 })
       .lean()
       .exec();
     return maxDate(docs.map((d) => sourcePatrolAt(d as never)));
@@ -1327,13 +1334,7 @@ export class MonitorsService {
         note: 1,
         avatarKey: 1,
         'sourceProfile.summary': 1,
-        'rss.siteUrl': 1,
-        'rss.feedUrl': 1,
-        'social.profileUrl': 1,
-        'social.screenName': 1,
-        'social.platform': 1,
-        'social.bio': 1,
-        'web.url': 1,
+        config: 1,
       })
       .lean()
       .exec();
@@ -1739,8 +1740,8 @@ export class MonitorsService {
             kind: 'social',
             $and: [
               { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] },
-              { $or: [{ 'social.lastSuccessAt': null }, { 'social.lastSuccessAt': { $exists: false } }] },
-              { $or: [{ 'social.lastErrorAt': null }, { 'social.lastErrorAt': { $exists: false } }] },
+              { $or: [{ 'crawl.lastSuccessAt': null }, { 'crawl.lastSuccessAt': { $exists: false } }] },
+              { $or: [{ 'crawl.lastErrorAt': null }, { 'crawl.lastErrorAt': { $exists: false } }] },
             ],
           })
           .select({ _id: 1 })

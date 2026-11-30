@@ -325,9 +325,14 @@ export interface AdminSource {
     expandJobId?: string | null;
     requestedAt?: string | null;
   } | null;
-  rss?: Record<string, unknown>;
-  social?: Record<string, unknown>;
-  web?: Record<string, unknown>;
+  config?: Record<string, unknown>;
+  crawl?: {
+    lastSuccessAt?: string | null;
+    lastErrorAt?: string | null;
+    lastError?: string;
+    cursor?: string | null;
+    contentHash?: string;
+  };
   sourceProfile?: SourceProfile;
   pollIntervalSec?: number;
   lastPolledAt?: string | null;

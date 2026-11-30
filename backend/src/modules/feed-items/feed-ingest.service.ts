@@ -246,8 +246,8 @@ export class FeedIngestService {
           { _id: sourceId },
           {
             $set: {
-              'web.lastErrorAt': new Date(),
-              'web.lastError': formatJobError(e, FETCH_TIMEOUT_MS).slice(0, 500),
+              'crawl.lastErrorAt': new Date(),
+              'crawl.lastError': formatJobError(e, FETCH_TIMEOUT_MS).slice(0, 500),
             },
           },
         )
@@ -380,10 +380,10 @@ export class FeedIngestService {
         { _id: sourceId },
         {
           $set: {
-            'web.lastSuccessAt': now,
-            'web.lastContentHash': contentHash(html),
-            'web.lastError': '',
-            'web.lastErrorAt': null,
+            'crawl.lastSuccessAt': now,
+            'crawl.contentHash': contentHash(html),
+            'crawl.lastError': '',
+            'crawl.lastErrorAt': null,
           },
         },
       )
@@ -528,13 +528,15 @@ export class FeedIngestService {
     if (!source) {
       throw new NotFoundException('source_not_found_or_disabled');
     }
-    const social = source.social as
-      | { platform?: string; profileUrl?: string; screenName?: string; lastSuccessAt?: Date | null }
-      | undefined;
-    const isInitialSocialCrawl = social?.lastSuccessAt == null;
+    const cfg = (source.config ?? {}) as {
+      platform?: string;
+      profileUrl?: string;
+      screenName?: string;
+    };
+    const isInitialSocialCrawl = source.crawl?.lastSuccessAt == null;
     const feedBase =
-      social?.profileUrl?.trim() ||
-      (social?.screenName ? `https://x.com/${social.screenName.replace(/^@/, '')}` : 'https://x.com');
+      cfg.profileUrl?.trim() ||
+      (cfg.screenName ? `https://x.com/${cfg.screenName.replace(/^@/, '')}` : 'https://x.com');
 
     const ops: {
       updateOne: {
@@ -571,11 +573,11 @@ export class FeedIngestService {
         continue;
       }
       const socialMeta = classifySocialFeedItem({
-        platform: social?.platform ?? 'x',
+        platform: cfg.platform ?? 'x',
         postId: guid,
         title,
         summary,
-        sourceScreenName: social?.screenName,
+        sourceScreenName: cfg.screenName,
         social: it.social,
       });
 

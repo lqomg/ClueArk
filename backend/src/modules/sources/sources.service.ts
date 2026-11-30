@@ -12,7 +12,7 @@ import { Model, Types } from 'mongoose';
 import { Source, SourceDocument } from './schemas/source.schema';
 import { isValidHttpUrl } from './url-check.util';
 import { suggestUnreachableError, UrlFetchService } from './url-fetch.service';
-import { buildFingerprint } from './fingerprint.util';
+import { SourceAdapterRegistry } from './adapters/source-adapter.registry';
 import { SOURCE_KIND, type SourceKind } from './source-kind';
 import { SOCIAL_PLATFORM, parseSocialPlatform, socialProfileUrl, type SocialPlatform } from './social-platform';
 import { SocialXResolverService } from './social-x-resolver.service';
@@ -20,7 +20,7 @@ import { SocialTruthResolverService } from './social-truth-resolver.service';
 import { SocialSourceProfileEnrichmentService } from './social-source-profile-enrichment.service';
 import type { CreateSourceDto } from './dto/create-source.dto';
 import type { UpdateSourceDto } from './dto/update-source.dto';
-import type { SourceWebMode } from './source-web';
+import type { SourceConfig, SocialSourceConfig, WebSourceConfig } from './source-config.types';
 import type { ListAdminSourcesQueryDto } from '../admin/dto/list-admin-sources.query.dto';
 import {
   SOURCE_AVATAR_MAX_BYTES,
@@ -106,10 +106,31 @@ export class SourcesService {
     private readonly feedIngest: FeedIngestService,
     private readonly llmRouter: LlmRouterService,
     private readonly urlFetch: UrlFetchService,
+    private readonly sourceAdapters: SourceAdapterRegistry,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.createLogger('SourcesService');
+  }
+
+  private fingerprintFor(kind: SourceKind, config: SourceConfig | Record<string, unknown>): string {
+    const fp = this.sourceAdapters.get(kind).buildFingerprint(config);
+    if (!fp) throw new BadRequestException('fingerprint_required');
+    return fp;
+  }
+
+  private socialHintsFromDoc(doc: Record<string, unknown>): {
+    platform?: SocialPlatform;
+    screenName?: string;
+    bio?: string;
+  } | undefined {
+    if (String(doc.kind ?? '') !== SOURCE_KIND.SOCIAL) return undefined;
+    const c = (doc.config ?? {}) as Record<string, unknown>;
+    const platform = parseSocialPlatform(String(c.platform ?? '')) ?? undefined;
+    const screenName = String(c.screenName ?? '').trim() || undefined;
+    const bio = String(c.bio ?? '').trim() || undefined;
+    if (!platform && !screenName && !bio) return undefined;
+    return { platform, screenName, bio };
   }
 
   private async cascadeDetachFromMonitors(sourceIds: string[]): Promise<void> {
@@ -135,7 +156,9 @@ export class SourcesService {
     key && this.storage.isEnabled() ? this.storage.publicUrl(key) : null;
 
   private serialize(doc: Record<string, unknown>): AdminSourceView {
-    return serializeSource(doc, this.resolveAvatarUrl);
+    return serializeSource(doc, this.resolveAvatarUrl, (view) =>
+      this.sourceAdapters.get(String(view.kind)).openUrl(view),
+    );
   }
 
   async resolveSocialUser(platform: string, screenName: string) {
@@ -202,7 +225,7 @@ export class SourcesService {
     }
 
     if (query.socialPlatform) {
-      clauses.push({ 'social.platform': query.socialPlatform });
+      clauses.push({ kind: SOURCE_KIND.SOCIAL, 'config.platform': query.socialPlatform });
     }
 
     const q = query.search?.trim();
@@ -213,7 +236,9 @@ export class SourcesService {
         $or: [
           { displayName: re },
           { note: re },
-          { 'rss.feedUrl': re },
+          { 'config.feedUrl': re },
+          { 'config.url': re },
+          { 'config.screenName': re },
           { fingerprint: re },
           { 'sourceProfile.summary': re },
           { 'sourceProfile.tags': re },
@@ -398,15 +423,11 @@ export class SourcesService {
       const profile = normalizeSourceProfile(doc.sourceProfile as SourceProfilePayload | null | undefined, {
         updatedAt: (doc.sourceProfile as SourceProfilePayload | undefined)?.updatedAt ?? null,
       });
-      const social = doc.social as
-        | { platform?: string; screenName?: string; bio?: string }
-        | null
-        | undefined;
       const text = buildSourceProfileText({
         displayName: String(doc.displayName ?? ''),
         kind: String(doc.kind ?? ''),
         profile,
-        social,
+        social: this.socialHintsFromDoc(doc),
       });
       if (!text.trim()) {
         skipped += 1;
@@ -538,11 +559,12 @@ export class SourcesService {
         let existingKind: SourceKind | null = null;
         let existingSocial: { platform?: string; userId?: string } | null = null;
 
-        const adoptExisting = (ex: { _id: unknown; kind?: unknown; social?: unknown }) => {
+        const adoptExisting = (ex: { _id: unknown; kind?: unknown; config?: unknown }) => {
           targetId = String(ex._id);
           existingKind = ex.kind as SourceKind;
-          if (existingKind === SOURCE_KIND.SOCIAL && ex.social && typeof ex.social === 'object') {
-            existingSocial = ex.social as { platform?: string; userId?: string };
+          if (existingKind === SOURCE_KIND.SOCIAL && ex.config && typeof ex.config === 'object') {
+            const cfg = ex.config as { platform?: string; userId?: string };
+            existingSocial = { platform: cfg.platform, userId: cfg.userId };
           }
         };
 
@@ -565,8 +587,12 @@ export class SourcesService {
         }
 
         if (targetId && existingKind) {
-          if (existingKind === SOURCE_KIND.SOCIAL && r.social !== undefined) {
-            assertSocialImportMatchesExisting(parseSocialImportFields(r.social), existingSocial ?? {});
+          if (existingKind === SOURCE_KIND.SOCIAL && (r.social !== undefined || r.config !== undefined)) {
+            const importedSocial =
+              r.config !== undefined && typeof r.config === 'object' && !Array.isArray(r.config)
+                ? parseSocialImportFields(r.config)
+                : parseSocialImportFields(r.social);
+            assertSocialImportMatchesExisting(importedSocial, existingSocial ?? {});
           }
           await this.adminUpdateAny(adminUserId, targetId, importRowToUpdateDto(existingKind, r));
           updated += 1;
@@ -729,9 +755,9 @@ export class SourcesService {
   }> {
     try {
       const resolved = await this.socialXResolver.resolveByScreenName(input.screenName);
-      const fingerprint = buildFingerprint(SOURCE_KIND.SOCIAL, {
-        socialPlatform: SOCIAL_PLATFORM.X,
-        socialUserId: resolved.userId,
+      const fingerprint = this.fingerprintFor(SOURCE_KIND.SOCIAL, {
+        platform: SOCIAL_PLATFORM.X,
+        userId: resolved.userId,
       });
       const existing = await this.findSuggestFingerprintState(fingerprint);
       if (existing.status === 'tombstone') {
@@ -773,19 +799,18 @@ export class SourcesService {
         };
       }
 
-      const dto = importRowToCreateDto({
+      const dto: CreateSourceDto & { enabled?: boolean } = {
         kind: SOURCE_KIND.SOCIAL,
         displayName: input.displayName || resolved.displayName,
-        enabled: true,
         note: input.note,
-        social: {
+        config: {
           platform: SOCIAL_PLATFORM.X,
           userId: resolved.userId,
           screenName: resolved.screenName,
           profileUrl: resolved.profileUrl,
           bio: resolved.bio,
         },
-      });
+      };
       const payload = await this.buildPayloadFromCreateDto(SYSTEM_EXPAND_ACTOR, dto);
       const doc = await this.sourceModel.create({
         ...payload,
@@ -845,7 +870,7 @@ export class SourcesService {
     if (isJunkSuggestTargetUrl(reach.normalized)) {
       return { ok: false, error: 'rejected_junk_url' };
     }
-    const fingerprint = buildFingerprint(SOURCE_KIND.WEB, { webUrl: reach.normalized });
+    const fingerprint = this.fingerprintFor(SOURCE_KIND.WEB, { url: reach.normalized });
     const existing = await this.findSuggestFingerprintState(fingerprint);
     if (existing.status === 'tombstone') {
       return { ok: false, duplicate: true, error: 'previously_rejected' };
@@ -863,13 +888,12 @@ export class SourcesService {
 
     let sourceId = '';
     try {
-      const dto = importRowToCreateDto({
+      const dto: CreateSourceDto = {
         kind: SOURCE_KIND.WEB,
         displayName: input.displayName,
-        enabled: true,
         note: input.note,
-        web: { url: reach.normalized, mode: 'sitemap' },
-      });
+        config: { url: reach.normalized, mode: 'sitemap' },
+      };
       const payload = await this.buildPayloadFromCreateDto(SYSTEM_EXPAND_ACTOR, dto);
       const doc = await this.sourceModel.create({
         ...payload,
@@ -1103,7 +1127,7 @@ export class SourcesService {
     if (isJunkSuggestTargetUrl(input.pageUrl)) {
       return { ok: false, error: 'rejected_junk_url' };
     }
-    const fingerprint = buildFingerprint(SOURCE_KIND.WEB, { webUrl: input.pageUrl });
+    const fingerprint = this.fingerprintFor(SOURCE_KIND.WEB, { url: input.pageUrl });
     const existing = await this.findSuggestFingerprintState(fingerprint);
     if (existing.status === 'tombstone') {
       return { ok: false, duplicate: true, error: 'previously_rejected' };
@@ -1117,11 +1141,11 @@ export class SourcesService {
               $set: {
                 enabled: true,
                 expandOrigin: input.expandOrigin,
-                'web.mode': 'list',
-                'web.listItemSelector': selectors.listItemSelector,
-                'web.linkSelector': selectors.linkSelector,
-                'web.titleSelector': selectors.titleSelector,
-                'web.publishedAtSelector': selectors.publishedAtSelector,
+                'config.mode': 'list',
+                'config.listItemSelector': selectors.listItemSelector,
+                'config.linkSelector': selectors.linkSelector,
+                'config.titleSelector': selectors.titleSelector,
+                'config.publishedAtSelector': selectors.publishedAtSelector,
               },
             },
           )
@@ -1156,12 +1180,11 @@ export class SourcesService {
 
     let sourceId = '';
     try {
-      const dto = importRowToCreateDto({
+      const dto: CreateSourceDto = {
         kind: SOURCE_KIND.WEB,
         displayName: input.displayName,
-        enabled: true,
         note: input.note,
-        web: {
+        config: {
           url: input.pageUrl,
           mode: 'list',
           listItemSelector: selectors.listItemSelector,
@@ -1169,7 +1192,7 @@ export class SourcesService {
           titleSelector: selectors.titleSelector,
           publishedAtSelector: selectors.publishedAtSelector,
         },
-      });
+      };
       const payload = await this.buildPayloadFromCreateDto(SYSTEM_EXPAND_ACTOR, dto);
       const doc = await this.sourceModel.create({
         ...payload,
@@ -1234,7 +1257,7 @@ export class SourcesService {
     if (isJunkSuggestTargetUrl(reach.normalized) || isBareHostUrl(reach.normalized)) {
       return { ok: false, error: 'rejected_junk_url' };
     }
-    const fingerprint = buildFingerprint(SOURCE_KIND.RSS, { rssFeedUrl: reach.normalized });
+    const fingerprint = this.fingerprintFor(SOURCE_KIND.RSS, { feedUrl: reach.normalized });
     const existing = await this.findSuggestFingerprintState(fingerprint);
     if (existing.status === 'tombstone') {
       return { ok: false, duplicate: true, error: 'previously_rejected' };
@@ -1290,16 +1313,15 @@ export class SourcesService {
 
     let sourceId = '';
     try {
-      const dto = importRowToCreateDto({
+      const dto: CreateSourceDto = {
         kind: SOURCE_KIND.RSS,
         displayName: input.displayName,
-        enabled: true,
         note: input.note,
-        rss: {
+        config: {
           feedUrl: reach.normalized,
           ...(input.siteUrl && isValidHttpUrl(input.siteUrl) ? { siteUrl: input.siteUrl } : {}),
         },
-      });
+      };
       const payload = await this.buildPayloadFromCreateDto(SYSTEM_EXPAND_ACTOR, dto);
       const doc = await this.sourceModel.create({
         ...payload,
@@ -1387,12 +1409,11 @@ export class SourcesService {
       const profile = normalizeSourceProfile(doc.sourceProfile as SourceProfilePayload | null | undefined, {
         updatedAt: (doc.sourceProfile as SourceProfilePayload | undefined)?.updatedAt ?? null,
       });
-      const social = doc.social as { platform?: string; screenName?: string; bio?: string } | null | undefined;
       const text = buildSourceProfileText({
         displayName: String(doc.displayName ?? ''),
         kind: String(doc.kind ?? ''),
         profile,
-        social,
+        social: this.socialHintsFromDoc(doc),
       });
       if (!text.trim()) return;
       const vectors = await this.embeddings.embedBatch([text], {
@@ -1433,33 +1454,8 @@ export class SourcesService {
     kind: SourceKind;
     displayName: string;
     fingerprint: string;
-    rss?: { feedUrl: string; siteUrl?: string; titleHint?: string };
-    web?: {
-      url: string;
-      mode: SourceWebMode;
-      listItemSelector: string;
-      linkSelector: string;
-      titleSelector: string;
-      summarySelector: string;
-      publishedAtSelector: string;
-      includePatterns: string[];
-      excludePatterns: string[];
-      lastContentHash: string;
-      lastSuccessAt: null;
-      lastErrorAt: null;
-      lastError: string;
-    };
-    social?: {
-      platform: SocialPlatform;
-      userId: string;
-      screenName: string;
-      profileUrl: string;
-      bio: string;
-      lastSeenPostId: null;
-      lastSuccessAt: null;
-      lastErrorAt: null;
-      lastError: string;
-    };
+    config: SourceConfig;
+    crawl: Record<string, never>;
     sourceProfile: SourceProfilePayload;
     note: string;
     avatarKey: string | null;
@@ -1470,74 +1466,42 @@ export class SourcesService {
     let resolvedAvatarKey: string | null = avatarTrim || null;
 
     const kind = dto.kind;
-    let rss: { feedUrl: string; siteUrl?: string; titleHint?: string } | undefined;
-    let web:
-      | {
-          url: string;
-          mode: SourceWebMode;
-          listItemSelector: string;
-          linkSelector: string;
-          titleSelector: string;
-          summarySelector: string;
-          publishedAtSelector: string;
-          includePatterns: string[];
-          excludePatterns: string[];
-          lastContentHash: string;
-          lastSuccessAt: null;
-          lastErrorAt: null;
-          lastError: string;
-        }
-      | undefined;
-    let social:
-      | {
-          platform: SocialPlatform;
-          userId: string;
-          screenName: string;
-          profileUrl: string;
-          bio: string;
-          lastSeenPostId: null;
-          lastSuccessAt: null;
-          lastErrorAt: null;
-          lastError: string;
-        }
-      | undefined;
-    let fingerprint: string | null = null;
+    const adapter = this.sourceAdapters.get(kind);
+    const rawConfig: Record<string, unknown> = { ...(dto.config ?? {}) };
 
     if (kind === SOURCE_KIND.RSS) {
-      const raw = dto.rss!.feedUrl;
-      if (!isValidHttpUrl(raw)) throw new BadRequestException('invalid_feed_url');
-      const reach = await this.urlFetch.checkReachable(raw, 'get_only');
+      const feedUrlRaw = String(rawConfig.feedUrl ?? '').trim();
+      if (!isValidHttpUrl(feedUrlRaw)) throw new BadRequestException('invalid_feed_url');
+      const reach = await this.urlFetch.checkReachable(feedUrlRaw, 'get_only');
       if (!reach.ok || !reach.normalized) {
-        this.logUrlReachFail({ purpose: 'create:rss.feedUrl', rawUrl: raw, reach });
+        this.logUrlReachFail({ purpose: 'create:config.feedUrl', rawUrl: feedUrlRaw, reach });
         throw new BadRequestException('invalid_feed_url');
       }
-      const siteUrl = dto.rss!.siteUrl?.trim();
-      rss = {
-        feedUrl: reach.normalized,
-        ...(siteUrl && isValidHttpUrl(siteUrl) ? { siteUrl } : {}),
-        ...(dto.rss!.titleHint?.trim() ? { titleHint: dto.rss!.titleHint.trim() } : {}),
-      };
-      fingerprint = buildFingerprint(SOURCE_KIND.RSS, { rssFeedUrl: reach.normalized });
+      rawConfig.feedUrl = reach.normalized;
+      const siteUrl = String(rawConfig.siteUrl ?? '').trim();
+      if (siteUrl && !isValidHttpUrl(siteUrl)) delete rawConfig.siteUrl;
     } else if (kind === SOURCE_KIND.WEB) {
-      const raw = dto.web!.url;
-      if (!isValidHttpUrl(raw)) throw new BadRequestException('invalid_web_url');
-      const reach = await this.urlFetch.checkReachable(raw, 'get_only');
+      const urlRaw = String(rawConfig.url ?? '').trim();
+      if (!isValidHttpUrl(urlRaw)) throw new BadRequestException('invalid_web_url');
+      const reach = await this.urlFetch.checkReachable(urlRaw, 'get_only');
       if (!reach.ok || !reach.normalized) {
-        this.logUrlReachFail({ purpose: 'create:web.url', rawUrl: raw, reach });
+        this.logUrlReachFail({ purpose: 'create:config.url', rawUrl: urlRaw, reach });
         throw new BadRequestException('invalid_web_url');
       }
-      web = this.normalizeWebPayload({ ...dto.web!, url: reach.normalized });
-      fingerprint = buildFingerprint(SOURCE_KIND.WEB, { webUrl: reach.normalized });
+      rawConfig.url = reach.normalized;
     } else if (kind === SOURCE_KIND.SOCIAL) {
-      const platformRaw = dto.social!.platform;
-      const platform = parseSocialPlatform(platformRaw);
+      const platform = parseSocialPlatform(String(rawConfig.platform ?? ''));
       if (!platform) throw new BadRequestException('unsupported_social_platform');
-      const screenName = dto.social!.screenName.replace(/^@/, '').trim();
+      rawConfig.platform = platform;
+      const screenName = String(rawConfig.screenName ?? '')
+        .replace(/^@/, '')
+        .trim();
       if (!screenName) throw new BadRequestException('social_screen_name_required');
+      rawConfig.screenName = screenName;
 
-      let userId = dto.social!.userId?.trim() ?? '';
-      let profileUrl = dto.social!.profileUrl?.trim() ?? '';
-      let bio = dto.social!.bio?.trim() ?? '';
+      let userId = String(rawConfig.userId ?? '').trim();
+      let profileUrl = String(rawConfig.profileUrl ?? '').trim();
+      let bio = String(rawConfig.bio ?? '').trim();
 
       if (!userId || !/^\d+$/.test(userId)) {
         if (dto.importViaJson) {
@@ -1550,6 +1514,9 @@ export class SourcesService {
         userId = resolved.userId;
         profileUrl = profileUrl || resolved.profileUrl;
         bio = bio || resolved.bio;
+        rawConfig.userId = userId;
+        rawConfig.profileUrl = profileUrl;
+        rawConfig.bio = bio;
         const displayNameTrim = dto.displayName?.trim();
         if (!displayNameTrim || displayNameTrim.replace(/^@/, '').toLowerCase() === screenName.toLowerCase()) {
           dto.displayName = resolved.displayName;
@@ -1558,37 +1525,30 @@ export class SourcesService {
           resolvedAvatarKey = await this.rehostExternalAvatar(resolved.avatarUrl);
         }
       } else if (!profileUrl) {
-        profileUrl = socialProfileUrl(platform, screenName);
+        rawConfig.profileUrl = socialProfileUrl(platform, screenName);
       }
-
-      social = {
-        platform,
-        userId,
-        screenName,
-        profileUrl,
-        bio,
-        lastSeenPostId: null,
-        lastSuccessAt: null,
-        lastErrorAt: null,
-        lastError: '',
-      };
-      fingerprint = buildFingerprint(SOURCE_KIND.SOCIAL, {
-        socialPlatform: platform,
-        socialUserId: userId,
-      });
     } else {
       throw new BadRequestException('invalid_kind');
     }
 
-    if (!fingerprint) throw new BadRequestException('invalid_fingerprint');
+    const config = adapter.parseConfig(rawConfig);
+    const fingerprint = this.fingerprintFor(kind, config);
 
     const note = (dto.note ?? '').trim();
+    const socialForSummary =
+      kind === SOURCE_KIND.SOCIAL
+        ? {
+            platform: (config as SocialSourceConfig).platform,
+            screenName: (config as SocialSourceConfig).screenName,
+            bio: (config as SocialSourceConfig).bio,
+          }
+        : undefined;
     const sourceProfile = normalizeSourceProfile(dto.sourceProfile, {
       fallbackSummary: defaultSourceProfileSummary({
         kind,
         displayName: dto.displayName,
         note,
-        social,
+        social: socialForSummary,
       }),
       fallbackSourceRole: kind === SOURCE_KIND.SOCIAL ? 'individual' : 'media',
       fallbackConfidence: dto.sourceProfile ? 'mixed' : 'auto',
@@ -1598,9 +1558,8 @@ export class SourcesService {
       kind,
       displayName: dto.displayName.trim(),
       fingerprint,
-      rss,
-      web,
-      social,
+      config,
+      crawl: {},
       sourceProfile,
       note,
       avatarKey: resolvedAvatarKey,
@@ -1608,68 +1567,40 @@ export class SourcesService {
   }
 
   private validateCreateShape(dto: CreateSourceDto): void {
-    const { kind, rss, web } = dto;
+    const kind = dto.kind;
+    const cfg = dto.config ?? {};
     if (kind === SOURCE_KIND.RSS) {
-      if (!rss?.feedUrl) throw new BadRequestException('rss_required');
-      if (dto.social) throw new BadRequestException('extra_payload');
-      if (web) throw new BadRequestException('extra_payload');
+      if (!String(cfg.feedUrl ?? '').trim()) throw new BadRequestException('rss_required');
       return;
     }
     if (kind === SOURCE_KIND.WEB) {
-      if (!web?.url) throw new BadRequestException('web_required');
-      if (rss || dto.social) throw new BadRequestException('extra_payload');
+      if (!String(cfg.url ?? '').trim()) throw new BadRequestException('web_required');
       return;
     }
     if (kind === SOURCE_KIND.SOCIAL) {
-      if (!dto.social?.screenName?.trim()) throw new BadRequestException('social_required');
-      if (rss) throw new BadRequestException('extra_payload');
-      if (web) throw new BadRequestException('extra_payload');
+      if (!String(cfg.screenName ?? '').trim()) throw new BadRequestException('social_required');
       return;
     }
     throw new BadRequestException('invalid_kind');
   }
 
-  private normalizeStringList(values: string[] | undefined, max: number): string[] {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const value of values ?? []) {
-      const t = value.trim();
-      if (!t) continue;
-      const k = t.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      out.push(t.slice(0, 200));
-      if (out.length >= max) break;
+  private configIdentityChanged(
+    kind: SourceKind,
+    before: SourceConfig | Record<string, unknown>,
+    after: SourceConfig,
+  ): boolean {
+    if (kind === SOURCE_KIND.RSS) {
+      return String((after as { feedUrl?: string }).feedUrl ?? '') !== String((before as { feedUrl?: string }).feedUrl ?? '');
     }
-    return out;
-  }
-
-  private normalizeWebPayload(input: {
-    url: string;
-    mode?: SourceWebMode;
-    listItemSelector?: string;
-    linkSelector?: string;
-    titleSelector?: string;
-    summarySelector?: string;
-    publishedAtSelector?: string;
-    includePatterns?: string[];
-    excludePatterns?: string[];
-  }) {
-    return {
-      url: input.url.trim(),
-      mode: input.mode ?? 'list',
-      listItemSelector: input.listItemSelector?.trim() ?? '',
-      linkSelector: input.linkSelector?.trim() ?? '',
-      titleSelector: input.titleSelector?.trim() ?? '',
-      summarySelector: input.summarySelector?.trim() ?? '',
-      publishedAtSelector: input.publishedAtSelector?.trim() ?? '',
-      includePatterns: this.normalizeStringList(input.includePatterns, 20),
-      excludePatterns: this.normalizeStringList(input.excludePatterns, 20),
-      lastContentHash: '',
-      lastSuccessAt: null,
-      lastErrorAt: null,
-      lastError: '',
-    };
+    if (kind === SOURCE_KIND.WEB) {
+      return String((after as WebSourceConfig).url ?? '') !== String((before as WebSourceConfig).url ?? '');
+    }
+    if (kind === SOURCE_KIND.SOCIAL) {
+      const a = after as SocialSourceConfig;
+      const b = before as SocialSourceConfig;
+      return a.platform !== b.platform || a.userId !== b.userId;
+    }
+    return false;
   }
 
   private async applyUpdate(_actingUserId: string, existing: SourceDocument, dto: UpdateSourceDto) {
@@ -1690,6 +1621,9 @@ export class SourcesService {
         dto.pollIntervalSec != null && Number.isFinite(dto.pollIntervalSec) ? dto.pollIntervalSec : null;
     }
 
+    const kind = existing.kind as SourceKind;
+    const existingDoc = existing.toObject() as unknown as Record<string, unknown>;
+
     if (dto.sourceProfile != null) {
       const currentProfile = existing.sourceProfile as SourceProfilePayload | null | undefined;
       const mergedProfile = {
@@ -1698,107 +1632,72 @@ export class SourcesService {
       };
       $set.sourceProfile = normalizeSourceProfile(mergedProfile, {
         fallbackSummary: defaultSourceProfileSummary({
-          kind: existing.kind as SourceKind,
+          kind,
           displayName: dto.displayName ?? existing.displayName,
           note: dto.note ?? existing.note,
-        social: existing.social as { platform?: SocialPlatform; screenName?: string; bio?: string } | undefined,
-      }),
+          social: this.socialHintsFromDoc(existingDoc),
+        }),
         fallbackSourceRole: currentProfile?.sourceRole,
         fallbackConfidence: 'mixed',
       });
     }
 
-    const kind = existing.kind as SourceKind;
+    if (dto.config != null) {
+      const adapter = this.sourceAdapters.get(kind);
+      const mergedRaw: Record<string, unknown> = {
+        ...((existing.config ?? {}) as Record<string, unknown>),
+        ...dto.config,
+      };
 
-    if (dto.rss != null && kind === SOURCE_KIND.RSS) {
-      const cur = existing.rss as { feedUrl?: string; siteUrl?: string; titleHint?: string } | undefined;
-      const raw = dto.rss.feedUrl ?? cur?.feedUrl;
-      if (!raw || !isValidHttpUrl(raw)) throw new BadRequestException('invalid_feed_url');
-      const reach = await this.urlFetch.checkReachable(raw, 'get_only');
-      if (!reach.ok || !reach.normalized) {
-        this.logUrlReachFail({ purpose: 'update:rss.feedUrl', rawUrl: raw, reach });
-        throw new BadRequestException('invalid_feed_url');
+      if (kind === SOURCE_KIND.RSS && dto.config.feedUrl !== undefined) {
+        const feedUrlRaw = String(mergedRaw.feedUrl ?? '').trim();
+        if (!feedUrlRaw || !isValidHttpUrl(feedUrlRaw)) throw new BadRequestException('invalid_feed_url');
+        const reach = await this.urlFetch.checkReachable(feedUrlRaw, 'get_only');
+        if (!reach.ok || !reach.normalized) {
+          this.logUrlReachFail({ purpose: 'update:config.feedUrl', rawUrl: feedUrlRaw, reach });
+          throw new BadRequestException('invalid_feed_url');
+        }
+        mergedRaw.feedUrl = reach.normalized;
       }
-      const siteUrl = (dto.rss.siteUrl ?? cur?.siteUrl)?.trim();
-      const titleHint = (dto.rss.titleHint ?? cur?.titleHint)?.trim();
-      $set.rss = {
-        feedUrl: reach.normalized,
-        ...(siteUrl && isValidHttpUrl(siteUrl) ? { siteUrl } : {}),
-        ...(titleHint ? { titleHint } : {}),
-      };
-      const fp = buildFingerprint(SOURCE_KIND.RSS, { rssFeedUrl: reach.normalized });
-      if (!fp) throw new BadRequestException('invalid_fingerprint');
-      $set.fingerprint = fp;
-    }
-    if (dto.web != null && kind === SOURCE_KIND.WEB) {
-      const cur = existing.web as
-        | {
-            url?: string;
-            mode?: SourceWebMode;
-            listItemSelector?: string;
-            linkSelector?: string;
-            titleSelector?: string;
-            summarySelector?: string;
-            publishedAtSelector?: string;
-            includePatterns?: string[];
-            excludePatterns?: string[];
-            lastContentHash?: string;
-            lastSuccessAt?: Date | null;
-            lastErrorAt?: Date | null;
-            lastError?: string;
+
+      if (kind === SOURCE_KIND.WEB && dto.config.url !== undefined) {
+        const urlRaw = String(mergedRaw.url ?? '').trim();
+        if (!urlRaw || !isValidHttpUrl(urlRaw)) throw new BadRequestException('invalid_web_url');
+        const reach = await this.urlFetch.checkReachable(urlRaw, 'get_only');
+        if (!reach.ok || !reach.normalized) {
+          this.logUrlReachFail({ purpose: 'update:config.url', rawUrl: urlRaw, reach });
+          throw new BadRequestException('invalid_web_url');
+        }
+        mergedRaw.url = reach.normalized;
+      }
+
+      if (kind === SOURCE_KIND.SOCIAL) {
+        const cur = (existing.config ?? {}) as SocialSourceConfig;
+        const platform =
+          parseSocialPlatform(String(mergedRaw.platform ?? cur.platform ?? '')) ??
+          (cur.platform as SocialPlatform | undefined) ??
+          SOCIAL_PLATFORM.X;
+        mergedRaw.platform = platform;
+        if (dto.config.screenName != null) {
+          const screenName = String(mergedRaw.screenName ?? '')
+            .replace(/^@/, '')
+            .trim();
+          if (!screenName) throw new BadRequestException('social_screen_name_required');
+          mergedRaw.screenName = screenName;
+          const prevSn = String(cur.screenName ?? '')
+            .replace(/^@/, '')
+            .trim();
+          if (screenName !== prevSn && !String(mergedRaw.profileUrl ?? '').trim()) {
+            mergedRaw.profileUrl = socialProfileUrl(platform, screenName);
           }
-        | undefined;
-      const raw = dto.web.url ?? cur?.url;
-      if (!raw || !isValidHttpUrl(raw)) throw new BadRequestException('invalid_web_url');
-      const reach = await this.urlFetch.checkReachable(raw, 'get_only');
-      if (!reach.ok || !reach.normalized) {
-        this.logUrlReachFail({ purpose: 'update:web.url', rawUrl: raw, reach });
-        throw new BadRequestException('invalid_web_url');
+        }
       }
-      const next = this.normalizeWebPayload({
-        url: reach.normalized,
-        mode: dto.web.mode ?? cur?.mode ?? 'list',
-        listItemSelector: dto.web.listItemSelector ?? cur?.listItemSelector,
-        linkSelector: dto.web.linkSelector ?? cur?.linkSelector,
-        titleSelector: dto.web.titleSelector ?? cur?.titleSelector,
-        summarySelector: dto.web.summarySelector ?? cur?.summarySelector,
-        publishedAtSelector: dto.web.publishedAtSelector ?? cur?.publishedAtSelector,
-        includePatterns: dto.web.includePatterns ?? cur?.includePatterns,
-        excludePatterns: dto.web.excludePatterns ?? cur?.excludePatterns,
-      });
-      $set.web = {
-        ...next,
-        lastContentHash: cur?.lastContentHash ?? '',
-        lastSuccessAt: cur?.lastSuccessAt ?? null,
-        lastErrorAt: cur?.lastErrorAt ?? null,
-        lastError: cur?.lastError ?? '',
-      };
-      const fp = buildFingerprint(SOURCE_KIND.WEB, { webUrl: reach.normalized });
-      if (!fp) throw new BadRequestException('invalid_fingerprint');
-      $set.fingerprint = fp;
-    }
-    if (dto.social != null && kind === SOURCE_KIND.SOCIAL) {
-      const cur = existing.social as
-        | { screenName?: string; profileUrl?: string; userId?: string; platform?: string; bio?: string }
-        | undefined;
-      const screenName = (dto.social.screenName ?? cur?.screenName)?.replace(/^@/, '').trim();
-      if (dto.social.screenName != null && !screenName) {
-        throw new BadRequestException('social_screen_name_required');
+
+      const parsed = adapter.parseConfig(mergedRaw);
+      $set.config = parsed;
+      if (this.configIdentityChanged(kind, (existing.config ?? {}) as SourceConfig, parsed)) {
+        $set.fingerprint = this.fingerprintFor(kind, parsed);
       }
-      const profileUrl = dto.social.profileUrl?.trim() ?? cur?.profileUrl;
-      const bio = dto.social.bio?.trim() ?? cur?.bio ?? '';
-      const platform = (cur?.platform ?? SOCIAL_PLATFORM.X) as SocialPlatform;
-      const socialOut: Record<string, unknown> = {
-        platform,
-        userId: cur?.userId,
-        screenName: screenName ?? cur?.screenName,
-        profileUrl: profileUrl ?? cur?.profileUrl,
-        bio,
-      };
-      if (dto.social.screenName != null && screenName && screenName !== cur?.screenName) {
-        socialOut.profileUrl = profileUrl || socialProfileUrl(platform, screenName);
-      }
-      $set.social = { ...cur, ...socialOut };
     }
 
     if (!Object.keys($set).length) {
