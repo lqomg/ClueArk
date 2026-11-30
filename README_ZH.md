@@ -9,169 +9,144 @@
   </p>
 
   <p>
-    <strong>完全开源的 AI 情报工作台，面向个人与团队</strong>
+    <strong>开源的个人主题事态监测。</strong><br />
+    把你关心的事，收成一条会自己更新的事态时间线。<strong>衡</strong>帮你定题与绑源，系统过滤噪音，只在真正重要时提醒。
   </p>
 
   <p>
-    ClueArk <strong>整栈 MIT 开源</strong>：用户前端、运营后台、API 与 Worker 均在本仓库。围绕「专题」组织信息：一句话描述意图，后端用 LLM 扩写说明并绑定公开信源；Embedding 驱动语义时间线、匹配通知与定时研判摘要。统一接入 <strong>RSS/Atom</strong>、<strong>网页列表</strong>与<strong>社交信源</strong>（X / Truth Social，经 Twidata）。可用 Docker Compose 私有化部署。
+    <a href="https://github.com/lqomg/ClueArk/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" /></a>
+    <a href="https://clueark.com"><img alt="Demo" src="https://img.shields.io/badge/Demo-clueark.com-0ea5e9" /></a>
   </p>
 </div>
 
-开源地址：[https://github.com/lqomg/ClueArk](https://github.com/lqomg/ClueArk)
+**演示：** [clueark.com](https://clueark.com) · **仓库：** [github.com/lqomg/ClueArk](https://github.com/lqomg/ClueArk)
 
-演示地址：[https://clueark.com](https://clueark.com)
-
-> 技术栈：React + TypeScript + NestJS + MongoDB + Redis + Qdrant + Docker。
+MIT · 用户前端、运营后台、API、Worker 均在本仓库。Docker Compose 可私有化部署。
 
 <p align="center">
-  <img width="960" alt="观枢官网：创建专题与活专题进展" src="./assets/home-zh.png" />
+  <img width="960" alt="观枢首页：专题与进展" src="./assets/home-zh.png" />
 </p>
 
-<p align="center">
-  <img width="960" alt="观枢产品宣传：专题 · 进展 · 提醒" src="./assets/promo-social-zh.png" />
-</p>
+## 适合谁
 
-## 功能特性
+- 个人跟踪某一领域（政策、科技、市场、人物、机构等）
+- 需要私有化部署的主题监测场景
 
-- **完全开源**：MIT；可 fork、自托管、改整栈。
-- **统一信源模型**：内置与用户自建共用类型与指纹（`rss` / `web` / `social`）。
-- **AI 专题**：一句话创建 → LLM 说明 / 关键词 / 实体与绑源；设置里可调信源与 `minCosine`。
-- **多类采集**：RSS/Atom；网页列表（后端拉取，可选 LLM 辅助选择器）；社交经 Twidata（X、Truth Social）。
-- **衡（Heng）对话**：站内聊天（`/app/chats`），需配置 OpenAI 兼容的 `LLM_*`。
-- **Embeddings + Qdrant**：语义时间线、门禁与聚类；向量不进 Mongo。
-- **异步流水线**：BullMQ worker — 采集 → 向量化 → 匹配 / 门禁 → 通知 / 富化 / 快照 / Brief。
-- **快照与进展**：列表快读；产品内进展流与证据下钻。
-- **Compose 单机栈**：Gateway、MongoDB、Redis、Qdrant、API、Worker、用户前端、运营后台。
+## 功能
 
-## 路线图
+- **衡创建与调专题** — 在 `/app/chats` 对话完成定题、荐源、绑源与基线整理（约 90 天）
+- **官方专题** — 发现页（`/app/explore`）浏览并订阅；衡可查询已订阅专题的进展
+- **统一信源** — RSS/Atom、网页列表、社交（X / Truth Social，经 Twidata）
+- **门禁时间线** — 采集 → 向量化（Qdrant）→ 匹配 / 门禁 → LLM 撰写进展 → 通知
+- **首页** — 早报 + 已订阅 / 推荐进展流
+- **运营后台** — 独立端口的运维 UI（用户、信源、官方专题、任务等）
+- **Compose 单机栈** — Gateway、MongoDB、Redis、Qdrant、API、Worker、用户站、后台
 
-> `[x]` 已实现 · `[ ]` 规划中 · `[~]` 部分完成
+## 快速开始（Docker Compose）
 
-### 已实现
-
-- [x] AI 专题（创建、绑源、语义时间线；`/app/topics`）
-- [x] 进展模型 + 门禁流水线 + 产品 UI（`/app/topics/:id`、`…/developments/:id`）
-- [x] RSS / Web / Social 信源 + 内置目录
-- [x] Embeddings + Qdrant 匹配、聚类、admission / author 门禁
-- [x] LLM 富化、站内通知、滚动 Brief
-- [x] 首页分栏（简报 / 已订阅 / 推荐）+ 发现页
-- [x] 衡对话（OpenAI 兼容 LLM）
-- [x] `monitor_snapshots`、用户时区、i18n（zh-CN / en / ja / ko）
-- [x] 运营后台 + Compose 一键部署 + 邮箱验证码（可选 Google / Apple / 短信）
-
-### 规划中
-
-- [ ] 更完整的对话辅助创建 / 调专题
-- [ ] 官方专题目录与一键订阅
-- [ ] 更完整的多语言进展本地化
-- [~] 在 Twidata X + Truth 之外扩展更多社交 / 热点源
-- [ ] Web 端实时推送（SSE / WebSocket）；移动端 FCM / APNs 可按 env 选配
-
-欢迎通过 [Issues](https://github.com/lqomg/ClueArk/issues) 讨论优先级或认领任务。
-
-## 专题（机制）
-
-- **创建**：短意图 → LLM 标题 / 说明 / 关键词 / 实体 + 绑源；描述向量进 **Qdrant**。
-- **时间线 / 门禁**：Qdrant 候选 → admission → LLM author（wake/drop）→ 写进展 + 通知；`LEGACY_COSINE_TIMELINE=1` 回滚旧余弦命中通知。
-- **进展**：集合 `monitor_developments`；产品页 `/app/topics/:id` 与 `…/developments/:id`；运营后台只读。
-- **Brief**：异步 `run_brief`；证据来自 Qdrant。
-- **路由**：`/app/topics`、`/app/my-topics`；旧 `/app/monitors*` 仍兼容重定向。
-
-## 信源类型
-
-| 类型 | 说明 |
-|------|------|
-| **RSS / Atom** | 标准订阅 |
-| **Web** | 列表 URL + CSS 选择器（API 内探测 / LLM 建议选择器） |
-| **Social** | X 或 Truth Social 账号，经 Twidata（`TWIDATA_API_KEY`） |
-
-种子：`data/built-in-catalog.json`（`BUILTIN_CATALOG_PATH`）。
-
-## 演示
-
-- **用户产品：** [https://clueark.com](https://clueark.com)
-- **运营后台（自托管）：** `http://<host>:${ADMIN_PORT:-8081}`；`ADMIN_EMAIL` / `ADMIN_PASSWORD`
-
-## 技术栈
-
-| 部分 | 技术 |
-|------|------|
-| 用户前端 | React 18、TypeScript、Vite、Tailwind、Zustand |
-| 运营后台 | React 18、Vite、Ant Design |
-| 后端 | NestJS、MongoDB、Redis/BullMQ、Qdrant |
-
-## 仓库结构
-
-```
-├── backend/           # API + worker
-├── frontend/          # 用户 Web
-├── admin-web/         # 运营后台
-├── data/              # 内置信源种子
-├── deploy/            # 网关配置与部署说明
-├── assets/            # README 图与品牌标
-├── docker-compose.yml
-├── .env.example
-└── LICENSE            # MIT
-```
-
-## 环境要求
-
-- **部署：** Docker Compose v2（建议约 2C8G，见 `deploy/README.md`）
-- **本地开发：** Node 20+、MongoDB、Redis、Qdrant
-
-### 进程启动必填（缺失则退出）
-
-| 变量 | 用途 |
-|------|------|
-| `REDIS_URL` | BullMQ + worker 心跳 |
-| `QDRANT_URL` | 向量库 |
-| `FEED_EMBEDDING_API_KEY` | 专题 / 时间线 Embedding |
-
-### 实用部署强烈建议
-
-| 变量 | 用途 |
-|------|------|
-| `JWT_SECRET`、Mongo 密码、`ADMIN_PASSWORD` | 鉴权与数据库 |
-| `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL` | OpenAI 兼容 Chat LLM（专题、富化、Brief、衡） |
-| `TWIDATA_API_KEY` | 社交采集（可选） |
-
-细节见根目录 [`.env.example`](./.env.example)（Compose）与 [`backend/.env.example`](./backend/.env.example)（本地 API/worker）。
-
-## 部署（Compose）
+**环境：** Docker Compose v2。建议约 **2C8G**（见 [`deploy/README.md`](deploy/README.md)；小机器可用 override 下调内存限制）。
 
 ```bash
 git clone https://github.com/lqomg/ClueArk.git
 cd ClueArk
 cp .env.example .env
-# 填上表必填项
+```
+
+编辑 `.env` — 能启动并使用衡 + 情报流水线的最小配置：
+
+```env
+# 鉴权 / 数据库（首次部署必改）
+MONGO_INITDB_ROOT_PASSWORD=replace_with_strong_password
+MONGODB_PASSWORD=replace_with_strong_password
+JWT_SECRET=replace_with_long_random_string
+ADMIN_PASSWORD=replace_with_strong_password
+
+# 启动必填
+REDIS_URL=redis://redis:6379
+QDRANT_URL=http://qdrant:6333
+FEED_EMBEDDING_API_KEY=your_embedding_api_key
+
+# 建议配置（OpenAI 兼容 Chat LLM — 衡 + 进展撰写）
+LLM_BASE_URL=https://api.deepseek.com
+LLM_API_KEY=your_llm_api_key
+LLM_MODEL=deepseek-chat
+```
+
+```bash
 docker compose up -d --build
 ```
 
-- **用户 Web：** `http://<host>:${GATEWAY_PORT:-80}/`
-- **运营后台：** `http://<host>:${ADMIN_PORT:-8081}/`
-- **API：** 经 gateway 的 `/api`
+| 入口 | 地址 |
+|------|------|
+| 用户产品 | `http://<host>:${GATEWAY_PORT:-80}/` |
+| 运营后台 | `http://<host>:${ADMIN_PORT:-8081}/`（`ADMIN_EMAIL` / `ADMIN_PASSWORD`） |
+| API | 经 gateway 的 `/api` |
 
-日常更新：`./deploy-main.sh`（见 [`deploy/README.md`](deploy/README.md)）。  
-有数据卷时**不要**随便 `docker compose down -v`。
+日常更新：`./deploy-main.sh`。保留数据卷时请避免 `docker compose down -v`。
+
+完整变量：[`.env.example`](./.env.example) · 部署说明：[`deploy/README.md`](deploy/README.md)
+
+### 配置与能力
+
+| 配置 | 开启的能力 |
+|------|------------|
+| `REDIS_URL` / `QDRANT_URL` / `FEED_EMBEDDING_API_KEY` | 进程启动与语义匹配主链路 |
+| `LLM_*` | 衡、荐源/基线，以及 LLM 撰写进展 |
+| `TWIDATA_API_KEY` | 社交信源采集（X / Truth Social） |
+| 邮件 / OAuth / 短信相关变量 | 对应登录与通知通道（密码登录与种子管理员默认可用） |
 
 ## 本地开发
 
+**环境：** Node 20+，以及 MongoDB、Redis、Qdrant（可用 Compose 只起基础服务）。
+
 ```bash
-cd backend && cp .env.example .env   # Redis / Qdrant / Embedding；可选 LLM_* / TWIDATA_*
+# 可选：只起依赖
+docker compose up -d mongodb redis qdrant
+
+cd backend && cp .env.example .env   # REDIS / Qdrant / Embedding 指向本机服务
 npm install && npm run dev          # API + worker
 
 cd frontend && npm install && npm run dev
 cd admin-web && npm install && npm run dev
 ```
 
-## 合规
+本地 API/worker 用 [`backend/.env.example`](backend/.env.example)；除非主机名能解析，否则不要把 Compose 服务名写进裸机 `.env`。
 
-遵守法律、站点条款与 robots.txt；抓取与第三方 API 使用责任由部署方承担。
+## 仓库结构
 
-## 许可证
+```
+├── backend/           # NestJS API + worker
+├── frontend/          # 用户 Web（React）
+├── admin-web/         # 运营后台
+├── data/              # 内置信源种子
+├── deploy/            # 网关与部署说明
+├── docs/              # 更深文档（架构等）
+├── docker-compose.yml
+└── .env.example
+```
 
-**[MIT License](LICENSE)** — 本仓库内完整产品均为开源。
+技术栈：React + TypeScript + NestJS + MongoDB + Redis/BullMQ + Qdrant。
+
+衡、门禁与 Worker 流水线如何串起来：[`docs/architecture.md`](docs/architecture.md)。
+
+## 路线图
+
+- [ ] 更顺手的衡「改已有专题」体验
+- [ ] 更丰富的官方专题目录 / 发现
+- [ ] 更完整的多语言进展本地化
+- [~] 在 Twidata X + Truth 之外扩展更多社交 / 热点源
+- [ ] 加强 Web 端实时投递；移动端 FCM / APNs 可按 env 选配
+
+优先级讨论：[Issues](https://github.com/lqomg/ClueArk/issues)。
 
 ## 贡献
 
-欢迎 Issue / PR。提交信息宜简洁（`fix` / `feat`）。自托管说明见 [`deploy/README.md`](deploy/README.md)。
+欢迎 Issue / PR，见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
+## 合规
+
+遵守法律、站点条款与 `robots.txt`；抓取与第三方 API 使用责任由部署方承担。
+
+## 许可证
+
+**[MIT](LICENSE)** — 本仓库内完整产品均为开源。
