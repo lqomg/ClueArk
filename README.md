@@ -150,3 +150,5 @@ Respect laws, site terms, and `robots.txt`. You are responsible for crawling and
 ## License
 
 **[MIT](LICENSE)** — the complete product in this repository is open source.
+
+Names and logos (**ClueArk** / **观枢**) are covered by a separate [trademark policy](TRADEMARKS.md). MIT covers the code; it does not grant rights to present a fork as the official project.

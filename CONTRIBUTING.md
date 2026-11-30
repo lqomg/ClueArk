@@ -30,6 +30,11 @@ Please open an [Issue](https://github.com/lqomg/ClueArk/issues) before large PRs
 - Note how you tested (Compose, local API, affected UI).
 - Architecture / pipeline details: see [`docs/architecture.md`](docs/architecture.md).
 
+## Trademarks · 商标
+
+Code is MIT. Names/logos follow [`TRADEMARKS.md`](TRADEMARKS.md).  
+代码为 MIT；名称与 Logo 见 [`TRADEMARKS.md`](TRADEMARKS.md)。
+
 ## Code of conduct (lightweight)
 
 Be respectful in Issues and PRs. Harassment or spam will be closed / blocked.

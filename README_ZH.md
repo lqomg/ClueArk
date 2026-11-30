@@ -150,3 +150,5 @@ cd admin-web && npm install && npm run dev
 ## 许可证
 
 **[MIT](LICENSE)** — 本仓库内完整产品均为开源。
+
+名称与标识（**ClueArk** / **观枢**）另见 [商标与品牌政策](TRADEMARKS.md)。MIT 约束的是代码；并不授予将 fork 表述为官方项目的权利。
