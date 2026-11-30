@@ -1,14 +1,14 @@
-# ClueArk 单机栈：MongoDB + Redis + Qdrant + API + worker + gateway + web + admin-web
+# ClueArk single-host stack: MongoDB + Redis + Qdrant + API + worker + gateway + web + admin-web
 #
-#   cp .env.example .env   # 填密钥、FEED_EMBEDDING_API_KEY；可选 LLM_* / TWIDATA_*
+#   cp .env.example .env   # secrets, FEED_EMBEDDING_API_KEY; optional LLM_* / TWIDATA_*
 #   docker compose up -d --build
 #
-# 访问：
-#   用户产品  http://<host>:${GATEWAY_PORT:-80}/
-#   运营后台  http://<host>:${ADMIN_PORT:-8081}/
-#   网关配置 deploy/gateway.conf；说明见 deploy/README.md
+# URLs:
+#   Product   http://<host>:${GATEWAY_PORT:-80}/
+#   Admin     http://<host>:${ADMIN_PORT:-8081}/
+#   Gateway config: deploy/gateway.conf; see deploy/README.md
 #
-# 内存 limits 按约 2C8G 估算，可按机器在 override 里下调。勿 docker compose down -v。
+# Memory limits sized for ~2C8G; lower via override if needed. Do not docker compose down -v.
 
 services:
   gateway:
@@ -118,7 +118,7 @@ services:
     volumes:
       - ./backend/logs:/app/logs
       - ./data:/data:ro
-      # 放置 backend/firebase-admin-sdk.json 后取消下一行注释（见 .env.example FIREBASE_ADMIN_SDK）
+      # Uncomment after placing backend/firebase-admin-sdk.json (see .env.example FIREBASE_ADMIN_SDK)
       # - ./backend/firebase-admin-sdk.json:/app/firebase-admin-sdk.json:ro
       - ./backend/keys:/app/keys:ro
     ports:
