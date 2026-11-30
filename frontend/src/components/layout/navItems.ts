@@ -8,11 +8,11 @@ export type AppNavItem = {
   end?: boolean;
   icon: LucideIcon;
   labelKey: WebTranslationKey;
-  /** Whether desktop sidebar shows item
+  /** Whether desktop sidebar shows item */
   desktop?: boolean;
-  /** Desktop sidebar slot: primary nav or footer
+  /** Desktop sidebar slot: primary nav or footer */
   desktopSlot?: 'main' | 'end';
-  /** Whether mobile tab bar shows item
+  /** Whether mobile tab bar shows item */
   mobile?: boolean;
   match?: (pathname: string) => boolean;
   badge?: 'notifications';

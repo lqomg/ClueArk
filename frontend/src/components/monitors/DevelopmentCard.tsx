@@ -24,7 +24,7 @@ export type DevelopmentCardModel = {
   structuredFact?: Record<string, unknown> | null;
   severity?: string;
   timelineAt: string;
-  /** Latest substantive activity; when later than timelineAt, primary time uses it; story start becomes "started at"
+  /** Latest substantive activity; when later than timelineAt, primary time uses it; story start becomes "started at" */
   lastMeaningfulAt?: string | null;
   timePrecision?: 'instant' | 'day';
   evidenceCount?: number;

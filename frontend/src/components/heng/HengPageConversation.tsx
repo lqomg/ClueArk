@@ -13,7 +13,7 @@ import type { TFunction } from 'i18next';
 import { HengChatTranscript } from './HengChatTranscript';
 import { useHengConversation } from './useHengConversation';
 
-/** Examples: person / tech / company / policy; click fills input
+/** Examples: person / tech / company / policy; click fills input */
 type ExampleKey = 2 | 3 | 4 | 5;
 
 const EXAMPLES: ReadonlyArray<{
@@ -82,7 +82,7 @@ function LinkedTopicChip({
   );
 }
 
-/** Full-page Heng chat. No session: centered compose; with session: transcript + bottom reply.
+/** Full-page Heng chat. No session: centered compose; with session: transcript + bottom reply. */
 export function HengPageConversation({ inputId }: { inputId: string }) {
   const {
     t,

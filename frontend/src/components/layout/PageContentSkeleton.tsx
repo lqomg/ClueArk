@@ -6,7 +6,7 @@ function Bone({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded bg-neutral-100', className)} aria-hidden />;
 }
 
-/** Topic overview skeleton: keep back + max-width, avoid white flash
+/** Topic overview skeleton: keep back + max-width, avoid white flash */
 export function TopicOverviewSkeleton({
   backTo = '/app/home',
   backLabel,
@@ -48,7 +48,7 @@ export function TopicOverviewSkeleton({
   );
 }
 
-/** Development/evidence read skeleton: back in header, body pulse
+/** Development/evidence read skeleton: back in header, body pulse */
 export function TopicArticleSkeleton({
   backTo,
   backLabel,

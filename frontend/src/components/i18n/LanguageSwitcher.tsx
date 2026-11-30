@@ -18,7 +18,7 @@ const LOCALE_OPTIONS: ReadonlyArray<{ value: WebSupportedLocale; label: string }
 
 type Props = {
   className?: string;
-  /** Public page switch does not persist workspace pref; en/zh use SEO paths
+  /** Public page switch does not persist workspace pref; en/zh use SEO paths */
   variant?: 'public' | 'app';
 };
 
