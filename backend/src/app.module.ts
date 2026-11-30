@@ -4,6 +4,8 @@ import { ConfigModule } from '@nestjs/config';
 
 import { MongooseModule } from '@nestjs/mongoose';
 
+import { ThrottlerModule } from '@nestjs/throttler';
+
 import { AuthModule } from './modules/auth/auth.module';
 
 import { UsersModule } from './modules/users/users.module';
@@ -13,13 +15,16 @@ import { SourcesModule } from './modules/sources/sources.module';
 
 import { FeedItemsModule } from './modules/feed-items/feed-items.module';
 
+import { TwidataModule } from './modules/twidata/twidata.module';
+import { LlmProvidersModule } from './modules/llm-providers/llm-providers.module';
+import { LlmCallLogsModule } from './modules/llm/llm-call-logs.module';
+
 import { AdminModule } from './modules/admin/admin.module';
-
+import { SystemSettingsModule } from './modules/system-settings/system-settings.module';
 import { MonitorsModule } from './modules/monitors/monitors.module';
+import { HengModule } from './modules/heng/heng.module';
 
-import { DevelopmentsModule } from './modules/developments/developments.module';
-
-import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { MonitorSubscriptionsModule } from './modules/monitor-subscriptions/monitor-subscriptions.module';
 
 import { LoggerModule } from './modules/logger/logger.module';
 
@@ -35,41 +40,17 @@ import { VectorStoreModule } from './modules/vector-store/vector-store.module';
 
 import { JobCenterCoreModule } from './modules/job-center/job-center-core.module';
 
-import { NotificationsModule } from './modules/notifications/notifications.module';
+import { NotificationsModule } from './modules/intel-agent/notifications/notifications.module';
 
+import { DevicesModule } from './modules/devices/devices.module';
+
+import { AlertModule } from './modules/intel-agent/alert/alert.module';
+import { DevelopmentsModule } from './modules/intel-agent/developments/developments.module';
 import { AcceptLanguageResolver, HeaderResolver, I18nModule, QueryResolver } from 'nestjs-i18n';
 
 import { join } from 'path';
 
-
-
-function buildMongoConnectionString(): string {
-
-  const host = process.env.MONGODB_HOST || 'localhost';
-
-  const port = process.env.MONGODB_PORT || '27017';
-
-  const database = process.env.MONGODB_DATABASE || 'app';
-
-  const username = process.env.MONGODB_USERNAME;
-
-  const password = process.env.MONGODB_PASSWORD;
-
-  const authSource = 'admin';
-
-  if (username && password) {
-
-    const encodedUsername = encodeURIComponent(username);
-
-    const encodedPassword = encodeURIComponent(password);
-
-    return `mongodb://${encodedUsername}:${encodedPassword}@${host}:${port}/${database}?authSource=${authSource}`;
-
-  }
-
-  return `mongodb://${host}:${port}/${database}`;
-
-}
+import { buildMongoConnectionString } from './common/config/mongo.config';
 
 
 
@@ -127,6 +108,13 @@ function buildMongoConnectionString(): string {
 
     }),
 
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 60,
+      },
+    ]),
+
     LoggerModule,
 
     MongooseModule.forRoot(buildMongoConnectionString()),
@@ -139,6 +127,12 @@ function buildMongoConnectionString(): string {
 
     NotificationsModule,
 
+    DevicesModule,
+
+    AlertModule,
+
+    DevelopmentsModule,
+
     UsersModule,
 
     AuthModule,
@@ -147,11 +141,18 @@ function buildMongoConnectionString(): string {
 
     FeedItemsModule,
 
+    TwidataModule,
+
+    LlmProvidersModule,
+
+    LlmCallLogsModule,
+
     MonitorsModule,
+    HengModule,
 
-    DevelopmentsModule,
+    MonitorSubscriptionsModule,
 
-    DashboardModule,
+    SystemSettingsModule,
 
     AdminModule,
 
@@ -174,4 +175,3 @@ export class AppModule implements NestModule {
   }
 
 }
-

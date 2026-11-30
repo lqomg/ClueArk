@@ -6,6 +6,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from '../users/schemas/user.schema';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
+import { ForbidImpersonationGuard } from './guards/forbid-impersonation.guard';
 
 /**
  * 仅 JWT 校验与守卫，不依赖 UsersModule / AuthService。
@@ -24,7 +26,13 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
       inject: [ConfigService],
     }),
   ],
-  providers: [JwtStrategy, JwtAuthGuard],
-  exports: [JwtAuthGuard, JwtModule, PassportModule],
+  providers: [JwtStrategy, JwtAuthGuard, OptionalJwtAuthGuard, ForbidImpersonationGuard],
+  exports: [
+    JwtAuthGuard,
+    OptionalJwtAuthGuard,
+    ForbidImpersonationGuard,
+    JwtModule,
+    PassportModule,
+  ],
 })
 export class AuthGuardsModule {}

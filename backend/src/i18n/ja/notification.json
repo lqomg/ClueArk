@@ -1,5 +1,11 @@
 {
-  "match": {
-    "alertLabel": "新規マッチ"
+  "generic": {
+    "title": "アップデートがあります",
+    "body": "新しいバージョンがあります。アプリを更新してください。"
+  },
+  "alert": {
+    "alertLabel": "新しい進展",
+    "pushTitle": "進展：{monitorTitle}",
+    "pushBody": "{title}"
   }
 }

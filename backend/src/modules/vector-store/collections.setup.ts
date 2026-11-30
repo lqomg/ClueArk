@@ -27,7 +27,9 @@ export async function ensureQdrantCollections(
   client: QdrantClient,
   feedCollection: string,
   monitorCollection: string,
+  sourceProfileCollection: string,
   vectorSize = DEFAULT_VECTOR_SIZE,
+  monitorFacetCollection = "monitor_facets",
 ): Promise<void> {
   const collections = await client.getCollections();
   const names = new Set((collections.collections ?? []).map((c) => c.name));
@@ -61,8 +63,46 @@ export async function ensureQdrantCollections(
   } else {
     await assertCollectionVectorSize(client, monitorCollection, vectorSize);
   }
-}
-export function vectorSizeFromEmbedding(sample: number[] | undefined): number {
-  if (sample?.length) return sample.length;
-  return DEFAULT_VECTOR_SIZE;
+  if (!names.has(sourceProfileCollection)) {
+    await client.createCollection(sourceProfileCollection, {
+      vectors: { size: vectorSize, distance: "Cosine" },
+    });
+    for (const fieldName of [
+      "kind",
+      "sourceRole",
+      "tags",
+      "geoMarkets",
+      "verticals",
+      "industries",
+      "languages",
+      "contentTypes",
+      "updateCadence",
+      "audience",
+      "enabled",
+    ]) {
+      await client.createPayloadIndex(sourceProfileCollection, {
+        field_name: fieldName,
+        field_schema: fieldName === "enabled" ? "bool" : "keyword",
+      });
+    }
+  } else {
+    await assertCollectionVectorSize(client, sourceProfileCollection, vectorSize);
+  }
+  if (!names.has(monitorFacetCollection)) {
+    await client.createCollection(monitorFacetCollection, {
+      vectors: { size: vectorSize, distance: "Cosine" },
+    });
+    for (const fieldName of ["monitorId", "userId", "kind"]) {
+      await client.createPayloadIndex(monitorFacetCollection, {
+        field_name: fieldName,
+        field_schema: "keyword",
+      });
+    }
+    await client.createPayloadIndex(monitorFacetCollection, {
+      field_name: "deletedAt",
+      field_schema: "keyword",
+    });
+  } else {
+    await assertCollectionVectorSize(client, monitorFacetCollection, vectorSize);
+  }
 }

@@ -1,33 +1,40 @@
-import { LogoutOutlined, GlobalOutlined } from '@ant-design/icons';
+import { GlobalOutlined, LogoutOutlined } from '@ant-design/icons';
 import { ProLayout } from '@ant-design/pro-components';
-import { Dropdown } from 'antd';
+import { Dropdown, Space } from 'antd';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/features/auth/authStore';
 import { changeAdminLanguage } from '@/i18n';
-import type { AdminSupportedLocale } from '@/i18n/localeStorage';
+import {
+  ADMIN_LOCALE_OPTIONS,
+  type AdminSupportedLocale,
+} from '@/i18n/localeStorage';
 
-const LOCALE_OPTIONS: { value: AdminSupportedLocale; labelKey: 'locale.en' | 'locale.zhCN' | 'locale.ja' | 'locale.ko' }[] = [
-  { value: 'en', labelKey: 'locale.en' },
-  { value: 'zh-CN', labelKey: 'locale.zhCN' },
-  { value: 'ja', labelKey: 'locale.ja' },
-  { value: 'ko', labelKey: 'locale.ko' },
-];
+const BRAND_ICON = '/clueark-icon.svg';
 
 export function AdminLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
 
+  const currentLocale =
+    ADMIN_LOCALE_OPTIONS.find((o) => o.value === i18n.language)?.value ??
+    (i18n.language?.startsWith('zh') ? 'zh-CN' : 'en');
+  const currentLocaleLabel =
+    ADMIN_LOCALE_OPTIONS.find((o) => o.value === currentLocale)?.label ?? 'English';
+
   const menuItems = [
     { path: '/users', name: t('nav.users') },
     { path: '/monitors', name: t('nav.monitors') },
-    { path: '/developments', name: t('nav.developments') },
+    { path: '/official-monitors', name: t('nav.officialMonitors') },
     { path: '/sources', name: t('nav.sources') },
+    { path: '/feed-items', name: t('nav.feedItems') },
+    { path: '/llm-call-logs', name: t('nav.llmCallLogs') },
     { path: '/policy', name: t('nav.policy') },
     { path: '/jobs', name: t('nav.jobs') },
+    { path: '/notifications', name: t('nav.notifications') },
   ];
 
   function logout() {
@@ -37,7 +44,16 @@ export function AdminLayout() {
 
   return (
     <ProLayout
-      title={t('nav.title')}
+      title={t('app.title')}
+      logo={
+        <img
+          src={BRAND_ICON}
+          alt=""
+          width={28}
+          height={28}
+          style={{ display: 'block', borderRadius: 6 }}
+        />
+      }
       layout="mix"
       fixSiderbar
       location={{ pathname: location.pathname }}
@@ -54,6 +70,35 @@ export function AdminLayout() {
           {dom}
         </span>
       )}
+      actionsRender={() => [
+        <Dropdown
+          key="lang"
+          menu={{
+            selectable: true,
+            selectedKeys: [currentLocale],
+            items: ADMIN_LOCALE_OPTIONS.map((o) => ({
+              key: o.value,
+              label: o.label,
+              onClick: () => changeAdminLanguage(o.value as AdminSupportedLocale),
+            })),
+          }}
+        >
+          <Space
+            size={6}
+            style={{
+              cursor: 'pointer',
+              padding: '4px 8px',
+              lineHeight: '22px',
+              whiteSpace: 'nowrap',
+              userSelect: 'none',
+            }}
+            aria-label={t('app.language')}
+          >
+            <GlobalOutlined />
+            <span>{currentLocaleLabel}</span>
+          </Space>
+        </Dropdown>,
+      ]}
       avatarProps={{
         title: user?.email ?? 'Admin',
         render: (_, dom) => (
@@ -61,20 +106,9 @@ export function AdminLayout() {
             menu={{
               items: [
                 {
-                  key: 'locale',
-                  icon: <GlobalOutlined />,
-                  label: t('locale.label'),
-                  children: LOCALE_OPTIONS.map((opt) => ({
-                    key: opt.value,
-                    label: t(opt.labelKey),
-                    onClick: () => changeAdminLanguage(opt.value),
-                  })),
-                },
-                { type: 'divider' },
-                {
                   key: 'logout',
                   icon: <LogoutOutlined />,
-                  label: t('auth.logout'),
+                  label: t('nav.logout'),
                   onClick: logout,
                 },
               ],

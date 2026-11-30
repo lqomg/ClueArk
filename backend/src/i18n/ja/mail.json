@@ -16,5 +16,10 @@
   "otpHtmlIntro": "本人確認を行っています。<strong style=\"color:#0f172a;\">15 分以内</strong>に下記コードを入力してください。心当たりがない場合は無視してください。",
   "otpHtmlAboutTitle": "ClueArk について",
   "otpHtmlAboutBody": "個人・チーム向けのオープンソース情報ワークスペース。共通ソースプールから閲覧・フィルタ・フォローできます。",
-  "otpHtmlAuto": "自動送信 · 返信不可"
+  "otpHtmlAuto": "自動送信 · 返信不可",
+  "alertSubject": "【観枢】{monitorTitle} · {title}",
+  "alertTextBody": "{monitorTitle}\n\n{title}\n\n{body}\n\n開く：{link}\n\n自動送信です。トピック設定でメール通知をオフにできます。",
+  "alertHtmlEyebrow": "観枢 · トピック通知",
+  "alertHtmlCta": "進展を開く",
+  "alertHtmlFooter": "トピック設定でメール通知をオフにできます。自動送信 · 返信不可"
 }

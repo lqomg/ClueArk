@@ -16,5 +16,10 @@
   "otpHtmlIntro": "본인 확인 중입니다. <strong style=\"color:#0f172a;\">15분 이내</strong>에 아래 코드를 입력하세요. 본인 요청이 아니면 무시하세요.",
   "otpHtmlAboutTitle": "ClueArk 소개",
   "otpHtmlAboutBody": "개인 및 팀을 위한 공개 소스 정보 워크스페이스. 공유 소스 풀에서 탐색·필터·추적할 수 있습니다.",
-  "otpHtmlAuto": "자동 발송 · 회신 불가"
+  "otpHtmlAuto": "자동 발송 · 회신 불가",
+  "alertSubject": "[관추] {monitorTitle} · {title}",
+  "alertTextBody": "{monitorTitle}\n\n{title}\n\n{body}\n\n열기: {link}\n\n자동 발송입니다. 토픽 설정에서 이메일 알림을 끌 수 있습니다.",
+  "alertHtmlEyebrow": "관추 · 토픽 알림",
+  "alertHtmlCta": "진전 열기",
+  "alertHtmlFooter": "토픽 설정에서 이메일 알림을 끌 수 있습니다. 자동 발송 · 회신 불가"
 }

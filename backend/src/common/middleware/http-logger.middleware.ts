@@ -16,7 +16,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
     const startTime = Date.now();
 
     // 请求开始日志
-    this.logger.http(`⬆️  ${method} ${originalUrl} - ${ip} - ${userAgent}`);
+    this.logger.http(`⬆️  ${method} ${originalUrl} - ${ip}`);
 
     // 响应完成时记录日志
     res.on('finish', () => {
@@ -36,7 +36,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
           userAgent,
         });
       } else if (statusCode >= 400) {
-        this.logger.warn({
+        this.logger.error({
           message: `⬇️  ${method} ${originalUrl} ${statusCode} ${responseTime}ms - ${contentLength}`,
           method,
           url: originalUrl,
@@ -46,18 +46,7 @@ export class HttpLoggerMiddleware implements NestMiddleware {
           userAgent,
         });
       } else {
-        this.logger.http(
-          `⬇️  ${method} ${originalUrl} ${statusCode} ${responseTime}ms - ${contentLength}`,
-          {
-            method,
-            url: originalUrl,
-            statusCode,
-            responseTime,
-            ip,
-            userAgent,
-            contentLength,
-          },
-        );
+        this.logger.http( `⬇️  ${method} ${originalUrl} ${statusCode} ${responseTime}ms `);
       }
     });
 

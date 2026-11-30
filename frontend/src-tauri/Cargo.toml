@@ -1,0 +1,40 @@
+[package]
+name = "clueark-desktop"
+version = "1.1.5"
+description = "ClueArk desktop shell"
+authors = ["ClueArk"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "clueark_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-store = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+tokio = { version = "1", features = ["time"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+notify-rust = "4.18"
+windows-sys = { version = "0.59", features = ["Win32_UI_Shell"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-user-notifications = { version = "0.3", features = ["block2"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

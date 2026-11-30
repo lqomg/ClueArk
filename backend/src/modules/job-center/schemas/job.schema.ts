@@ -21,7 +21,7 @@ export class Job {
   @Prop({ type: MongooseSchema.Types.Mixed, required: true })
   payload: Record<string, unknown>;
 
-  @Prop({ trim: true, maxlength: 256, index: true, default: null })
+  @Prop({ trim: true, maxlength: 256, default: null })
   dedupeKey: string | null;
 
   @Prop({ trim: true, maxlength: 64, default: null })
@@ -79,6 +79,10 @@ export class Job {
 export const JobSchema = SchemaFactory.createForClass(Job);
 
 JobSchema.index({ type: 1, status: 1, createdAt: -1 });
+/** 运营后台任务日志默认按 createdAt 倒序翻页；stats / 清理按时间窗扫描 */
+JobSchema.index({ createdAt: -1 });
+/** type 筛选 + createdAt 排序（无 status 时避免走 type+status 复合后二次 SORT） */
+JobSchema.index({ type: 1, createdAt: -1 });
 JobSchema.index(
   { dedupeKey: 1 },
   {
@@ -86,6 +90,15 @@ JobSchema.index(
     partialFilterExpression: {
       dedupeKey: { $type: 'string' },
       status: { $in: ['pending', 'queued', 'active'] },
+    },
+  },
+);
+JobSchema.index(
+  { 'payload.clusterId': 1, completedAt: -1 },
+  {
+    partialFilterExpression: {
+      type: 'item_ready',
+      status: 'completed',
     },
   },
 );

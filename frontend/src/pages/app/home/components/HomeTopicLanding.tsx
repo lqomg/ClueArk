@@ -1,10 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { MessageCircle, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { HomeFeedItem, HomeFeedTab, MorningBriefingResponse } from '@/types/models';
-import { TopicChangeRow } from '@/pages/app/topics/components/TopicChangeRow';
+import type {
+  HomeFeedDutyReport,
+  HomeFeedItem,
+  HomeFeedTab,
+  MorningBriefingResponse,
+} from '@/types/models';
+import { DevelopmentCard } from '@/components/monitors/DevelopmentCard';
 import { cn } from '@/lib/cn';
+import { relTimeIso } from '@/lib/datetime';
 import { HomeMorningBriefing } from './HomeMorningBriefing';
 
 type Props = {
@@ -18,10 +23,13 @@ type Props = {
   error: string | null;
   timeZone: string;
   readableMonitorCount: number;
+  dutyReport: HomeFeedDutyReport | null;
+  showCreateHint: boolean;
+  isGuest: boolean;
   onTabChange: (tab: HomeFeedTab) => void;
   onRetry: () => void;
   onLoadMore: () => void;
-  onCreateTopic: () => void;
+  onOpenHeng: () => void;
 };
 
 export function HomeTopicLanding({
@@ -35,10 +43,13 @@ export function HomeTopicLanding({
   error,
   timeZone,
   readableMonitorCount,
+  dutyReport,
+  showCreateHint,
+  isGuest,
   onTabChange,
   onRetry,
   onLoadMore,
-  onCreateTopic,
+  onOpenHeng,
 }: Props) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -65,8 +76,8 @@ export function HomeTopicLanding({
   }, [hasMore, isBriefing, loading, onLoadMore, items.length]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white text-neutral-900">
-      <div className="shrink-0 px-6 pt-10 sm:px-8 sm:pt-12">
+    <div className="flex min-h-0 flex-1 flex-col bg-ark-bg text-ark-text">
+      <div className="shrink-0 px-6 pt-14 sm:px-8 sm:pt-16">
         <div className="mx-auto w-full max-w-2xl">
           <div
             className="flex items-end gap-5"
@@ -91,8 +102,8 @@ export function HomeTopicLanding({
                   className={cn(
                     'border-b pb-1 text-[14px] leading-none transition-colors',
                     active
-                      ? 'border-neutral-900 font-semibold text-neutral-900'
-                      : 'border-transparent font-normal text-neutral-400 hover:text-neutral-700',
+                      ? 'border-ark-text font-semibold text-ark-text'
+                      : 'border-transparent font-normal text-ark-muted hover:text-ark-text',
                   )}
                 >
                   {t(labelKey)}
@@ -104,7 +115,7 @@ export function HomeTopicLanding({
       </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="px-6 pb-24 pt-6 sm:px-8">
+        <div className="px-6 pb-32 pt-6 sm:px-8">
           <main className="mx-auto w-full min-w-0 max-w-2xl">
             {error ? (
               <div
@@ -128,8 +139,9 @@ export function HomeTopicLanding({
                 data={briefing}
                 loading={loading && !briefingLoaded}
                 timeZone={timeZone}
-                onCreateTopic={onCreateTopic}
+                onOpenHeng={onOpenHeng}
                 onGoFollowing={() => onTabChange('subscribed')}
+                isGuest={isGuest}
               />
             ) : (
               <section aria-busy={loading}>
@@ -147,36 +159,12 @@ export function HomeTopicLanding({
                   <>
                     <div>
                       {items.map((item) => (
-                        <div key={`${tab}:${item.id}`} className="relative">
-                          <p className="mb-1 pl-6 text-[12px] text-neutral-400">
-                            {item.monitorTitle}
-                            {item.unread ? (
-                              <span className="ml-2 text-[11px] font-medium text-neutral-700">
-                                {t('home.unread')}
-                              </span>
-                            ) : null}
-                          </p>
-                          <TopicChangeRow
-                            title={item.title}
-                            summary={item.summary}
-                            timelineAt={item.occurredAt || item.timelineAt}
-                            lastMeaningfulAt={item.lastMeaningfulAt ?? null}
-                            showSubstantiveUpdate={Boolean(item.lastMeaningfulAt)}
-                            sourceName={
-                              item.primarySourceDisplayName ||
-                              item.sourcePreviews?.[0]?.displayName ||
-                              ''
-                            }
-                            sourceAvatarUrl={
-                              item.primarySourceAvatarUrl ??
-                              item.sourcePreviews?.[0]?.avatarUrl ??
-                              null
-                            }
-                            href={`/app/topics/${encodeURIComponent(item.monitorId)}/developments/${encodeURIComponent(item.id)}`}
-                            primaryEvidence={item.primaryEvidence ?? null}
-                            evidenceCount={item.evidenceCount}
-                          />
-                        </div>
+                        <DevelopmentCard
+                          key={`${tab}:${item.id}`}
+                          item={toCard(item)}
+                          timeZone={timeZone}
+                          density="compact"
+                        />
                       ))}
                     </div>
                     <div ref={sentinelRef} className="h-8" aria-hidden />
@@ -197,8 +185,16 @@ export function HomeTopicLanding({
                       {t('home.dutyEmptyTitle')}
                     </p>
                     <p className="mt-3 max-w-md text-[14px] leading-relaxed text-neutral-400">
-                      {t('home.feedWatchingSummary', { count: readableMonitorCount })}
+                      {formatDutyBody(t, timeZone, dutyReport, readableMonitorCount)}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenHeng()}
+                      className="mt-8 inline-flex items-center gap-2 text-[13px] font-medium text-neutral-500 transition hover:text-neutral-900"
+                    >
+                      <MessageCircle className="size-4" aria-hidden />
+                      {t('home.createTopic')}
+                    </button>
                   </div>
                 ) : tab === 'subscribed' ? (
                   <div className="py-16">
@@ -208,12 +204,14 @@ export function HomeTopicLanding({
                     <p className="mt-3 max-w-sm text-[14px] leading-relaxed text-neutral-400">
                       {t('home.feedEmptyBody')}
                     </p>
-                    <Link
-                      to="/app/my-topics"
-                      className="mt-8 inline-flex items-center rounded-lg bg-neutral-900 px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-neutral-800"
+                    <button
+                      type="button"
+                      onClick={() => onOpenHeng()}
+                      className="btn-primary mt-8 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium"
                     >
+                      <MessageCircle className="size-4" aria-hidden />
                       {t('home.createTopic')}
-                    </Link>
+                    </button>
                   </div>
                 ) : (
                   <div className="py-16">
@@ -227,9 +225,68 @@ export function HomeTopicLanding({
                 )}
               </section>
             )}
+
+            {showCreateHint && tab === 'subscribed' && items.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onOpenHeng()}
+                className="mt-10 inline-flex items-center gap-2 text-[13px] font-medium text-neutral-500 transition hover:text-neutral-900"
+              >
+                <MessageCircle className="size-4" aria-hidden />
+                {t('home.createTopic')}
+              </button>
+            ) : null}
           </main>
         </div>
       </div>
     </div>
   );
+}
+
+function formatDutyBody(
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  timeZone: string,
+  dutyReport: HomeFeedDutyReport | null,
+  fallbackCount: number,
+): string {
+  const count = dutyReport?.monitorCount ?? fallbackCount;
+  const sources = dutyReport?.sourceCount ?? 0;
+  const parts: string[] = [];
+  if (dutyReport?.lastPatrolAt) {
+    parts.push(t('home.dutyPatrolled', { time: relTimeIso(dutyReport.lastPatrolAt, timeZone) }));
+  }
+  parts.push(t('home.dutyWatching', { count, sources }));
+  if (dutyReport?.showFilterLine) {
+    parts.push(t('home.dutyFiltered', { count: dutyReport.dropCount }));
+  } else if (dutyReport && dutyReport.reviewedCount === 0) {
+    parts.push(t('home.dutyQuiet'));
+  }
+  return parts.join(' · ');
+}
+
+function toCard(item: HomeFeedItem) {
+  return {
+    id: item.id,
+    monitorId: item.monitorId,
+    monitorTitle: item.monitorTitle,
+    title: item.title,
+    summary: item.summary,
+    whyItMatters: item.whyItMatters,
+    watchNext: item.watchNext,
+    structuredFact: item.structuredFact,
+    severity: item.severity,
+    timelineAt: item.occurredAt || item.timelineAt,
+    lastMeaningfulAt: item.lastMeaningfulAt ?? null,
+    timePrecision: item.timePrecision,
+    evidenceCount: item.evidenceCount,
+    sourceCount: item.sourceCount,
+    unread: item.unread,
+    sourceName:
+      item.primarySourceDisplayName ||
+      item.sourcePreviews?.[0]?.displayName ||
+      '',
+    sourceAvatarUrl: item.primarySourceAvatarUrl ?? item.sourcePreviews?.[0]?.avatarUrl ?? null,
+    primaryEvidence: item.primaryEvidence ?? null,
+    evidenceImages: item.evidenceImages ?? [],
+  };
 }

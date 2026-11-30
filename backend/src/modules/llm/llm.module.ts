@@ -1,14 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { LLM_CHAT } from './llm.tokens';
-import { DeepseekChatProvider } from './deepseek-chat.provider';
+import { LlmProvidersModule } from '../llm-providers/llm-providers.module';
+import { LlmCallLogsModule } from './llm-call-logs.module';
+import { LlmRouterService } from './llm-router.service';
 
 @Module({
-  imports: [ConfigModule],
-  providers: [
-    DeepseekChatProvider,
-    { provide: LLM_CHAT, useExisting: DeepseekChatProvider },
-  ],
-  exports: [LLM_CHAT],
+  imports: [ConfigModule, LlmCallLogsModule, LlmProvidersModule],
+  providers: [LlmRouterService],
+  exports: [LlmRouterService, LlmCallLogsModule],
 })
 export class LlmModule {}

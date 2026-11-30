@@ -11,8 +11,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ c
     <input
       ref={ref}
       className={cn(
-        'box-border w-full rounded-lg border border-ark-border bg-ark-bg px-3 py-2 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-ark-accent/40 focus:ring-1 focus:ring-ark-accent disabled:opacity-50',
-        mono && 'font-mono text-xs',
+        'box-border w-full rounded-md border border-ark-border/35 bg-ark-surface px-3 py-2.5 text-sm text-ark-text outline-none transition placeholder:text-ark-muted/70 focus:border-ark-accent/60 focus:ring-1 focus:ring-ark-accent/25 disabled:opacity-50',
+        mono && 'tabular-nums text-xs',
         className,
       )}
       {...props}

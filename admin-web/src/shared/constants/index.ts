@@ -5,14 +5,19 @@ export const USER_ROLE = {
 
 export type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];
 
+/** 与 backend/src/modules/job-center/job.types.ts JOB_TYPES 对齐 */
 export const JOB_TYPES = [
   'source_poll',
-  'crawl_web',
+  'crawl_social',
   'process_new_item',
+  'item_ready',
   'reindex_monitor',
-  'enrich_item',
-  'compute_snapshot',
-  'run_brief',
+  'reindex_feed_embeddings',
+  'send_push',
+  'send_email',
+  'localize_developments',
+  'extract_evidence_image',
+  'monitor_coverage_repair',
 ] as const;
 
 export type JobType = (typeof JOB_TYPES)[number];
@@ -21,10 +26,12 @@ export const JOB_STATUSES = ['pending', 'queued', 'active', 'completed', 'failed
 
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
-export const SNAPSHOT_STATUSES = ['pending', 'computing', 'ready', 'failed', 'stale'] as const;
+/** 与 backend ListAdminMonitorsQueryDto createStatus 对齐 */
+export const CREATE_STATUSES = ['processing', 'ready', 'failed'] as const;
 
-export type SnapshotStatus = (typeof SNAPSHOT_STATUSES)[number];
+export type CreateStatus = (typeof CREATE_STATUSES)[number];
 
-export const SOURCE_KINDS = ['web', 'rss', 'hot_api'] as const;
+export const SOURCE_KINDS = ['rss', 'social', 'web'] as const;
 
-export type SourceKind = (typeof SOURCE_KINDS)[number];
+export const SOCIAL_PLATFORMS = ['x', 'truthsocial'] as const;
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];

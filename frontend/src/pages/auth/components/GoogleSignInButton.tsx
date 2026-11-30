@@ -2,13 +2,12 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { loginWithGoogle } from '@/api/auth';
-import { getAuthFormTone } from '@/components/auth/AuthBrandingLayout';
-import { changeWebLanguage } from '@/i18n';
+import { getAuthFormTone, type AuthFormTone } from '@/components/auth/AuthBrandingLayout';
 import type { GoogleCredentialResponse } from '@/lib/googleGsi';
 import { getGoogleIdApi, loadGoogleGsiScript } from '@/lib/googleGsi';
-import type { AuthTokenResponse } from '@/pages/auth/types';
-import { authUserFromTokenResponse, useAuthStore } from '@/stores/authStore';
-import { authErrBoxClass } from '../utils';
+import { useAuthStore } from '@/stores/authStore';
+import { applySessionAndNavigate, authErrBoxClass } from '../utils';
+import type { AuthTokenResponse } from '../types';
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
 
@@ -17,8 +16,10 @@ export function isGoogleSignInEnabled(): boolean {
 }
 
 type GoogleSignInButtonProps = {
-  from: string;
+  from?: string;
   onError?: (message: string) => void;
+  onAuthenticated?: (data: AuthTokenResponse) => Promise<void> | void;
+  tone?: AuthFormTone;
 };
 
 function GoogleMark({ className }: { className?: string }) {
@@ -44,22 +45,16 @@ function GoogleMark({ className }: { className?: string }) {
   );
 }
 
-function applySession(
-  data: AuthTokenResponse,
-  setSession: ReturnType<typeof useAuthStore.getState>['setSession'],
-  navigate: ReturnType<typeof useNavigate>,
-  from: string,
-) {
-  const user = authUserFromTokenResponse(data);
-  setSession(data.access_token, user);
-  changeWebLanguage(user.locale);
-  navigate(from, { replace: true });
-}
-
-export function GoogleSignInButton({ from, onError }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({
+  from = '/app/home',
+  onError,
+  onAuthenticated,
+  tone = 'brand',
+}: GoogleSignInButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
+  const outlineBtnClass = getAuthFormTone(tone).outlineBtnClass;
   const hiddenHostRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
   const [loading, setLoading] = useState(false);
@@ -84,14 +79,15 @@ export function GoogleSignInButton({ from, onError }: GoogleSignInButtonProps) {
       setError(null);
       try {
         const data = await loginWithGoogle({ idToken });
-        applySession(data, setSession, navigate, from);
+        if (onAuthenticated) await onAuthenticated(data);
+        else await applySessionAndNavigate(data, setSession, navigate, from);
       } catch (err) {
         reportError(err instanceof Error ? err.message : t('auth.googleLoginFailed'));
       } finally {
         setLoading(false);
       }
     },
-    [from, navigate, reportError, setSession, t],
+    [from, navigate, onAuthenticated, reportError, setSession, t],
   );
 
   const ensureHiddenButton = useCallback(() => {
@@ -155,8 +151,6 @@ export function GoogleSignInButton({ from, onError }: GoogleSignInButtonProps) {
   if (!isGoogleSignInEnabled()) {
     return null;
   }
-
-  const outlineBtnClass = getAuthFormTone('app').outlineBtnClass;
 
   return (
     <div className="space-y-3">

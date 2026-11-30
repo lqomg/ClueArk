@@ -14,13 +14,14 @@ import { getAuthFormTone, type AuthFormTone } from './AuthBrandingLayout';
 
 type Props = {
   tone?: AuthFormTone;
+  /** 弹层内更紧凑，减少滚动 */
   compact?: boolean;
   onAuthenticated: (data: AuthTokenResponse) => Promise<void> | void;
   onBackToLogin?: () => void;
 };
 
 export function AuthEmailRegisterForm({
-  tone = 'app',
+  tone = 'brand',
   compact = false,
   onAuthenticated,
   onBackToLogin,
@@ -47,7 +48,9 @@ export function AuthEmailRegisterForm({
   const [codeSent, setCodeSent] = useState(false);
   const { remaining: codeCooldown, startCooldown: startCodeCooldown } = useOtpResendCooldown();
 
-  const requiredMark = <span className="text-neutral-400">*</span>;
+  const requiredMark = (
+    <span className={tone === 'app' ? 'text-neutral-400' : 'text-ark-accent opacity-60'}>*</span>
+  );
 
   async function onSendCode() {
     setError(null);
@@ -99,10 +102,14 @@ export function AuthEmailRegisterForm({
         <div className={authErrBoxClass}>
           {t('auth.emailAlreadyRegistered')}{' '}
           {onBackToLogin ? (
-            <button type="button" className={linkClass} onClick={onBackToLogin}>
-              {t('auth.login')}
+            <button type="button" onClick={onBackToLogin} className={`font-bold ${linkClass}`}>
+              {t('auth.goLogin')}
             </button>
-          ) : null}
+          ) : (
+            <Link to="/?auth=login" className={`font-bold ${linkClass}`}>
+              {t('auth.goLogin')}
+            </Link>
+          )}
         </div>
       ) : null}
       <div className={fieldClass}>
@@ -114,7 +121,10 @@ export function AuthEmailRegisterForm({
             type="email"
             className={inputFlexClass}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (emailRegistered) setEmailRegistered(false);
+            }}
             autoComplete="email"
             placeholder={t('auth.emailPlaceholder')}
             required
@@ -129,7 +139,14 @@ export function AuthEmailRegisterForm({
           />
         </div>
         {codeSent ? (
-          <p className="pl-1 text-[11px] leading-relaxed text-neutral-400">{t('auth.codeSentRegister')}</p>
+          <p className="pl-1 text-[11px] leading-relaxed text-neutral-400">
+            {t('auth.codeSentRegister')}
+            {codeCooldown > 0 ? (
+              <span className="mt-0.5 block text-neutral-400/80">
+                {t('auth.resendInSeconds', { seconds: codeCooldown })}
+              </span>
+            ) : null}
+          </p>
         ) : null}
       </div>
       <div className={fieldClass}>
@@ -147,60 +164,78 @@ export function AuthEmailRegisterForm({
           required
         />
       </div>
-      <div className={fieldClass}>
-        <label className={fieldLabelClass}>
-          {t('auth.passwordMin')} {requiredMark}
-        </label>
-        <input
-          type="password"
-          className={inputClass}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
-          placeholder={t('auth.passwordPlaceholder')}
-          required
-          minLength={6}
-        />
+      <div className={`grid gap-2.5 ${compact ? 'sm:grid-cols-2' : ''}`}>
+        <div className={fieldClass}>
+          <label className={fieldLabelClass}>
+            {t('auth.passwordMin')} {requiredMark}
+          </label>
+          <input
+            type="password"
+            className={inputClass}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            placeholder={t('auth.passwordPlaceholder')}
+            required
+            minLength={6}
+          />
+        </div>
+        <div className={fieldClass}>
+          <label className={fieldLabelClass}>
+            {t('auth.confirmPassword')} {requiredMark}
+          </label>
+          <input
+            type="password"
+            className={inputClass}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            placeholder={t('auth.confirmPlaceholder')}
+            required
+            minLength={6}
+          />
+        </div>
       </div>
-      <div className={fieldClass}>
-        <label className={fieldLabelClass}>
-          {t('auth.confirmPassword')} {requiredMark}
-        </label>
-        <input
-          type="password"
-          className={inputClass}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          autoComplete="new-password"
-          placeholder={t('auth.confirmPlaceholder')}
-          required
-          minLength={6}
-        />
-      </div>
-      <label className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-[11px] leading-relaxed text-neutral-600">
+      <label
+        className={
+          tone === 'app'
+            ? 'flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[12px] leading-relaxed text-neutral-500'
+            : 'flex items-start gap-3 rounded-2xl border border-ark-border/30 bg-ark-surface px-3 py-2.5 text-[13px] leading-relaxed text-ark-muted'
+        }
+      >
         <input
           type="checkbox"
-          className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-neutral-300"
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-neutral-300 bg-white"
           checked={acceptTerms}
           onChange={(e) => setAcceptTerms(e.target.checked)}
         />
         <span>
           {t('auth.acceptTerms')}
-          <Link to="/legal/terms" className="mx-0.5 text-neutral-800 underline underline-offset-2" target="_blank">
+          <a
+            href="/legal/terms.html"
+            className="mx-0.5 text-neutral-800 underline underline-offset-4 hover:opacity-80"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t('auth.termsOfService')}
-          </Link>
+          </a>
           {t('auth.conjunctionAnd')}
-          <Link to="/legal/privacy" className="mx-0.5 text-neutral-800 underline underline-offset-2" target="_blank">
+          <a
+            href="/legal/privacy.html"
+            className="mx-0.5 text-neutral-800 underline underline-offset-4 hover:opacity-80"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t('auth.privacyPolicy')}
-          </Link>
+          </a>
         </span>
       </label>
       <button type="submit" disabled={loading} className={primaryBtnClass}>
         <span className="relative z-10">{loading ? t('common.submitting') : t('auth.registerSubmit')}</span>
       </button>
       {onBackToLogin ? (
-        <div className="text-center text-[13px]">
-          <button type="button" className={linkClass} onClick={onBackToLogin}>
+        <div className="text-center">
+          <button type="button" onClick={onBackToLogin} className={`text-sm ${linkClass}`}>
             {t('auth.hasAccount')}
           </button>
         </div>

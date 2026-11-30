@@ -11,16 +11,18 @@ type Props = {
   data: MorningBriefingResponse | null;
   loading: boolean;
   timeZone: string;
-  onCreateTopic: () => void;
+  onOpenHeng: () => void;
   onGoFollowing: () => void;
+  isGuest: boolean;
 };
 
 export function HomeMorningBriefing({
   data,
   loading,
   timeZone,
-  onCreateTopic,
+  onOpenHeng,
   onGoFollowing,
+  isGuest,
 }: Props) {
   const { t } = useTranslation();
 
@@ -40,19 +42,19 @@ export function HomeMorningBriefing({
     );
   }
 
-  if (data && data.readableMonitorCount === 0) {
+  if (isGuest || (data && data.readableMonitorCount === 0)) {
     return (
       <div className="py-10">
-        <p className="text-[1.25rem] font-semibold leading-snug tracking-tight text-neutral-800">
-          {data.overview || t('home.briefingEmptyTitle')}
+        <p className="font-serif text-[1.25rem] font-semibold leading-snug tracking-tight text-neutral-800">
+          {data?.overview || t('home.briefingGuestTitle')}
         </p>
         <p className="mt-3 max-w-md text-[14px] leading-relaxed text-neutral-400">
-          {t('home.briefingEmptyBody')}
+          {t('home.briefingGuestBody')}
         </p>
         <div className="mt-8 flex flex-wrap gap-4 text-[13px]">
           <button
             type="button"
-            onClick={onCreateTopic}
+            onClick={onOpenHeng}
             className="font-medium text-neutral-900 underline-offset-4 hover:underline"
           >
             {t('home.createTopic')}
@@ -77,13 +79,15 @@ export function HomeMorningBriefing({
   const sinceMs = Date.parse(windowStart ?? '') || nowMs - recentHours * 3600_000;
   const windowMs = Math.max(1, nowMs - sinceMs);
   const axisTz = data.timeZone || timeZone;
+  // 有动静时不展示统计总览句（即使旧后端仍下发 overview）
   const lead = topics.length > 0 || pulses.length > 0 ? '' : overview;
+
   const legendTopics = topics.slice(0, 6);
 
   return (
     <div>
       {lead ? (
-        <h1 className="mb-6 text-[clamp(1.2rem,3.2vw,1.4rem)] font-semibold leading-[1.45] tracking-[-0.015em] text-neutral-800">
+        <h1 className="mb-6 font-serif text-[clamp(1.2rem,3.2vw,1.4rem)] font-semibold leading-[1.45] tracking-[-0.015em] text-neutral-800">
           {lead}
         </h1>
       ) : null}
@@ -189,7 +193,7 @@ export function HomeMorningBriefing({
                               </p>
                             ) : null}
                             <p className="mt-0.5 text-[11px] tabular-nums text-neutral-400">
-                              {relTimeIso(dev.timelineAt)}
+                              {relTimeIso(dev.timelineAt, timeZone)}
                               {' · '}
                               {t('home.briefingEvidence', { count: dev.evidenceCount })}
                             </p>

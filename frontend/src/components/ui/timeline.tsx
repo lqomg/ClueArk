@@ -33,7 +33,7 @@ export function TimelineItem({ className, isLast, stamp, children, ...props }: T
           </div>
           <div className="flex w-3 shrink-0 flex-col items-center self-stretch min-h-0 pt-1 sm:w-3.5">
             <span
-              className="size-2.5 shrink-0 rounded-full border-2 border-ark-accent/85 bg-ark-surface shadow-[0_0_0_1px_rgba(0,0,0,0.35)] sm:size-3"
+              className="size-2 shrink-0 rounded-full border border-ark-text/70 bg-ark-surface sm:size-2.5"
               aria-hidden
             />
             {!isLast ? (
@@ -44,7 +44,7 @@ export function TimelineItem({ className, isLast, stamp, children, ...props }: T
       ) : (
         <div className="flex w-3 shrink-0 flex-col items-center self-stretch sm:w-3.5">
           <span
-            className="mt-1.5 size-2.5 shrink-0 rounded-full border-2 border-ark-accent/85 bg-ark-surface shadow-[0_0_0_1px_rgba(0,0,0,0.35)] sm:size-3"
+            className="mt-1.5 size-2 shrink-0 rounded-full border border-ark-text/70 bg-ark-surface sm:mt-1.5 sm:size-2.5"
             aria-hidden
           />
           {!isLast ? (

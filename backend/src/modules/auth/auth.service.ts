@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -13,6 +14,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, UpdateQuery } from 'mongoose';
 import { randomInt } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
+import * as jose from 'jose';
 import { UsersService } from '../users/users.service';
 import { LoggerService } from '../logger/logger.service';
 import { MailService, type OtpMailScene } from '../mail/mail.service';
@@ -23,13 +25,20 @@ import { PasswordResetCode, PasswordResetCodeDocument } from './schemas/password
 import { RegisterEmailCode, RegisterEmailCodeDocument } from './schemas/register-email-code.schema';
 import { LoginOtpCode, LoginOtpCodeDocument } from './schemas/login-otp-code.schema';
 import type { RegisterDto } from './dto/register.dto';
+import type { DeleteAccountDto } from './dto/delete-account.dto';
+import type { AppleLoginDto } from './dto/apple-login.dto';
 import { I18nContext } from 'nestjs-i18n';
 import { normalizeLocale } from '../../common/utils/locale.utils';
+import { isDuplicateKeyError, maskCnMobile, normalizeCnMobile } from '../../common/utils/phone.utils';
+import { PhoneSmsVerifyService } from './phone-sms-verify.service';
 
 const OTP_TTL_MS = 15 * 60_000;
 const OTP_RESEND_MS = 60_000;
 /** 同一邮箱验证码累计校验失败次数上限；达到后作废其全部有效验证码 */
 const MAX_OTP_ATTEMPTS = 5;
+
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_JWKS = jose.createRemoteJWKSet(new URL(`${APPLE_ISSUER}/auth/keys`));
 
 /** 三类一次性验证码文档共有的字段，用于通用的原子消费逻辑 */
 interface OtpCodeFields {
@@ -53,6 +62,7 @@ export class AuthService {
     @InjectModel(PasswordResetCode.name) private readonly resetCodeModel: Model<PasswordResetCodeDocument>,
     @InjectModel(RegisterEmailCode.name) private readonly registerCodeModel: Model<RegisterEmailCodeDocument>,
     @InjectModel(LoginOtpCode.name) private readonly loginOtpCodeModel: Model<LoginOtpCodeDocument>,
+    private readonly phoneSms: PhoneSmsVerifyService,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.createLogger(AuthService.name);
@@ -145,11 +155,35 @@ export class AuthService {
   }
 
   login(user: UserDocument) {
+    return this.issueTokenResponse(user, { touchLastSeen: true });
+  }
+
+  /**
+   * 签发用户会话 JWT。模拟登录须 touchLastSeen=false，且不得写入 passwordChangedAt。
+   */
+  issueTokenResponse(
+    user: UserDocument,
+    opts?: {
+      touchLastSeen?: boolean;
+      expiresIn?: string;
+      payloadExtra?: Record<string, string>;
+    },
+  ) {
     const userObject = toPlainObject(user as UserDocument) as unknown as Record<string, unknown>;
     const userId = String(userObject._id);
-    this.logger.log(`User login: ${userObject.email}`);
+    const email = typeof userObject.email === 'string' ? userObject.email : '';
+    const phone = typeof userObject.phone === 'string' ? userObject.phone : '';
+    if (opts?.touchLastSeen !== false) {
+      this.logger.log(`User login: ${email || (phone ? maskCnMobile(phone) : userId)}`);
+      this.usersService.touchLastSeen(userId, { force: true });
+    }
     const role = (userObject.role as string) || USER_ROLE.User;
-    const payload = { email: userObject.email as string, sub: userId, role };
+    const payload = {
+      ...(email ? { email } : {}),
+      sub: userId,
+      role,
+      ...(opts?.payloadExtra ?? {}),
+    };
     const timeZone =
       typeof userObject.timeZone === 'string' && userObject.timeZone.trim()
         ? userObject.timeZone.trim()
@@ -158,11 +192,12 @@ export class AuthService {
       typeof userObject.locale === 'string' ? userObject.locale : undefined,
     );
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: this.jwtService.sign(payload, opts?.expiresIn ? { expiresIn: opts.expiresIn } : undefined),
       user: {
         _id: userId,
         id: userId,
-        email: userObject.email,
+        email: email || undefined,
+        phone: phone || undefined,
         username: userObject.username,
         role,
         timeZone,
@@ -176,7 +211,7 @@ export class AuthService {
 
   /** 邮箱 + 密码，一步签发 JWT */
   /** Google idToken 登录：校验后按 googleSub / 邮箱查找或创建用户 */
-  async loginWithGoogle(idToken: string) {
+  async loginWithGoogle(idToken: string, clientTimeZone?: string) {
     const payload = await this.verifyGoogleIdToken(idToken);
     const email = payload.email?.trim().toLowerCase();
     const googleSub = payload.sub?.trim();
@@ -207,6 +242,7 @@ export class AuthService {
           email,
           googleSub,
           locale: normalizeLocale(lang),
+          timeZone: clientTimeZone,
         });
       }
     }
@@ -252,6 +288,97 @@ export class AuthService {
     } catch (e) {
       if (e instanceof HttpException) throw e;
       throw new UnauthorizedException('invalid_google_token');
+    }
+  }
+
+  /**
+   * Apple identityToken 登录：按 appleSub 查找；新用户需 email（token 或首次授权客户端兜底）。
+   */
+  async loginWithApple(dto: AppleLoginDto, clientTimeZone?: string) {
+    const payload = await this.verifyAppleIdentityToken(dto.identityToken);
+    const appleSub = payload.sub?.trim();
+    if (!appleSub) {
+      throw new UnauthorizedException('invalid_apple_token');
+    }
+
+    let user = await this.usersService.findByAppleSub(appleSub);
+    if (!user) {
+      const emailFromToken = payload.email?.trim().toLowerCase();
+      const emailFromClient = dto.email?.trim().toLowerCase();
+      const email = emailFromToken || emailFromClient;
+      if (!email) {
+        throw new UnauthorizedException('apple_email_required');
+      }
+      if (emailFromToken && payload.email_verified === false) {
+        throw new UnauthorizedException('apple_email_unverified');
+      }
+
+      const byEmail = await this.usersService.findByEmail(email);
+      if (byEmail) {
+        if (byEmail.isActive === false) {
+          throw new UnauthorizedException('invalid_credentials');
+        }
+        const plain = toPlainObject(byEmail) as { appleSub?: string };
+        if (plain.appleSub && plain.appleSub !== appleSub) {
+          throw new ConflictException('apple_account_conflict');
+        }
+        user = plain.appleSub
+          ? byEmail
+          : await this.usersService.bindAppleSub(String(byEmail._id), appleSub);
+      } else {
+        const lang = I18nContext.current()?.lang;
+        user = await this.usersService.createFromApple({
+          email,
+          appleSub,
+          locale: normalizeLocale(lang),
+          timeZone: clientTimeZone,
+        });
+      }
+    }
+
+    if (user.isActive === false) {
+      throw new UnauthorizedException('invalid_credentials');
+    }
+    this.logger.log(`Apple login: userId=${String(user._id)}`);
+    return this.login(user);
+  }
+
+  private getAppleAudience(): string {
+    const bundleId =
+      this.config.get<string>('APPLE_BUNDLE_ID')?.trim() ||
+      this.config.get<string>('APNS_BUNDLE_ID')?.trim();
+    if (bundleId) return bundleId;
+    throw new ServiceUnavailableException('apple_not_configured');
+  }
+
+  private async verifyAppleIdentityToken(identityToken: string): Promise<{
+    sub?: string;
+    email?: string;
+    email_verified?: boolean;
+  }> {
+    const token = identityToken.trim();
+    if (!token) {
+      throw new UnauthorizedException('invalid_apple_token');
+    }
+    try {
+      const audience = this.getAppleAudience();
+      const { payload } = await jose.jwtVerify(token, APPLE_JWKS, {
+        issuer: APPLE_ISSUER,
+        audience,
+      });
+      const emailVerifiedRaw = payload.email_verified;
+      const email_verified =
+        emailVerifiedRaw === true ||
+        emailVerifiedRaw === 'true' ||
+        emailVerifiedRaw === undefined;
+      return {
+        sub: typeof payload.sub === 'string' ? payload.sub : undefined,
+        email: typeof payload.email === 'string' ? payload.email : undefined,
+        email_verified,
+      };
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+      throw new UnauthorizedException('invalid_apple_token');
     }
   }
 
@@ -323,10 +450,10 @@ export class AuthService {
 
   async sendRegisterCode(email: string): Promise<{ ok: true }> {
     const normalized = email.trim().toLowerCase();
-    // 邮箱已注册：静默成功且不发码，避免邮箱枚举（与登录/重置发码行为一致）
+    // 邮箱已注册：明确告知前端（返回 409），由前端提示「已注册，请去登录」，不再发码。
     const exists = await this.usersService.findByEmail(normalized);
     if (exists) {
-      return { ok: true };
+      throw new ConflictException('email_already_exists');
     }
     const recent = await this.registerCodeModel.findOne({ email: normalized }).sort({ createdAt: -1 }).lean().exec();
     const recentCreated = recent && 'createdAt' in recent ? (recent as { createdAt?: Date }).createdAt : undefined;
@@ -353,7 +480,7 @@ export class AuthService {
     return { ok: true };
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, clientTimeZone?: string) {
     if (dto.password !== dto.confirmPassword) {
       throw new BadRequestException('password_mismatch');
     }
@@ -370,6 +497,7 @@ export class AuthService {
       email: dto.email,
       password: dto.password,
       locale: normalizeLocale(lang),
+      timeZone: clientTimeZone,
     });
     return this.login(user);
   }
@@ -378,6 +506,12 @@ export class AuthService {
     const normalized = email.trim().toLowerCase();
     const user = await this.usersService.findByEmail(normalized);
     if (!user) {
+      return { ok: true };
+    }
+    // 管理员禁止自助重置：与「邮箱不存在」同形返回，避免枚举 admin，也不发信。
+    const role = String((toPlainObject(user) as { role?: string }).role ?? '');
+    if (role === USER_ROLE.Admin) {
+      this.logger.warn(`password_reset_blocked_admin email=${normalized}`);
       return { ok: true };
     }
     const recent = await this.resetCodeModel.findOne({ email: normalized }).sort({ createdAt: -1 }).lean().exec();
@@ -407,11 +541,172 @@ export class AuthService {
 
   async resetPasswordWithCode(email: string, code: string, newPassword: string): Promise<{ ok: true }> {
     const normalized = email.trim().toLowerCase();
+    const user = await this.usersService.findByEmail(normalized);
+    const role = user
+      ? String((toPlainObject(user) as { role?: string }).role ?? '')
+      : '';
+    if (role === USER_ROLE.Admin) {
+      this.logger.warn(`password_reset_confirm_blocked_admin email=${normalized}`);
+      throw new BadRequestException('invalid_or_expired_code');
+    }
     const ok = await this.consumeOtpCode(this.resetCodeModel, normalized, code);
     if (!ok) {
       throw new BadRequestException('invalid_or_expired_code');
     }
     await this.usersService.setPasswordByEmail(normalized, newPassword);
     return { ok: true };
+  }
+
+  /**
+   * 账号注销：邮箱 + 密码验证后，删除用户及其关联数据（监控、通知、快照等）。
+   * 用于 Google Play 合规要求，无需登录态即可通过官网页面操作。
+   */
+  async deleteAccount(dto: DeleteAccountDto): Promise<{ ok: true }> {
+    const normalized = dto.email.trim().toLowerCase();
+    const user = await this.usersService.findByEmail(normalized);
+    if (!user) {
+      throw new BadRequestException('email_not_registered');
+    }
+    const plain = toPlainObject(user);
+    if (!plain.password) {
+      throw new UnauthorizedException('password_not_set');
+    }
+    const ok = await this.usersService.validatePassword(dto.password, plain.password as string);
+    if (!ok) {
+      throw new UnauthorizedException('invalid_credentials');
+    }
+    const role = (plain.role as string) || USER_ROLE.User;
+    if (role === USER_ROLE.Admin) {
+      throw new ForbiddenException('admin_account_cannot_be_deleted');
+    }
+    const userId = String((plain as unknown as Record<string, unknown>)._id);
+    await this.usersService.deleteUserAndRelatedData(userId);
+    this.logger.log(`Account deleted: ${normalized} (userId=${userId})`);
+    return { ok: true };
+  }
+
+  /**
+   * 登录态账号注销（App Store / 应用内删除账号）。
+   * 不依赖密码，支持仅 OAuth 登录、未设置密码的用户。
+   */
+  async deleteAccountByUserId(userId: string): Promise<{ ok: true }> {
+    const user = await this.usersService.findByIdForAuth(userId);
+    if (!user) {
+      throw new BadRequestException('user_not_found');
+    }
+    const role = user.role || USER_ROLE.User;
+    if (role === USER_ROLE.Admin) {
+      throw new ForbiddenException('admin_account_cannot_be_deleted');
+    }
+    await this.usersService.deleteUserAndRelatedData(userId);
+    this.logger.log(
+      `Account deleted (authenticated): ${user.email || (user.phone ? maskCnMobile(user.phone) : userId)} (userId=${userId})`,
+    );
+    return { ok: true };
+  }
+
+  private requireCnMobile(input: string): string {
+    const phone = normalizeCnMobile(input);
+    if (!phone) {
+      throw new BadRequestException('invalid_phone_number');
+    }
+    return phone;
+  }
+
+  async sendPhoneLoginCode(phoneRaw: string): Promise<{ ok: true }> {
+    const phone = this.requireCnMobile(phoneRaw);
+    await this.phoneSms.sendVerifyCode(phone);
+    return { ok: true };
+  }
+
+  async loginWithPhone(phoneRaw: string, code: string, clientTimeZone?: string) {
+    const phone = this.requireCnMobile(phoneRaw);
+    const ok = await this.phoneSms.checkVerifyCode(phone, code);
+    if (!ok) {
+      throw new UnauthorizedException('invalid_or_expired_code');
+    }
+    let user = await this.usersService.findByPhone(phone);
+    if (!user) {
+      const lang = I18nContext.current()?.lang;
+      try {
+        user = await this.usersService.createFromPhone({
+          phone,
+          locale: normalizeLocale(lang),
+          timeZone: clientTimeZone,
+        });
+      } catch (e) {
+        if (!(e instanceof ConflictException) && !isDuplicateKeyError(e)) throw e;
+        user = await this.usersService.findByPhone(phone);
+      }
+    }
+    if (!user || user.isActive === false) {
+      throw new UnauthorizedException('invalid_credentials');
+    }
+    return this.login(user);
+  }
+
+  async sendBindPhoneCode(userId: string, phoneRaw: string): Promise<{ ok: true }> {
+    const phone = this.requireCnMobile(phoneRaw);
+    const me = await this.usersService.findById(userId);
+    if (!me) {
+      throw new BadRequestException('user_not_found');
+    }
+    if (me.phone === phone) {
+      return { ok: true };
+    }
+    const taken = await this.usersService.findByPhone(phone);
+    if (taken && String(taken._id) !== userId) {
+      throw new ConflictException('phone_already_exists');
+    }
+    await this.phoneSms.sendVerifyCode(phone);
+    return { ok: true };
+  }
+
+  async bindPhone(userId: string, phoneRaw: string, code: string) {
+    const phone = this.requireCnMobile(phoneRaw);
+    const me = await this.usersService.findById(userId);
+    if (!me) {
+      throw new BadRequestException('user_not_found');
+    }
+    if (me.phone !== phone) {
+      const ok = await this.phoneSms.checkVerifyCode(phone, code);
+      if (!ok) {
+        throw new UnauthorizedException('invalid_or_expired_code');
+      }
+    }
+    const user = await this.usersService.bindPhone(userId, phone);
+    return this.issueTokenResponse(user, { touchLastSeen: false });
+  }
+
+  async sendBindEmailCode(userId: string, emailRaw: string): Promise<{ ok: true }> {
+    const email = emailRaw.trim().toLowerCase();
+    const me = await this.usersService.findById(userId);
+    if (!me) {
+      throw new BadRequestException('user_not_found');
+    }
+    if (me.email === email) {
+      return { ok: true };
+    }
+    const taken = await this.usersService.findByEmail(email);
+    if (taken && String(taken._id) !== userId) {
+      throw new ConflictException('email_already_exists');
+    }
+    return this.sendRegisterCode(email);
+  }
+
+  async bindEmail(userId: string, emailRaw: string, code: string) {
+    const email = emailRaw.trim().toLowerCase();
+    const me = await this.usersService.findById(userId);
+    if (!me) {
+      throw new BadRequestException('user_not_found');
+    }
+    if (me.email !== email) {
+      const ok = await this.consumeOtpCode(this.registerCodeModel, email, code);
+      if (!ok) {
+        throw new BadRequestException('invalid_or_expired_code');
+      }
+    }
+    const user = await this.usersService.bindEmail(userId, email);
+    return this.issueTokenResponse(user, { touchLastSeen: false });
   }
 }

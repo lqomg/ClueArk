@@ -11,8 +11,16 @@ import {
   formatJobError,
   type JobLogContext,
 } from './job-log.util';
+import {
+  DEFAULT_JOB_RETENTION_DAYS,
+  JOB_CLEANUP_BATCH_SIZE,
+  JOB_CLEANUP_MAX_BATCHES,
+  TERMINAL_JOB_STATUSES,
+} from './job.constants';
 import { Job, JobDocument } from './schemas/job.schema';
 import type { JobStatus } from './job.types';
+
+const MONITOR_DELETED_CANCEL_REASON = 'cancelled: monitor_deleted';
 
 export type UpdateJobStatusInput = {
   status: JobStatus;
@@ -103,6 +111,26 @@ export class JobLifecycleService {
     await this.jobModel.updateOne({ _id: new Types.ObjectId(jobId) }, { $set }).exec();
   }
 
+  async markCancelled(
+    jobId: string,
+    reason = MONITOR_DELETED_CANCEL_REASON,
+  ): Promise<boolean> {
+    if (!Types.ObjectId.isValid(jobId)) return false;
+    const res = await this.jobModel
+      .updateOne(
+        { _id: new Types.ObjectId(jobId), status: { $in: ['pending', 'queued'] } },
+        {
+          $set: {
+            status: 'cancelled',
+            completedAt: new Date(),
+            errorMessage: reason.slice(0, 4000),
+          },
+        },
+      )
+      .exec();
+    return (res.modifiedCount ?? 0) > 0;
+  }
+
   async markCompleted(jobId: string, input?: Omit<UpdateJobStatusInput, 'status'>): Promise<void> {
     const now = new Date();
     const doc = await this.jobModel.findById(jobId).select({ startedAt: 1 }).lean().exec();
@@ -129,7 +157,11 @@ export class JobLifecycleService {
   async markFailed(
     jobId: string,
     errorMessage: string,
-    input?: { attempts?: number; context?: Partial<JobLogContext> },
+    input?: {
+      attempts?: number;
+      context?: Partial<JobLogContext>;
+      resultSummary?: Record<string, unknown> | null;
+    },
   ): Promise<void> {
     const now = new Date();
     const doc = await this.jobModel.findById(jobId).select({ startedAt: 1 }).lean().exec();
@@ -147,6 +179,9 @@ export class JobLifecycleService {
             completedAt: now,
             durationMs,
             errorMessage: msg,
+            ...(input?.resultSummary !== undefined
+              ? { resultSummary: input.resultSummary }
+              : {}),
             ...(input?.attempts != null ? { attempts: input.attempts } : {}),
           },
         },
@@ -155,6 +190,38 @@ export class JobLifecycleService {
     const ctxLine = formatJobContextLine(ctx);
     this.logger.error(
       `event=job_failed jobId=${jobId}${ctxLine ? ` ${ctxLine}` : ''} err=${errDetail}`,
+    );
+  }
+
+  async markRetrying(
+    jobId: string,
+    errorMessage: string,
+    input: {
+      attempts: number;
+      context?: Partial<JobLogContext>;
+    },
+  ): Promise<void> {
+    const ctx = await this.buildFailureContext(jobId, input.context);
+    const errDetail = formatJobError(errorMessage);
+    const msg = buildRichErrorMessage(ctx, errDetail);
+    await this.jobModel
+      .updateOne(
+        { _id: new Types.ObjectId(jobId) },
+        {
+          $set: {
+            status: 'queued',
+            attempts: input.attempts,
+            queuedAt: new Date(),
+            completedAt: null,
+            durationMs: null,
+            errorMessage: msg,
+          },
+        },
+      )
+      .exec();
+    const ctxLine = formatJobContextLine(ctx);
+    this.logger.warn(
+      `event=job_retrying jobId=${jobId} attempt=${input.attempts}${ctxLine ? ` ${ctxLine}` : ''} err=${errDetail}`,
     );
   }
 
@@ -178,5 +245,47 @@ export class JobLifecycleService {
   async findById(jobId: string): Promise<JobDocument | null> {
     if (!Types.ObjectId.isValid(jobId)) return null;
     return this.jobModel.findById(jobId).exec();
+  }
+
+  private retentionDays(): number {
+    const raw = Number(this.config.get('JOB_RETENTION_DAYS'));
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : DEFAULT_JOB_RETENTION_DAYS;
+  }
+
+  /**
+   * 清理超过保留期的终态任务审计记录（completed/failed/cancelled）。
+   * 分批删除限制单轮负载；存量大时剩余留给下一轮 Cron。
+   */
+  async cleanupExpiredJobs(): Promise<{ deleted: number; cutoff: Date; exhausted: boolean }> {
+    const cutoff = new Date(Date.now() - this.retentionDays() * 86_400_000);
+    let deleted = 0;
+    let exhausted = false;
+    for (let batch = 0; batch < JOB_CLEANUP_MAX_BATCHES; batch++) {
+      const rows = await this.jobModel
+        .find({ status: { $in: [...TERMINAL_JOB_STATUSES] }, createdAt: { $lt: cutoff } })
+        .select({ _id: 1 })
+        .sort({ createdAt: 1 })
+        .limit(JOB_CLEANUP_BATCH_SIZE)
+        .lean()
+        .exec();
+      if (!rows.length) {
+        exhausted = true;
+        break;
+      }
+      const res = await this.jobModel
+        .deleteMany({ _id: { $in: rows.map((r) => r._id) } })
+        .exec();
+      deleted += res.deletedCount ?? 0;
+      if (rows.length < JOB_CLEANUP_BATCH_SIZE) {
+        exhausted = true;
+        break;
+      }
+    }
+    if (deleted > 0) {
+      this.logger.log(
+        `event=job_history_cleanup deleted=${deleted} cutoff=${cutoff.toISOString()} retentionDays=${this.retentionDays()} exhausted=${exhausted}`,
+      );
+    }
+    return { deleted, cutoff, exhausted };
   }
 }

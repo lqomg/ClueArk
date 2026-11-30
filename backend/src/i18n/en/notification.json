@@ -1,5 +1,11 @@
 {
-  "match": {
-    "alertLabel": "New match"
+  "generic": {
+    "title": "Update available",
+    "body": "A new version is available. Please update your app."
+  },
+  "alert": {
+    "alertLabel": "New alert",
+    "pushTitle": "Alert: {monitorTitle}",
+    "pushBody": "{title}"
   }
 }

@@ -1,4 +1,9 @@
 import { Types } from 'mongoose';
+import {
+  enrichResultSummaryLlmLabels,
+  extractLlmCallsFromSummary,
+} from '../llm/llm-job-meta.util';
+import { buildPayloadPreview } from './payload-preview.util';
 import type { Job } from './schemas/job.schema';
 
 export type AdminJobDto = {
@@ -28,6 +33,8 @@ export type AdminJobDto = {
   durationMs: number | null;
   createdAt?: Date;
   updatedAt?: Date;
+  /** List-safe whitelist subset of payload (never the full payload). */
+  payloadPreview: Record<string, unknown> | null;
   payload?: Record<string, unknown> | null;
   bullJobId?: string | null;
 };
@@ -47,8 +54,18 @@ export type JobRelationLabels = {
 export function toAdminJobDto(
   j: JobLean,
   relations?: JobRelationLabels,
-  extra?: { payload?: Record<string, unknown> | null; bullJobId?: string | null },
+  extra?: {
+    payload?: Record<string, unknown> | null;
+    bullJobId?: string | null;
+    llmLabelBySlug?: Map<string, string>;
+  },
 ): AdminJobDto {
+  const rawSummary = j.resultSummary ?? null;
+  const resultSummary =
+    extra?.llmLabelBySlug && rawSummary
+      ? enrichResultSummaryLlmLabels(rawSummary, extra.llmLabelBySlug)
+      : rawSummary;
+
   return {
     id: String(j._id),
     type: j.type,
@@ -66,7 +83,7 @@ export function toAdminJobDto(
     priority: j.priority,
     attempts: j.attempts,
     maxAttempts: j.maxAttempts,
-    resultSummary: j.resultSummary ?? null,
+    resultSummary,
     errorMessage: j.errorMessage ?? '',
     workerKind: j.workerKind ?? null,
     scheduledAt: j.scheduledAt ?? null,
@@ -76,6 +93,20 @@ export function toAdminJobDto(
     durationMs: j.durationMs ?? null,
     createdAt: j.createdAt,
     updatedAt: j.updatedAt,
-    ...extra,
+    payloadPreview: buildPayloadPreview(j.type, j.payload),
+    payload: extra?.payload,
+    bullJobId: extra?.bullJobId,
   };
+}
+
+export function collectLlmProviderSlugsFromJobs(
+  jobs: Array<{ resultSummary?: Record<string, unknown> | null }>,
+): string[] {
+  const slugs = new Set<string>();
+  for (const j of jobs) {
+    for (const call of extractLlmCallsFromSummary(j.resultSummary ?? null)) {
+      slugs.add(call.providerSlug);
+    }
+  }
+  return [...slugs];
 }

@@ -5,12 +5,12 @@ import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { UsersBootstrapService } from './users-bootstrap.service';
 import { AuthGuardsModule } from '../auth/auth-guards.module';
-import { MonitorLocaleBriefModule } from '../monitors/monitor-locale-brief.module';
+import { DevicesModule } from '../devices/devices.module';
 
 @Module({
   imports: [
     AuthGuardsModule,
-    MonitorLocaleBriefModule,
+    DevicesModule,
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
   ],
   controllers: [UsersController],

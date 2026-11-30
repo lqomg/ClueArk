@@ -1,5 +1,11 @@
 {
-  "match": {
-    "alertLabel": "새 매칭"
+  "generic": {
+    "title": "업데이트 가능",
+    "body": "새 버전이 있습니다. 앱을 업데이트하세요."
+  },
+  "alert": {
+    "alertLabel": "새 진전",
+    "pushTitle": "진전: {monitorTitle}",
+    "pushBody": "{title}"
   }
 }

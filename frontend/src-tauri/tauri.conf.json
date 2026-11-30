@@ -1,0 +1,75 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ClueArk",
+  "version": "1.1.5",
+  "identifier": "com.clueark.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ClueArk",
+        "hiddenTitle": true,
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": false
+      }
+    },
+    "withGlobalTauri": false
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "shortDescription": "ClueArk 桌面端",
+    "longDescription": "ClueArk 全网话题监控桌面端，进展实时推送。",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "windows/nsis/header.bmp",
+        "sidebarImage": "windows/nsis/sidebar.bmp",
+        "uninstallerHeaderImage": "windows/nsis/header.bmp",
+        "languages": [
+          "SimpChinese",
+          "English",
+          "Japanese",
+          "Korean"
+        ],
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh",
+        "customLanguageFiles": {
+          "SimpChinese": "windows/nsis/SimpChinese.nsh",
+          "English": "windows/nsis/English.nsh",
+          "Japanese": "windows/nsis/Japanese.nsh",
+          "Korean": "windows/nsis/Korean.nsh"
+        }
+      }
+    },
+    "resources": {
+      "infoplist/": ""
+    }
+  }
+}

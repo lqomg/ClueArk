@@ -153,18 +153,25 @@ export class MailService implements OnModuleInit {
   }
 
   /** 纯文本邮件（内部或简单通知用） */
-  async sendPlain(to: string, subject: string, text: string): Promise<void> {
+  async sendPlain(
+    to: string,
+    subject: string,
+    text: string,
+    options?: { replyTo?: string },
+  ): Promise<void> {
     const t = this.getTransport();
     if (!t) {
       return;
     }
     const toNorm = to.trim().toLowerCase();
+    const replyTo = options?.replyTo?.trim().toLowerCase() || undefined;
     this.logger.log(`[mail] 准备发送（纯文本） to=${toNorm} subject=${subject}`);
     await t.sendMail({
       from: this.fromHeader || this.user,
       to: toNorm,
       subject,
       text,
+      ...(replyTo ? { replyTo } : {}),
     });
     this.logger.log(`[mail] 已发送（纯文本） to=${toNorm} subject=${subject}`);
   }
@@ -198,5 +205,69 @@ export class MailService implements OnModuleInit {
     this.logger.log(
       `[mail] 验证码邮件已发送 to=${toNorm} scene=${params.scene} subject=${subject} code=${params.code}`,
     );
+  }
+
+  /** 轻量进展提醒邮件（Pro 专题邮件通道） */
+  async sendAlertEmail(params: {
+    to: string;
+    lang: string;
+    monitorTitle: string;
+    title: string;
+    body: string;
+    link: string;
+  }): Promise<{ sent: boolean; reason?: string }> {
+    const t = this.getTransport();
+    if (!t) {
+      return { sent: false, reason: 'mail_not_configured' };
+    }
+    const toNorm = params.to.trim().toLowerCase();
+    if (!toNorm) return { sent: false, reason: 'empty_recipient' };
+    const lang = params.lang || 'en';
+    const monitorTitle = params.monitorTitle.trim().slice(0, 200) || 'ClueArk';
+    const title = params.title.trim().slice(0, 280) || monitorTitle;
+    const body = params.body.trim().slice(0, 500);
+    const link = params.link.trim().slice(0, 2048);
+    const args = { monitorTitle, title, body, link };
+    const subject = String(
+      this.i18n.t('mail.alertSubject', { lang, args }),
+    ).slice(0, 200);
+    const text = String(this.i18n.t('mail.alertTextBody', { lang, args }));
+    const eyebrow = escHtml(String(this.i18n.t('mail.alertHtmlEyebrow', { lang })));
+    const cta = escHtml(String(this.i18n.t('mail.alertHtmlCta', { lang })));
+    const footer = escHtml(String(this.i18n.t('mail.alertHtmlFooter', { lang })));
+    const html = `<!DOCTYPE html>
+<html lang="${lang}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;padding:0;background:#e8ecf1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8ecf1;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:14px;box-shadow:0 4px 24px rgba(15,23,42,0.08);">
+          <tr>
+            <td style="padding:28px 26px 22px;">
+              <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.06em;color:#64748b;text-transform:uppercase;">${eyebrow}</p>
+              <p style="margin:0 0 8px;font-size:13px;color:#64748b;">${escHtml(monitorTitle)}</p>
+              <h1 style="margin:0 0 12px;font-size:18px;font-weight:600;color:#0f172a;line-height:1.35;">${escHtml(title)}</h1>
+              ${body ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#334155;">${escHtml(body)}</p>` : ''}
+              <a href="${escHtml(link)}" style="display:inline-block;padding:12px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600;">${cta}</a>
+              <p style="margin:18px 0 0;font-size:11px;line-height:1.6;color:#94a3b8;border-top:1px solid #f1f5f9;padding-top:16px;">${footer}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+    this.logger.log(`[mail] 准备发送进展提醒 to=${toNorm} subject=${subject}`);
+    await t.sendMail({
+      from: this.fromHeader || this.user,
+      to: toNorm,
+      subject,
+      text,
+      html,
+    });
+    this.logger.log(`[mail] 进展提醒已发送 to=${toNorm} subject=${subject}`);
+    return { sent: true };
   }
 }

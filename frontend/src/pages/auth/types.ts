@@ -1,7 +1,7 @@
 import type { UserRole } from '@/constants/user-role';
 import type { WebSupportedLocale } from '@/lib/localeStorage';
 
-export type LoginMode = 'password' | 'otp' | 'register';
+export type LoginMode = 'password' | 'otp' | 'phone' | 'register';
 export type AuthLoginMode = LoginMode;
 
 export type PublicAuthIntent =
@@ -15,7 +15,8 @@ export interface AuthTokenResponse {
   user: {
     id: string;
     _id: string;
-    email: string;
+    email?: string;
+    phone?: string;
     username: string;
     role?: UserRole;
     timeZone: string;

@@ -6,7 +6,12 @@ export function RequireAuth({ children }: { children: React.ReactElement }) {
   const token = useAuthStore((s) => s.token);
   const location = useLocation();
   if (!token) {
-    return <Navigate to={publicLoginPath(location.pathname)} replace />;
+    return (
+      <Navigate
+        to={publicLoginPath(location.pathname + location.search)}
+        replace
+      />
+    );
   }
   return children;
 }

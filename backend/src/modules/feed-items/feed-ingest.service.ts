@@ -1,5 +1,4 @@
-import { createHash } from 'crypto';
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { formatJobError } from '../job-center/job-log.util';
 import { JobSchedulerService } from '../job-center/job-scheduler.service';
 import { InjectModel } from '@nestjs/mongoose';
@@ -7,25 +6,29 @@ import { Model, Types } from 'mongoose';
 /** rss-parser 为 CJS `export =`，default import 在未开 esModuleInterop 时会错解为 `.default` */
 import Parser = require('rss-parser');
 import { SOURCE_KIND } from '../sources/source-kind';
-import { Source, SourceDocument, type HotApiMapper } from '../sources/schemas/source.schema';
+import { Source, SourceDocument } from '../sources/schemas/source.schema';
 import { FeedItem, FeedItemDocument } from './schemas/feed-item.schema';
-import { FeedItemLlmService } from './feed-item-llm.service';
-import { fingerprintUrlKey } from '../sources/fingerprint.util';
-import type { CrawlerIngestBodyDto } from './dto/crawler-ingest.dto';
+import { contentHash, fingerprintUrlKey } from '../sources/fingerprint.util';
+import type { SocialIngestBodyDto } from './dto/social-ingest.dto';
+import { extractWebSourceItems, type WebSourceMode } from './web-source-extract.util';
 import { applyRssPublishedAtFeedCorrection } from './rss-published-at-corrections';
 import {
   normalizeSummaryForStore,
 } from './feed-llm.constants';
+import { classifySocialFeedItem } from './feed-social-classification.util';
 import {
-  capFuturePublishedAt,
-  coalescePublishedAtOrFallback,
+  capFuturePublishedAtWithPrecision,
+  coalescePublishedAtWithPrecision,
   maxAllowedPublishedAt,
-  normalizePublishedAt,
+  normalizePublishedAtWithPrecision,
+  resolveWebListPublishedAt,
 } from './published-at.util';
 import { pickRssSummaryFieldText, rssFieldLink, rssFieldText } from './rss-field-text.util';
+import { pickFirstHttpImage, pickRssImageUrl } from './rss-image.util';
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_ITEMS_PER_FEED = 200;
+const MAX_WEB_ITEMS_PER_SOURCE = 80;
 
 /** 部分站点对非浏览器 UA 返回 HTML，导致 rss-parser 解析失败 */
 const RSS_FETCH_USER_AGENT =
@@ -46,8 +49,26 @@ function truncate(s: string, max: number): string {
   return s.slice(0, max);
 }
 
-function resolveItemLink(feedBase: string, rawLink?: string): string | null {
-  const t = rawLink?.trim();
+function readableIngestText(raw: string): string {
+  return stripTags(raw).trim();
+}
+
+function ingestTitleFromString(value: string): string | null {
+  const raw = readableIngestText(value);
+  return raw ? truncate(raw, 500) : null;
+}
+
+function ingestTitleFromRssField(value: unknown): string | null {
+  return ingestTitleFromString(rssFieldText(value));
+}
+
+function ingestSummaryFromString(value: string): string | null {
+  const summary = normalizeSummaryForStore(readableIngestText(value));
+  return summary ? summary : null;
+}
+
+function resolveItemLink(feedBase: string, rawLink?: unknown): string | null {
+  const t = rssFieldLink(rawLink);
   if (!t) return null;
   try {
     return new URL(t, feedBase).toString();
@@ -64,16 +85,29 @@ function guidString(guid: unknown): string {
   return '';
 }
 
-function itemKeyFromEntry(feedBase: string, linkRaw: string | undefined, guidRaw: string): string | null {
+function itemKeyFromEntry(feedBase: string, linkRaw: unknown, guidRaw: string): string | null {
   const abs = resolveItemLink(feedBase, linkRaw);
   if (abs) {
     const norm = fingerprintUrlKey(abs) ?? abs;
-    return createHash('sha256').update(norm, 'utf8').digest('hex');
+    return contentHash(norm);
   }
   if (guidRaw) {
-    return createHash('sha256').update(`guid:${guidRaw}`, 'utf8').digest('hex');
+    return contentHash(`guid:${guidRaw}`);
   }
   return null;
+}
+
+function itemKeyFromUrl(link: string): string | null {
+  const norm = fingerprintUrlKey(link) ?? link.trim();
+  return norm ? contentHash(norm) : null;
+}
+
+function socialItemKey(postId: string, linkRaw: string | undefined): string | null {
+  const id = postId.trim();
+  if (id) {
+    return contentHash(`social:post:${id}`);
+  }
+  return itemKeyFromEntry(linkRaw ?? '', linkRaw, '');
 }
 
 async function fetchRssXml(url: string): Promise<string> {
@@ -89,126 +123,26 @@ async function fetchRssXml(url: string): Promise<string> {
       },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
+    const text = await res.text();
+    if (!text.trim()) throw new Error(`HTTP ${res.status} empty body`);
+    const head = text.slice(0, 256).toLowerCase();
+    if (head.includes('<html') || head.includes('<!doctype html')) {
+      throw new Error('RSS expected, got HTML');
+    }
+    return text;
   } finally {
     clearTimeout(timer);
   }
 }
 
-export type CrawlIngestSummary = {
+export type SocialIngestSummary = {
   sourceId: string;
-  crawlRunId: string;
+  fetchRunId: string;
   upserted: number;
   itemsProcessed: number;
   itemsSkipped: number;
   durationMs: number;
 };
-
-type HotApiItem = {
-  id?: string | number;
-  title?: string;
-  url?: string;
-  pubDate?: number | string;
-  summary?: string;
-};
-
-type HotApiMapperConfig = HotApiMapper;
-
-type PathStep = { kind: 'prop'; key: string } | { kind: 'idx'; index: number };
-type CompiledPath = { raw: string; steps: PathStep[] };
-
-const PATH_RE = /^\$?(\.[A-Za-z0-9_-]+|\[[0-9]+\])*$/;
-const compiledPathCache = new Map<string, CompiledPath>();
-
-function compilePath(raw: string): CompiledPath | null {
-  const t = raw.trim();
-  if (!t) return null;
-  if (!PATH_RE.test(t)) return null;
-  const cached = compiledPathCache.get(t);
-  if (cached) return cached;
-
-  const steps: PathStep[] = [];
-  let i = 0;
-  if (t[i] === '$') i += 1;
-  while (i < t.length) {
-    const ch = t[i];
-    if (ch === '.') {
-      i += 1;
-      let j = i;
-      while (j < t.length) {
-        const c = t[j];
-        if (!c) break;
-        const code = c.charCodeAt(0);
-        const ok =
-          (code >= 48 && code <= 57) || // 0-9
-          (code >= 65 && code <= 90) || // A-Z
-          (code >= 97 && code <= 122) || // a-z
-          c === '_' ||
-          c === '-';
-        if (!ok) break;
-        j += 1;
-      }
-      const key = t.slice(i, j);
-      if (!key) return null;
-      steps.push({ kind: 'prop', key });
-      i = j;
-      continue;
-    }
-    if (ch === '[') {
-      i += 1;
-      let j = i;
-      while (j < t.length) {
-        const c = t[j];
-        if (!c) break;
-        const code = c.charCodeAt(0);
-        if (code < 48 || code > 57) break;
-        j += 1;
-      }
-      if (t[j] !== ']') return null;
-      const n = Number(t.slice(i, j));
-      if (!Number.isFinite(n) || n < 0) return null;
-      steps.push({ kind: 'idx', index: n });
-      i = j + 1;
-      continue;
-    }
-    return null;
-  }
-
-  const compiled: CompiledPath = { raw: t, steps };
-  // 控制缓存规模，避免长期运行无界增长
-  if (compiledPathCache.size > 400) compiledPathCache.clear();
-  compiledPathCache.set(t, compiled);
-  return compiled;
-}
-
-function getByCompiledPath(root: unknown, compiled: CompiledPath): unknown {
-  let cur: unknown = root;
-  for (let i = 0; i < compiled.steps.length; i++) {
-    const s = compiled.steps[i]!;
-    if (s.kind === 'prop') {
-      if (!cur || typeof cur !== 'object') return undefined;
-      cur = (cur as Record<string, unknown>)[s.key];
-      continue;
-    }
-    // idx
-    if (!Array.isArray(cur)) return undefined;
-    cur = cur[s.index];
-  }
-  return cur;
-}
-
-function getByPath(root: unknown, path: string): unknown {
-  const compiled = compilePath(path);
-  if (!compiled) return undefined;
-  return getByCompiledPath(root, compiled);
-}
-
-function stringifyTrimmed(v: unknown): string {
-  if (typeof v === 'string') return v.trim();
-  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
-  if (typeof v === 'boolean') return v ? 'true' : 'false';
-  return '';
-}
 
 @Injectable()
 export class FeedIngestService {
@@ -219,11 +153,16 @@ export class FeedIngestService {
     @InjectModel(Source.name) private readonly sourceModel: Model<SourceDocument>,
     @InjectModel(FeedItem.name) private readonly feedItemModel: Model<FeedItemDocument>,
     private readonly scheduler: JobSchedulerService,
-    private readonly feedItemLlmService: FeedItemLlmService,
   ) {
     this.parser = new Parser({
       timeout: FETCH_TIMEOUT_MS,
       maxRedirects: 5,
+      customFields: {
+        item: [
+          ['media:content', 'mediaContent', { keepArray: true }],
+          ['media:thumbnail', 'mediaThumbnail'],
+        ],
+      },
     });
   }
 
@@ -233,7 +172,7 @@ export class FeedIngestService {
   }
 
   private logIngestFailure(
-    channel: 'RSS' | 'HotAPI' | 'Web',
+    channel: 'RSS' | 'WEB',
     sourceId: Types.ObjectId,
     label: string,
     targetUrl: string,
@@ -245,18 +184,218 @@ export class FeedIngestService {
     );
   }
 
+  /**
+   * 衡 suggest：不写库，仅统计「按正式 ingest 规则可入库」的条目数。
+   * 用于先验通再 create，避免失败软删尸骸。
+   */
+  async probeRssFeedItemCount(feedUrl: string): Promise<number> {
+    const xml = await fetchRssXml(feedUrl);
+    const feed = await this.parser.parseString(xml);
+    const feedBase = feed.link?.trim() || feed.feedUrl?.trim() || feedUrl;
+    let count = 0;
+    for (const it of (feed.items ?? []).slice(0, MAX_ITEMS_PER_FEED)) {
+      const guid = guidString(it.guid);
+      const linkResolved = resolveItemLink(feedBase, it.link) ?? resolveItemLink(feedUrl, it.link);
+      const itemKey = itemKeyFromEntry(feedBase, it.link, guid);
+      if (!itemKey || !linkResolved) continue;
+      const title = ingestTitleFromRssField(it.title);
+      const summary = ingestSummaryFromString(pickRssSummaryFieldText(it));
+      if (!title || !summary) continue;
+      count += 1;
+    }
+    return count;
+  }
+
   /** 返回本次 bulkWrite 中 upsert 的新文档数近似（matched+upsert）；此处统计 modified + upserted */
-  async ingestOneSource(sourceId: Types.ObjectId, feedUrl: string): Promise<number> {
+  async ingestOneSource(
+    sourceId: Types.ObjectId,
+    feedUrl: string,
+    opts?: { notificationMode?: 'realtime' | 'historical_backfill' },
+  ): Promise<number> {
     const label = await this.sourceDisplayName(sourceId);
     try {
-      return await this.ingestOneSourceInner(sourceId, feedUrl);
+      return await this.ingestOneSourceInner(sourceId, feedUrl, opts?.notificationMode);
     } catch (e) {
       this.logIngestFailure('RSS', sourceId, label, feedUrl, e);
       throw e;
     }
   }
 
-  private async ingestOneSourceInner(sourceId: Types.ObjectId, feedUrl: string): Promise<number> {
+  async ingestOneWebSource(
+    sourceId: Types.ObjectId,
+    web: {
+      url: string;
+      mode?: WebSourceMode;
+      listItemSelector?: string;
+      linkSelector?: string;
+      titleSelector?: string;
+      summarySelector?: string;
+      publishedAtSelector?: string;
+      includePatterns?: string[];
+      excludePatterns?: string[];
+    },
+    opts?: { notificationMode?: 'realtime' | 'historical_backfill' },
+  ): Promise<number> {
+    const label = await this.sourceDisplayName(sourceId);
+    try {
+      return await this.ingestOneWebSourceInner(sourceId, web, opts?.notificationMode);
+    } catch (e) {
+      this.logIngestFailure('WEB', sourceId, label, web.url, e);
+      await this.sourceModel
+        .updateOne(
+          { _id: sourceId },
+          {
+            $set: {
+              'web.lastErrorAt': new Date(),
+              'web.lastError': formatJobError(e, FETCH_TIMEOUT_MS).slice(0, 500),
+            },
+          },
+        )
+        .exec();
+      throw e;
+    }
+  }
+
+  private shouldKeepWebLink(
+    link: string,
+    includePatterns: string[] | undefined,
+    excludePatterns: string[] | undefined,
+  ): boolean {
+    const haystack = link.toLowerCase();
+    const includes = (includePatterns ?? []).map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const excludes = (excludePatterns ?? []).map((x) => x.trim().toLowerCase()).filter(Boolean);
+    if (includes.length && !includes.some((pattern) => haystack.includes(pattern))) return false;
+    if (excludes.some((pattern) => haystack.includes(pattern))) return false;
+    return true;
+  }
+
+  private async fetchWebHtml(url: string): Promise<string> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, {
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: {
+          'user-agent': RSS_FETCH_USER_AGENT,
+          accept: 'text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8',
+        },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (!text.trim()) throw new Error(`HTTP ${res.status} empty body`);
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async ingestOneWebSourceInner(
+    sourceId: Types.ObjectId,
+    web: {
+      url: string;
+      mode?: WebSourceMode;
+      listItemSelector?: string;
+      linkSelector?: string;
+      titleSelector?: string;
+      summarySelector?: string;
+      publishedAtSelector?: string;
+      includePatterns?: string[];
+      excludePatterns?: string[];
+    },
+    notificationMode?: 'realtime' | 'historical_backfill',
+  ): Promise<number> {
+    const html = await this.fetchWebHtml(web.url);
+    const now = new Date();
+    const extracted = extractWebSourceItems({
+      html,
+      baseUrl: web.url,
+      mode: web.mode ?? 'list',
+      listItemSelector: web.listItemSelector,
+      linkSelector: web.linkSelector,
+      titleSelector: web.titleSelector,
+      summarySelector: web.summarySelector,
+      publishedAtSelector: web.publishedAtSelector,
+      maxItems: MAX_WEB_ITEMS_PER_SOURCE,
+    }).filter((item) => this.shouldKeepWebLink(item.link, web.includePatterns, web.excludePatterns));
+
+    const ops: {
+      updateOne: {
+        filter: { sourceId: Types.ObjectId; itemKey: string };
+        update: { $setOnInsert: Record<string, unknown> };
+        upsert: boolean;
+      };
+    }[] = [];
+
+    const mode = web.mode ?? 'list';
+    for (const item of extracted) {
+      const itemKey = itemKeyFromUrl(item.link);
+      if (!itemKey) continue;
+      const title = ingestTitleFromString(item.title);
+      const summary = ingestSummaryFromString(item.summary);
+      if (!title || !summary) continue;
+      // list：禁止用抓取时刻冒充发布时间（否则历史窗失效，旧公告变「今日进展」）
+      const published =
+        mode === 'list'
+          ? resolveWebListPublishedAt(item.publishedAt, now)
+          : coalescePublishedAtWithPrecision(
+              capFuturePublishedAtWithPrecision(
+                item.publishedAt
+                  ? { date: item.publishedAt, precision: 'instant' }
+                  : null,
+                now,
+              ),
+              now,
+            );
+      if (!published) continue;
+      ops.push({
+        updateOne: {
+          filter: { sourceId, itemKey },
+          update: {
+            $setOnInsert: {
+              sourceId,
+              itemKey,
+              link: truncate(item.link, 2048),
+              title,
+              summary: truncate(summary, 50000),
+              publishedAt: published.date,
+              timePrecision: published.precision,
+              guid: '',
+            },
+          },
+          upsert: true,
+        },
+      });
+    }
+
+    let upserted = 0;
+    if (ops.length) {
+      const res = await this.feedItemModel.bulkWrite(ops, { ordered: false });
+      upserted = res.upsertedCount ?? 0;
+      await this.repairFuturePublishedAtForSource(sourceId, now);
+      await this.enqueueUpsertedItems(sourceId, res, notificationMode);
+    }
+    await this.sourceModel
+      .updateOne(
+        { _id: sourceId },
+        {
+          $set: {
+            'web.lastSuccessAt': now,
+            'web.lastContentHash': contentHash(html),
+            'web.lastError': '',
+            'web.lastErrorAt': null,
+          },
+        },
+      )
+      .exec();
+    return upserted;
+  }
+
+  private async ingestOneSourceInner(
+    sourceId: Types.ObjectId,
+    feedUrl: string,
+    notificationMode?: 'realtime' | 'historical_backfill',
+  ): Promise<number> {
     const xml = await fetchRssXml(feedUrl);
     const feed = await this.parser.parseString(xml);
     const feedBase = feed.link?.trim() || feed.feedUrl?.trim() || feedUrl;
@@ -274,19 +413,28 @@ export class FeedIngestService {
     for (let j = 0; j < items.length; j++) {
       const it = items[j];
       const guid = guidString(it.guid);
-      const linkText = rssFieldLink(it.link) || String(it.link ?? '');
-      const linkResolved = resolveItemLink(feedBase, linkText) ?? resolveItemLink(feedUrl, linkText);
-      const itemKey = itemKeyFromEntry(feedBase, linkText, guid);
+      const linkResolved = resolveItemLink(feedBase, it.link) ?? resolveItemLink(feedUrl, it.link);
+      const itemKey = itemKeyFromEntry(feedBase, it.link, guid);
       if (!itemKey || !linkResolved) continue;
 
-      const titleRaw = stripTags(rssFieldText(it.title)) || '（无标题）';
-      const title = truncate(titleRaw, 500);
-      const snippet = stripTags(pickRssSummaryFieldText(it));
-      const summary = normalizeSummaryForStore(snippet);
+      const title = ingestTitleFromRssField(it.title);
+      // 勿优先 contentSnippet：PH Atom 等会丢掉产品 tagline，只剩 Discussion|Link
+      const summary = ingestSummaryFromString(pickRssSummaryFieldText(it));
+      if (!title || !summary) continue;
 
       const publishedAtRaw = it.isoDate ?? it.pubDate ?? null;
-      const publishedAt = coalescePublishedAtOrFallback(
-        capFuturePublishedAt(applyRssPublishedAtFeedCorrection(feedUrl, normalizePublishedAt(publishedAtRaw, { now })), now),
+      const parsed = normalizePublishedAtWithPrecision(publishedAtRaw, { now });
+      const correctedDate = applyRssPublishedAtFeedCorrection(
+        feedUrl,
+        parsed?.date ?? null,
+      );
+      const published = coalescePublishedAtWithPrecision(
+        capFuturePublishedAtWithPrecision(
+          correctedDate
+            ? { date: correctedDate, precision: parsed?.precision ?? 'instant' }
+            : null,
+          now,
+        ),
         now,
       );
 
@@ -300,8 +448,10 @@ export class FeedIngestService {
               link: truncate(linkResolved, 2048),
               title,
               summary,
-              publishedAt,
+              publishedAt: published.date,
+              timePrecision: published.precision,
               guid: truncate(guid, 512),
+              imageUrl: pickRssImageUrl(it as unknown as Record<string, unknown>),
             },
           },
           upsert: true,
@@ -312,96 +462,56 @@ export class FeedIngestService {
     if (!ops.length) return 0;
     const res = await this.feedItemModel.bulkWrite(ops, { ordered: false });
     await this.repairFuturePublishedAtForSource(sourceId, now);
-    await this.enqueueUpsertedItems(sourceId, res);
+    await this.enqueueUpsertedItems(sourceId, res, notificationMode);
     return res.upsertedCount ?? 0;
   }
 
   private async enqueueUpsertedItems(
     sourceId: Types.ObjectId,
     res: { upsertedIds?: Record<number, Types.ObjectId> },
-    forceLlmSkipped = false,
+    notificationMode?: 'realtime' | 'historical_backfill',
   ): Promise<void> {
     const upserted = res.upsertedIds;
     if (!upserted) return;
     const ids = Object.keys(upserted).map((key) => upserted[key as unknown as number]);
-    if (ids.length) {
-      await this.feedItemLlmService.ensureInitialForNewItems(ids, forceLlmSkipped);
-    }
+    if (!ids.length) return;
 
-    const src = await this.sourceModel.findById(sourceId).select({ monitoredByCount: 1 }).lean().exec();
-    if (!src?.monitoredByCount) return;
-    const sid = String(sourceId);
-    for (const id of ids) {
-      await this.scheduler.enqueueProcessNewItem(String(id), sid, { trigger: 'pipeline' });
-    }
-    if (ids.length) {
-      this.logger.debug(
-        `event=ingest_pipeline_enqueued sourceId=${sid} count=${ids.length} monitoredByCount=${src.monitoredByCount}`,
-      );
-    }
-  }
-
-  /**
-   * 供爬虫拉取：已启用的 Web 信源。listUrl = crawlListUrl ?? url；selectors 三者齐全时下发。
-   * ingest 时 feedBase 仍仅用 web.url（见 ingestCrawlerBatch）。
-   */
-  async listWebSourcesForCrawler(): Promise<
-    {
-      sourceId: string;
-      listUrl: string;
-      nextPollAt?: string | null;
-      selectors?: { item: string; link: string; title: string; summary?: string; date?: string };
-    }[]
-  > {
-    const rows = await this.sourceModel
-      .find({
-        kind: SOURCE_KIND.WEB,
-        enabled: true,
-        $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }],
-        'web.url': { $exists: true, $ne: '' },
-      })
-      .select({ _id: 1, web: 1, nextPollAt: 1 })
+    const src = await this.sourceModel
+      .findById(sourceId)
+      .select({ enabled: 1, deletedAt: 1 })
       .lean()
       .exec();
-
-    const out: {
-      sourceId: string;
-      listUrl: string;
-      nextPollAt?: string | null;
-      selectors?: { item: string; link: string; title: string; summary?: string; date?: string };
-    }[] = [];
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i] as unknown as {
-        _id: Types.ObjectId;
-        nextPollAt?: Date | null;
-        web?: { url?: string; crawlListUrl?: string; crawlSelectors?: { item?: string; link?: string; title?: string; summary?: string; date?: string } };
-      };
-      const w = r.web;
-      const baseUrl = w?.url?.trim();
-      if (!baseUrl) continue;
-      const listUrl = (w?.crawlListUrl?.trim() || baseUrl).trim();
-      if (!listUrl) continue;
-      const cs = w?.crawlSelectors;
-      const entry: (typeof out)[0] = {
-        sourceId: r._id.toHexString(),
-        listUrl,
-        nextPollAt: r.nextPollAt ? new Date(r.nextPollAt).toISOString() : null,
-      };
-      if (cs?.item?.trim() && cs?.link?.trim() && cs?.title?.trim()) {
-        entry.selectors = {
-          item: cs.item.trim(),
-          link: cs.link.trim(),
-          title: cs.title.trim(),
-          ...(cs.summary?.trim() ? { summary: cs.summary.trim() } : {}),
-          ...(cs.date?.trim() ? { date: cs.date.trim() } : {}),
-        };
-      }
-      out.push(entry);
+    if (!src || src.deletedAt || src.enabled === false) return;
+    const sid = String(sourceId);
+    const enqueueOpts = notificationMode
+      ? { trigger: 'pipeline' as const, notificationMode }
+      : { trigger: 'pipeline' as const };
+    for (const id of ids) {
+      await this.scheduler.enqueueProcessNewItem(String(id), sid, enqueueOpts);
     }
-    return out;
+    this.logger.debug(`event=ingest_pipeline_enqueued sourceId=${sid} count=${ids.length}`);
   }
 
-  async ingestCrawlerBatch(dto: CrawlerIngestBodyDto): Promise<CrawlIngestSummary> {
+  private maxPostIdFromItems(items: { guid?: string }[]): string | null {
+    let max: bigint | null = null;
+    let maxStr: string | null = null;
+    for (const it of items) {
+      const id = (it.guid ?? '').trim();
+      if (!id) continue;
+      try {
+        const v = BigInt(id);
+        if (max === null || v > max) {
+          max = v;
+          maxStr = id;
+        }
+      } catch {
+        if (!maxStr) maxStr = id;
+      }
+    }
+    return maxStr;
+  }
+
+  async ingestSocialBatch(dto: SocialIngestBodyDto): Promise<SocialIngestSummary & { latestPostId: string | null }> {
     const started = Date.now();
     const now = new Date();
     const sourceId = new Types.ObjectId(dto.sourceId);
@@ -409,6 +519,7 @@ export class FeedIngestService {
       .findOne({
         _id: sourceId,
         enabled: true,
+        kind: SOURCE_KIND.SOCIAL,
         $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }],
       })
       .lean()
@@ -417,15 +528,14 @@ export class FeedIngestService {
     if (!source) {
       throw new NotFoundException('source_not_found_or_disabled');
     }
-    if (source.kind !== SOURCE_KIND.WEB) {
-      throw new BadRequestException('source_must_be_web_kind');
-    }
-    const webUrl = source.web?.url?.trim();
-    if (!webUrl) {
-      throw new BadRequestException('source_web_url_missing');
-    }
+    const social = source.social as
+      | { platform?: string; profileUrl?: string; screenName?: string; lastSuccessAt?: Date | null }
+      | undefined;
+    const isInitialSocialCrawl = social?.lastSuccessAt == null;
+    const feedBase =
+      social?.profileUrl?.trim() ||
+      (social?.screenName ? `https://x.com/${social.screenName.replace(/^@/, '')}` : 'https://x.com');
 
-    const feedBase = webUrl;
     const ops: {
       updateOne: {
         filter: { sourceId: Types.ObjectId; itemKey: string };
@@ -448,19 +558,32 @@ export class FeedIngestService {
             return null;
           }
         })();
-      const itemKey = itemKeyFromEntry(feedBase, it.link, guid);
+      const itemKey = socialItemKey(guid, it.link) ?? itemKeyFromEntry(feedBase, it.link, guid);
       if (!itemKey || !linkResolved) {
         itemsSkipped += 1;
         continue;
       }
 
-      const titleRaw = stripTags(it.title.trim()) || '（无标题）';
-      const title = truncate(titleRaw, 500);
-      const snippet = stripTags((it.summary ?? '').trim());
-      const summary = normalizeSummaryForStore(snippet);
+      const title = ingestTitleFromString(it.title);
+      const summary = ingestSummaryFromString(it.summary ?? '');
+      if (!title || !summary) {
+        itemsSkipped += 1;
+        continue;
+      }
+      const socialMeta = classifySocialFeedItem({
+        platform: social?.platform ?? 'x',
+        postId: guid,
+        title,
+        summary,
+        sourceScreenName: social?.screenName,
+        social: it.social,
+      });
 
-      const publishedAt = coalescePublishedAtOrFallback(
-        capFuturePublishedAt(normalizePublishedAt(it.publishedAt, { now }), now),
+      const published = coalescePublishedAtWithPrecision(
+        capFuturePublishedAtWithPrecision(
+          normalizePublishedAtWithPrecision(it.publishedAt, { now }),
+          now,
+        ),
         now,
       );
 
@@ -473,9 +596,12 @@ export class FeedIngestService {
               itemKey,
               link: truncate(linkResolved, 2048),
               title,
-              summary,
-              publishedAt,
+              summary: truncate(summary, 50000),
+              publishedAt: published.date,
+              timePrecision: published.precision,
               guid: truncate(guid, 512),
+              social: socialMeta,
+              imageUrl: pickFirstHttpImage(it.mediaUrls),
             },
           },
           upsert: true,
@@ -488,249 +614,28 @@ export class FeedIngestService {
       const res = await this.feedItemModel.bulkWrite(ops, { ordered: false });
       upserted = res.upsertedCount ?? 0;
       await this.repairFuturePublishedAtForSource(sourceId, now);
-      await this.enqueueUpsertedItems(sourceId, res);
+      await this.enqueueUpsertedItems(
+        sourceId,
+        res,
+        isInitialSocialCrawl ? 'historical_backfill' : undefined,
+      );
     }
 
     const durationMs = Date.now() - started;
+    const latestPostId = this.maxPostIdFromItems(slice);
     this.logger.debug(
-      `爬虫 ingest：source=${dto.sourceId} run=${dto.crawlRunId} upsert 新建≈${upserted} 条操作，处理 ${ops.length} 条，跳过 ${itemsSkipped}，${durationMs}ms`,
+      `社交 ingest：source=${dto.sourceId} run=${dto.fetchRunId} upsert 新建≈${upserted} 条，${durationMs}ms`,
     );
 
     return {
       sourceId: dto.sourceId,
-      crawlRunId: dto.crawlRunId,
+      fetchRunId: dto.fetchRunId,
       upserted,
       itemsProcessed: ops.length,
       itemsSkipped,
       durationMs,
+      latestPostId,
     };
-  }
-
-  /** 单信源热点 API 轮询（source_poll 任务调用） */
-  async pollHotApiSourceById(sourceId: string): Promise<number> {
-    const oid = new Types.ObjectId(sourceId);
-    const row = await this.sourceModel
-      .findOne({
-        _id: oid,
-        kind: SOURCE_KIND.HOT_API,
-        enabled: true,
-        $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }],
-        'hot.url': { $exists: true, $ne: '' },
-      })
-      .select({ _id: 1, hot: 1, displayName: 1 })
-      .lean()
-      .exec();
-    if (!row?.hot?.url?.trim()) return 0;
-    const url = row.hot.url.trim();
-    const label = row.displayName?.trim() || sourceId;
-    try {
-      const mapper =
-        row.hot.mapper && typeof row.hot.mapper === 'object' && !Array.isArray(row.hot.mapper)
-          ? row.hot.mapper
-          : null;
-      const feedBase = this.hotFeedBase(url);
-      const items = await this.fetchHotApi(url, mapper);
-      const upserted = await this.ingestHotApiItems(oid, feedBase, items);
-      await this.sourceModel.updateOne({ _id: row._id }, { $set: { 'hot.lastPollAt': new Date() } }).exec();
-      return upserted;
-    } catch (e) {
-      this.logIngestFailure('HotAPI', oid, label, url, e);
-      throw e;
-    }
-  }
-
-  /** 管理员手动同步：为全部已启用 RSS / Hot API 信源入队 source_poll */
-  async enqueueManualSourcePolls(): Promise<{ enqueued: number; skipped: number }> {
-    const rows = await this.sourceModel
-      .find({
-        enabled: true,
-        kind: { $in: [SOURCE_KIND.RSS, SOURCE_KIND.HOT_API] },
-        $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }],
-      })
-      .select({ _id: 1, kind: 1, rss: 1 })
-      .lean()
-      .exec();
-    let enqueued = 0;
-    let skipped = 0;
-    for (const row of rows) {
-      const sourceId = String(row._id);
-      if (row.kind === SOURCE_KIND.RSS && row.rss?.feedUrl) {
-        const res = await this.scheduler.enqueue({
-          type: 'source_poll',
-          payload: { sourceId, kind: 'rss', feedUrl: row.rss.feedUrl },
-          trigger: 'manual',
-        });
-        if (res.skipped) skipped++;
-        else enqueued++;
-      } else if (row.kind === SOURCE_KIND.HOT_API) {
-        const res = await this.scheduler.enqueue({
-          type: 'source_poll',
-          payload: { sourceId, kind: 'hot_api' },
-          trigger: 'manual',
-        });
-        if (res.skipped) skipped++;
-        else enqueued++;
-      }
-    }
-    return { enqueued, skipped };
-  }
-
-  private hotFeedBase(hotUrl: string): string {
-    try {
-      const u = new URL(hotUrl);
-      return u.origin;
-    } catch {
-      return hotUrl;
-    }
-  }
-
-  private mapHotApiJson(json: unknown, mapper: HotApiMapperConfig): HotApiItem[] {
-    const itemsPath = (typeof mapper.itemsPath === 'string' && mapper.itemsPath.trim()) ? mapper.itemsPath.trim() : '$.items';
-    const titlePath = (typeof mapper.titlePath === 'string' && mapper.titlePath.trim()) ? mapper.titlePath.trim() : '$.title';
-    const urlPath = (typeof mapper.urlPath === 'string' && mapper.urlPath.trim()) ? mapper.urlPath.trim() : '$.url';
-    const idPath = (typeof mapper.idPath === 'string' && mapper.idPath.trim()) ? mapper.idPath.trim() : '$.id';
-    const pubDatePath = (typeof mapper.pubDatePath === 'string' && mapper.pubDatePath.trim()) ? mapper.pubDatePath.trim() : '$.pubDate';
-    const summaryPath = (typeof mapper.summaryPath === 'string' && mapper.summaryPath.trim()) ? mapper.summaryPath.trim() : '$.summary';
-
-    const arr = getByPath(json, itemsPath);
-    if (!Array.isArray(arr)) return [];
-    const out: HotApiItem[] = [];
-
-    for (let i = 0; i < arr.length && out.length < MAX_ITEMS_PER_FEED; i++) {
-      const it = arr[i];
-      if (!it || typeof it !== 'object') continue;
-      const title = stringifyTrimmed(getByPath(it, titlePath));
-      const url = stringifyTrimmed(getByPath(it, urlPath));
-      if (!title || !url) continue;
-      const idRaw = getByPath(it, idPath);
-      const pubRaw = getByPath(it, pubDatePath);
-      const summaryRaw = getByPath(it, summaryPath);
-      const summary = stringifyTrimmed(summaryRaw);
-      out.push({
-        title,
-        url,
-        ...(idRaw !== undefined && idRaw !== null && String(idRaw) !== '' ? { id: idRaw as string | number } : {}),
-        ...(pubRaw !== undefined ? { pubDate: pubRaw as number | string } : {}),
-        ...(summary ? { summary } : {}),
-      });
-    }
-    return out;
-  }
-
-  private coerceHotItems(out: unknown): HotApiItem[] {
-    const items =
-      Array.isArray(out)
-        ? out
-        : out && typeof out === 'object' && Array.isArray((out as { items?: unknown }).items)
-          ? (out as { items: unknown[] }).items
-          : [];
-    if (!Array.isArray(items)) return [];
-    const res: HotApiItem[] = [];
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (!it || typeof it !== 'object') continue;
-      const r = it as Record<string, unknown>;
-      const title = typeof r.title === 'string' ? r.title.trim() : '';
-      const url = typeof r.url === 'string' ? r.url.trim() : '';
-      if (!title || !url) continue;
-      const summary = typeof r.summary === 'string' ? r.summary : '';
-      res.push({
-        title,
-        url,
-        ...(r.id !== undefined && r.id !== null && String(r.id) !== '' ? { id: r.id as string | number } : {}),
-        ...(r.pubDate !== undefined ? { pubDate: r.pubDate as number | string } : {}),
-        ...(summary.trim() ? { summary } : {}),
-      });
-    }
-    return res;
-  }
-
-  private async fetchHotApi(hotUrl: string, mapper: HotApiMapperConfig | null): Promise<HotApiItem[]> {
-    const url = hotUrl.trim();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const res = await fetch(url, {
-        signal: controller.signal,
-        redirect: 'follow',
-        headers: {
-          accept: 'application/json',
-          'user-agent': RSS_FETCH_USER_AGENT,
-        },
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = (await res.json()) as unknown;
-      if (!mapper) return this.coerceHotItems(json);
-      return this.coerceHotItems(this.mapHotApiJson(json, mapper));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  private async ingestHotApiItems(
-    sourceId: Types.ObjectId,
-    feedBase: string,
-    items: HotApiItem[],
-  ): Promise<number> {
-    const now = new Date();
-    const ops: {
-      updateOne: {
-        filter: { sourceId: Types.ObjectId; itemKey: string };
-        update: { $setOnInsert: Record<string, unknown> };
-        upsert: boolean;
-      };
-    }[] = [];
-
-    const slice = items.slice(0, MAX_ITEMS_PER_FEED);
-    for (let i = 0; i < slice.length; i++) {
-      const it = slice[i]!;
-      const guid =
-        it.id !== undefined && it.id !== null && String(it.id) !== '' ? `hot:${sourceId.toString()}:${String(it.id)}` : '';
-      const linkResolved =
-        resolveItemLink(feedBase, it.url) ??
-        (() => {
-          try {
-            return new URL(it.url.trim()).toString();
-          } catch {
-            return null;
-          }
-        })();
-      const itemKey = itemKeyFromEntry(feedBase, it.url, guid);
-      if (!itemKey || !linkResolved) continue;
-
-      const titleRaw = stripTags((it.title ?? '').trim()) || '（无标题）';
-      const title = truncate(titleRaw, 500);
-      const summaryRaw = stripTags((it.summary ?? '').trim());
-      const summary = summaryRaw ? normalizeSummaryForStore(summaryRaw) : '';
-      const publishedAt = coalescePublishedAtOrFallback(
-        capFuturePublishedAt(normalizePublishedAt(it.pubDate, { now }), now),
-        now,
-      );
-
-      ops.push({
-        updateOne: {
-          filter: { sourceId, itemKey },
-          update: {
-            $setOnInsert: {
-              sourceId,
-              itemKey,
-              link: truncate(linkResolved, 2048),
-              title,
-              summary,
-              publishedAt,
-              guid: truncate(guid, 512),
-            },
-          },
-          upsert: true,
-        },
-      });
-    }
-
-    if (!ops.length) return 0;
-    const res = await this.feedItemModel.bulkWrite(ops, { ordered: false });
-    await this.repairFuturePublishedAtForSource(sourceId, now);
-    await this.enqueueUpsertedItems(sourceId, res, true);
-    return res.upsertedCount ?? 0;
   }
 
   private async repairFuturePublishedAtForSource(sourceId: Types.ObjectId, now: Date): Promise<void> {

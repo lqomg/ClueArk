@@ -1,24 +1,80 @@
-import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'crypto';
 
-const ALLOWED_MIME: Record<string, 'jpg' | 'png' | 'webp' | 'gif'> = {
+export type AvatarExt = 'jpg' | 'png' | 'webp' | 'gif' | 'ico';
+
+const ALLOWED_MIME: Record<string, AvatarExt> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'image/x-icon': 'ico',
+  'image/vnd.microsoft.icon': 'ico',
+  'image/ico': 'ico',
 };
 
-export function avatarExtForMime(mimetype: string): 'jpg' | 'png' | 'webp' | 'gif' | null {
-  return ALLOWED_MIME[mimetype] ?? null;
+const EXT_TO_MIME: Record<AvatarExt, string> = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  /** 通用 ICO MIME；上传时也可能是 image/vnd.microsoft.icon */
+  ico: 'image/x-icon',
+};
+
+export const SOURCE_AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+export function avatarExtForMime(mimetype: string): AvatarExt | null {
+  return ALLOWED_MIME[mimetype.toLowerCase().trim()] ?? null;
 }
 
-/** 仅允许当前用户目录下的上传路径，防止写入任意外链或他人文件路径 */
-export function assertSourceAvatarUrlOwned(userId: string, avatarUrl: string | null | undefined): void {
-  if (avatarUrl == null || avatarUrl === '') return;
-  if (avatarUrl.length > 512 || avatarUrl.includes('..')) {
-    throw new BadRequestException('invalid_avatar_url');
+/** multer fileFilter：已知图片 MIME，或 octet-stream（交给魔数校验） */
+export function isAllowedAvatarUploadMime(mimetype: string): boolean {
+  const m = mimetype.toLowerCase().trim();
+  if (!m || m === 'application/octet-stream') return true;
+  return avatarExtForMime(m) != null;
+}
+
+export function avatarMimeForExt(ext: AvatarExt): string {
+  return EXT_TO_MIME[ext];
+}
+
+/** 按文件头魔数识别图片类型，防止伪造 mimetype 写入任意内容 */
+export function sniffAvatarExt(buffer: Buffer): AvatarExt | null {
+  if (buffer.length < 12) return null;
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'png';
+  // RIFF....WEBP
+  if (
+    buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+    buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
+  ) {
+    return 'webp';
   }
-  const prefix = `/api/uploads/source-avatars/${userId}-`;
-  if (!avatarUrl.startsWith(prefix)) {
-    throw new BadRequestException('invalid_avatar_url');
+  // GIF87a / GIF89a
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) return 'gif';
+  // ICO：reserved=0, type=1 (ICON；type=2 为 CUR 光标，不收)
+  if (
+    buffer.length >= 6 &&
+    buffer[0] === 0x00 &&
+    buffer[1] === 0x00 &&
+    buffer[2] === 0x01 &&
+    buffer[3] === 0x00
+  ) {
+    const count = buffer[4] | (buffer[5] << 8);
+    if (count >= 1 && count <= 64) return 'ico';
   }
+  return null;
+}
+
+/** 内容寻址 key：同图同 key（幂等、可去重、可 immutable 缓存），跨环境共享 bucket 时天然一致 */
+export function buildSourceAvatarKey(buffer: Buffer, ext: AvatarExt): string {
+  const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 32);
+  return `source-avatars/${hash}.${ext}`;
+}
+
+const AVATAR_KEY_RE = /^source-avatars\/[a-f0-9]{32}\.(jpg|png|webp|gif|ico)$/;
+
+/** 校验导入/写入的 avatarKey 形态，防止任意路径/字符串入库 */
+export function isValidSourceAvatarKey(key: string): boolean {
+  return AVATAR_KEY_RE.test(key);
 }

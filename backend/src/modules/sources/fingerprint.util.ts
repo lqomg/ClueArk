@@ -1,7 +1,9 @@
 import { createHash } from 'crypto';
 import { SOURCE_KIND, type SourceKind } from './source-kind';
+import type { SocialPlatform } from './social-platform';
+import { SOCIAL_PLATFORM } from './social-platform';
 
-/** URL 指纹：去 hash；去掉常见跟踪参数；host 小写 */
+/** URL 指纹：去 hash；去掉常见跟踪参数；host 小写。 */
 export function fingerprintUrlKey(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -25,37 +27,61 @@ export function fingerprintUrlKey(raw: string): string | null {
 export function buildFingerprint(
   kind: SourceKind,
   input: {
-    webUrl?: string;
     rssFeedUrl?: string;
-    hotUrl?: string;
+    webUrl?: string;
+    socialPlatform?: SocialPlatform;
+    socialUserId?: string;
   },
 ): string | null {
-  if (kind === SOURCE_KIND.WEB) {
-    const key = input.webUrl ? fingerprintUrlKey(input.webUrl) : null;
-    return key ? `web|${key}` : null;
-  }
   if (kind === SOURCE_KIND.RSS) {
     const key = input.rssFeedUrl ? fingerprintUrlKey(input.rssFeedUrl) : null;
     return key ? `rss|${key}` : null;
   }
-  if (kind === SOURCE_KIND.HOT_API) {
-    const key = input.hotUrl ? fingerprintUrlKey(input.hotUrl) : null;
-    return key ? `hot|${key}` : null;
+
+  if (kind === SOURCE_KIND.WEB) {
+    const key = input.webUrl ? fingerprintUrlKey(input.webUrl) : null;
+    return key ? `web|${key}` : null;
   }
+
+  if (kind === SOURCE_KIND.SOCIAL) {
+    const platform = input.socialPlatform?.trim();
+    const userId = input.socialUserId?.trim();
+    if (!platform || !userId) return null;
+    return `social|${platform}|${userId}`;
+  }
+
   return null;
+}
+
+export function contentHash(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
 export function openUrlForSource(
   kind: SourceKind,
-  web?: { url?: string },
   rss?: { feedUrl?: string; siteUrl?: string },
-  hot?: { url?: string },
+  social?: { platform?: string; screenName?: string; profileUrl?: string },
+  web?: { url?: string },
 ): string {
-  if (kind === SOURCE_KIND.WEB && web?.url) return web.url;
   if (kind === SOURCE_KIND.RSS) {
     if (rss?.feedUrl) return rss.feedUrl;
     if (rss?.siteUrl) return rss.siteUrl;
   }
-  if (kind === SOURCE_KIND.HOT_API && hot?.url?.trim()) return hot.url.trim();
+
+  if (kind === SOURCE_KIND.SOCIAL) {
+    if (social?.profileUrl?.trim()) return social.profileUrl.trim();
+    const sn = social?.screenName?.replace(/^@/, '').trim();
+    if (!sn) return '';
+    const platform = social?.platform?.trim().toLowerCase();
+    if (platform === SOCIAL_PLATFORM.TRUTHSOCIAL) {
+      return `https://truthsocial.com/@${encodeURIComponent(sn)}`;
+    }
+    return `https://x.com/${encodeURIComponent(sn)}`;
+  }
+
+  if (kind === SOURCE_KIND.WEB) {
+    return web?.url?.trim() ?? '';
+  }
+
   return '';
 }

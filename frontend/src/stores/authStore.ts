@@ -3,12 +3,12 @@ import type { UserRole } from '@/constants/user-role';
 import { normalizeUserTimeZone } from '@/lib/datetime';
 import { normalizeLocale, type WebSupportedLocale } from '@/lib/localeStorage';
 import type { AuthTokenResponse } from '@/pages/auth/types';
-
-const STORAGE_KEY = 'clueark_auth';
-
+import { useNotificationUnreadStore } from '@/stores/notificationUnreadStore';
+import { getAuthStorage, type AuthStorageData } from '@/lib/authStorage';
 export interface AuthUser {
   id: string;
-  email: string;
+  email?: string;
+  phone?: string;
   username: string;
   timeZone: string;
   locale: WebSupportedLocale;
@@ -19,15 +19,17 @@ export interface AuthUser {
 interface AuthState {
   token: string | null;
   user: AuthUser | null;
-  setSession: (token: string, user: AuthUser) => void;
-  patchUser: (patch: Partial<Pick<AuthUser, 'username' | 'email' | 'timeZone' | 'locale'>>) => void;
+  impersonation: boolean;
+  setSession: (token: string, user: AuthUser, opts?: { impersonation?: boolean }) => void;
+  patchUser: (patch: Partial<Pick<AuthUser, 'username' | 'email' | 'phone' | 'timeZone' | 'locale'>>) => void;
   clear: () => void;
   hydrate: () => void;
 }
 
 export function normalizeAuthUser(partial: {
   id: string;
-  email: string;
+  email?: string;
+  phone?: string;
   username: string;
   timeZone?: string | null;
   locale?: string | null;
@@ -36,6 +38,7 @@ export function normalizeAuthUser(partial: {
   return {
     id: partial.id,
     email: partial.email,
+    phone: partial.phone,
     username: partial.username,
     role: partial.role,
     timeZone: normalizeUserTimeZone(partial.timeZone),
@@ -48,6 +51,7 @@ export function authUserFromTokenResponse(data: AuthTokenResponse): AuthUser {
   return normalizeAuthUser({
     id: uid,
     email: data.user.email,
+    phone: data.user.phone,
     username: data.user.username,
     role: data.user.role,
     timeZone: data.user.timeZone,
@@ -55,31 +59,39 @@ export function authUserFromTokenResponse(data: AuthTokenResponse): AuthUser {
   });
 }
 
-function readStorage(): { token: string | null; user: AuthUser | null } {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { token: null, user: null };
-    const parsed = JSON.parse(raw) as {
-      token?: string;
-      user?: Partial<AuthUser> & { id?: string };
-    };
-    if (!parsed?.token || !parsed?.user?.id || !parsed.user.email || !parsed.user.username) {
-      return { token: null, user: null };
-    }
-    return {
-      token: parsed.token,
-      user: normalizeAuthUser({
-        id: parsed.user.id,
-        email: parsed.user.email,
-        username: parsed.user.username,
-        role: parsed.user.role,
-        timeZone: parsed.user.timeZone,
-        locale: parsed.user.locale,
-      }),
-    };
-  } catch {
-    return { token: null, user: null };
-  }
+function readStorage(): { token: string | null; user: AuthUser | null; impersonation: boolean } {
+  const data = getAuthStorage().read();
+  if (!data) return { token: null, user: null, impersonation: false };
+  return {
+    token: data.token,
+    impersonation: data.impersonation === true,
+    user: normalizeAuthUser({
+      id: data.user.id,
+      email: data.user.email,
+      phone: data.user.phone,
+      username: data.user.username,
+      role: data.user.role as UserRole | undefined,
+      timeZone: data.user.timeZone,
+      locale: data.user.locale,
+    }),
+  };
+}
+
+function writeStorage(token: string, user: AuthUser, impersonation: boolean): void {
+  const payload: AuthStorageData = {
+    token,
+    impersonation: impersonation || undefined,
+    user: {
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      username: user.username,
+      role: user.role,
+      timeZone: user.timeZone,
+      locale: user.locale,
+    },
+  };
+  getAuthStorage().write(payload);
 }
 
 const initial = readStorage();
@@ -87,24 +99,40 @@ const initial = readStorage();
 export const useAuthStore = create<AuthState>((set) => ({
   token: initial.token,
   user: initial.user,
-  setSession: (token, user) => {
+  impersonation: initial.impersonation,
+  setSession: (token, user, opts) => {
     const normalized = normalizeAuthUser(user);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, user: normalized }));
-    set({ token, user: normalized });
+    const impersonation = opts?.impersonation === true;
+    writeStorage(token, normalized, impersonation);
+    set({ token, user: normalized, impersonation });
   },
   patchUser: (patch) =>
     set((s) => {
       if (!s.user || !s.token) return s;
       const user = normalizeAuthUser({ ...s.user, ...patch });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: s.token, user }));
+      writeStorage(s.token, user, s.impersonation);
       return { user };
     }),
   clear: () => {
-    localStorage.removeItem(STORAGE_KEY);
-    set({ token: null, user: null });
+    getAuthStorage().clear();
+    useNotificationUnreadStore.getState().reset();
+    void import('@/pages/app/home/homeFeedSession').then(({ clearHomeFeedSession }) => {
+      clearHomeFeedSession();
+    });
+    void import('@/stores/hengChatStore').then(({ useHengChatStore }) => {
+      useHengChatStore.setState({
+        session: null,
+        live: null,
+        draft: '',
+        error: null,
+        restoring: false,
+        busy: false,
+      });
+    });
+    set({ token: null, user: null, impersonation: false });
   },
   hydrate: () => {
-    const { token, user } = readStorage();
-    set({ token, user });
+    const { token, user, impersonation } = readStorage();
+    set({ token, user, impersonation });
   },
 }));

@@ -1,56 +1,72 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { JobSchedulerService } from './job-scheduler.service';
+import { Injectable, Optional } from '@nestjs/common';
+import { SystemSettingsService } from '../system-settings/system-settings.service';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { FeedIngestService } from '../feed-items/feed-ingest.service';
-import { FeedLlmEnrichService } from '../feed-items/feed-llm-enrich.service';
-import { DevelopmentsLocalizeJobService } from '../developments/developments-localize-job.service';
 import { MonitorPipelineService } from '../monitor-pipeline/monitor-pipeline.service';
-import { MonitorSnapshotService } from '../monitors/monitor-snapshot.service';
-import { MonitorsService } from '../monitors/monitors.service';
+import { IntelAgentService } from '../intel-agent/intel-agent.service';
+import { CreationBaselineService } from '../intel-agent/alert/creation-baseline.service';
 import { Source, SourceDocument } from '../sources/schemas/source.schema';
-import { clampPollIntervalSec, pollIntervalBoundsFromConfig } from '../sources/source-poll-interval.util';
-import { LoggerService } from '../logger';
+import { pollIntervalBounds, resolveEffectivePollIntervalSec } from '../sources/source-poll-interval.util';
+import { PushNotificationService } from '../intel-agent/notifications/push-notification.service';
+import { EmailAlertNotificationService } from '../intel-agent/notifications/email-alert-notification.service';
+import { DevelopmentsLocalizeJobService } from '../intel-agent/developments/developments-localize-job.service';
+import { EvidenceImageService } from '../feed-items/evidence-image.service';
+import { MonitorCoverageRepairService } from '../monitors/monitor-coverage-repair.service';
+import { SocialFetchService } from '../twidata/social-fetch.service';
 import type {
-  ComputeSnapshotPayload,
-  CrawlWebPayload,
-  EnrichItemPayload,
-  LocalizeDevelopmentsPayload,
+  CrawlSocialPayload,
+  ItemReadyPayload,
   ProcessNewItemPayload,
   ReindexMonitorPayload,
-  CreateMonitorPayload,
-  RunBriefPayload,
+  ReindexFeedEmbeddingsPayload,
+  SendPushPayload,
+  SendEmailPayload,
+  LocalizeDevelopmentsPayload,
+  ExtractEvidenceImagePayload,
+  MonitorCoverageRepairPayload,
   SourcePollPayload,
 } from './job.types';
 
 @Injectable()
 export class JobHandlerService {
-  private readonly logger: LoggerService;
-
   constructor(
     @InjectModel(Source.name) private readonly sourceModel: Model<SourceDocument>,
     private readonly ingest: FeedIngestService,
     private readonly pipeline: MonitorPipelineService,
-    private readonly enrich: FeedLlmEnrichService,
-    private readonly localizeDevelopments: DevelopmentsLocalizeJobService,
-    private readonly snapshots: MonitorSnapshotService,
-    private readonly monitors: MonitorsService,
-    private readonly config: ConfigService,
-    loggerService: LoggerService,
-  ) {
-    this.logger = loggerService.createLogger(JobHandlerService.name);
-  }
+    private readonly intelAgent: IntelAgentService,
+    private readonly pushNotifications: PushNotificationService,
+    private readonly emailAlerts: EmailAlertNotificationService,
+    private readonly localizeJob: DevelopmentsLocalizeJobService,
+    private readonly scheduler: JobSchedulerService,
+    private readonly systemSettings: SystemSettingsService,
+    private readonly evidenceImage: EvidenceImageService,
+    private readonly coverageRepair: MonitorCoverageRepairService,
+    private readonly socialFetch: SocialFetchService,
+    @Optional() private readonly creationBaseline?: CreationBaselineService,
+  ) {}
 
-  private clampPollSec(raw: number | undefined): number {
-    const b = pollIntervalBoundsFromConfig((k) => this.config.get(k));
-    return clampPollIntervalSec(raw, b.min, b.max, b.def);
+  private pollBounds() {
+    const sp = this.systemSettings.getCached().sourcePoll;
+    return pollIntervalBounds({
+      defaultSec: sp.defaultSec,
+      unmonitoredDefaultSec: sp.unmonitoredDefaultSec,
+    });
   }
 
   private async touchSourcePollSchedule(sourceId: string): Promise<void> {
-    const src = await this.sourceModel.findById(sourceId).select({ pollIntervalSec: 1 }).exec();
+    const src = await this.sourceModel
+      .findById(sourceId)
+      .select({ pollIntervalSec: 1, monitoredByCount: 1 })
+      .exec();
     if (!src) return;
     const now = new Date();
-    const intervalSec = this.clampPollSec(src.pollIntervalSec ?? undefined);
+    const intervalSec = resolveEffectivePollIntervalSec({
+      pollIntervalSec: src.pollIntervalSec,
+      monitoredByCount: src.monitoredByCount,
+      bounds: this.pollBounds(),
+    });
     const next = new Date(Date.now() + intervalSec * 1000);
     await this.sourceModel
       .updateOne({ _id: src._id }, { $set: { lastPolledAt: now, nextPollAt: next } })
@@ -60,64 +76,121 @@ export class JobHandlerService {
   async handleSourcePoll(payload: SourcePollPayload): Promise<Record<string, unknown>> {
     const { sourceId, kind } = payload;
     let upserted = 0;
-    if (kind === 'rss' && payload.feedUrl) {
-      upserted = await this.ingest.ingestOneSource(
-        new Types.ObjectId(sourceId),
-        payload.feedUrl,
-      );
-    } else if (kind === 'hot_api') {
-      upserted = await this.ingest.pollHotApiSourceById(sourceId);
+    try {
+      if (kind === 'rss' && payload.feedUrl) {
+        upserted = await this.ingest.ingestOneSource(
+          new Types.ObjectId(sourceId),
+          payload.feedUrl,
+        );
+      } else if (kind === 'web' && payload.web?.url) {
+        upserted = await this.ingest.ingestOneWebSource(
+          new Types.ObjectId(sourceId),
+          payload.web,
+        );
+      }
+      return { upserted, kind, sourceId };
+    } finally {
+      await this.touchSourcePollSchedule(sourceId);
     }
-    await this.touchSourcePollSchedule(sourceId);
-    return { upserted, kind, sourceId };
   }
 
   async handleProcessNewItem(
     payload: ProcessNewItemPayload,
     mongoJobId: string,
   ): Promise<Record<string, unknown>> {
-    await this.pipeline.processNewItem(payload.feedItemId, payload.sourceId, mongoJobId);
+    await this.pipeline.processNewItem(payload.feedItemId, payload.sourceId, mongoJobId, {
+      notificationMode: payload.notificationMode,
+    });
     return { feedItemId: payload.feedItemId, sourceId: payload.sourceId };
   }
 
-  async handleReindexMonitor(payload: ReindexMonitorPayload): Promise<Record<string, unknown>> {
-    await this.pipeline.reindexMonitor(payload.monitorId, payload.backfill !== false);
-    return { monitorId: payload.monitorId, backfill: payload.backfill !== false };
+  async handleItemReady(
+    payload: ItemReadyPayload,
+    mongoJobId: string,
+  ): Promise<Record<string, unknown>> {
+    await this.intelAgent.processItemReady(payload, mongoJobId);
+    return {
+      feedItemId: payload.feedItemId,
+      sourceId: payload.sourceId,
+      clusterId: payload.clusterId,
+    };
   }
 
-  async handleCreateMonitor(payload: CreateMonitorPayload): Promise<Record<string, unknown>> {
-    await this.monitors.processCreateMonitorJob(payload.monitorId, payload.userId, payload.topic);
-    return { monitorId: payload.monitorId };
+  async handleReindexMonitor(
+    payload: ReindexMonitorPayload,
+    _mongoJobId?: string,
+  ): Promise<Record<string, unknown>> {
+    if (payload.settleCatchup && this.creationBaseline) {
+      const settled = await this.creationBaseline.settleCatchup(payload.monitorId);
+      return {
+        monitorId: payload.monitorId,
+        settleCatchup: true,
+        ...settled,
+      };
+    }
+    const backfill = payload.backfill !== false;
+    await this.pipeline.reindexMonitor(payload.monitorId, backfill);
+    let rematch: { rematchCandidates: number; rematchEnqueued: number } | undefined;
+    if (backfill) {
+      // 历史补跑写卡：原先只补 embedding，未接到 intel rematch（注释承诺未落地）
+      rematch = await this.intelAgent.rematchHistoricalItemsForMonitor(
+        payload.monitorId,
+        _mongoJobId,
+      );
+    }
+    return {
+      monitorId: payload.monitorId,
+      backfill,
+      ...(rematch ?? {}),
+    };
   }
 
-  async handleEnrichItem(payload: EnrichItemPayload): Promise<Record<string, unknown>> {
-    await this.enrich.enrichOneById(payload.feedItemId);
-    return { feedItemId: payload.feedItemId };
+  async handleReindexFeedEmbeddings(
+    payload: ReindexFeedEmbeddingsPayload,
+    mongoJobId?: string,
+  ): Promise<Record<string, unknown>> {
+    const batch = await this.pipeline.reindexFeedEmbeddingsBatch(payload);
+    if (batch.hasMore && batch.nextAfterId) {
+      await this.scheduler.enqueueReindexFeedEmbeddings(
+        {
+          publishedAfter: payload.publishedAfter,
+          publishedBefore: payload.publishedBefore,
+          batchLimit: payload.batchLimit,
+          afterId: batch.nextAfterId,
+        },
+        { trigger: 'pipeline', parentJobId: mongoJobId },
+      );
+    }
+    return { ...batch };
   }
 
   async handleLocalizeDevelopments(
     payload: LocalizeDevelopmentsPayload,
   ): Promise<Record<string, unknown>> {
-    return this.localizeDevelopments.runFromJob(payload);
+    return this.localizeJob.runFromJob(payload);
   }
 
-  async handleComputeSnapshot(payload: ComputeSnapshotPayload): Promise<Record<string, unknown>> {
-    await this.snapshots.computeSnapshot(payload.monitorId, payload.recentHours);
-    return { monitorId: payload.monitorId, recentHours: payload.recentHours };
+  async handleExtractEvidenceImage(
+    payload: ExtractEvidenceImagePayload,
+  ): Promise<Record<string, unknown>> {
+    return this.evidenceImage.extractForFeedItem(payload.feedItemId);
   }
 
-  async handleRunBrief(payload: RunBriefPayload, mongoJobId: string): Promise<Record<string, unknown>> {
-    await this.monitors.runBriefForMonitorId(
-      payload.monitorId,
-      payload.profileId,
-      mongoJobId,
-      payload.locale,
-    );
-    return { monitorId: payload.monitorId, profileId: payload.profileId, locale: payload.locale };
+  async handleMonitorCoverageRepair(
+    payload: MonitorCoverageRepairPayload,
+  ): Promise<Record<string, unknown>> {
+    return this.coverageRepair.repair(payload.monitorId);
   }
 
-  /** crawl_web 由 crawler 进程执行，backend 不应调用 */
-  handleCrawlWeb(_payload: CrawlWebPayload): never {
-    throw new Error('crawl_web must run on crawler worker');
+  async handleSendPush(payload: SendPushPayload): Promise<Record<string, unknown>> {
+    return this.pushNotifications.sendAlertPush(payload);
+  }
+
+  async handleSendEmail(payload: SendEmailPayload): Promise<Record<string, unknown>> {
+    return this.emailAlerts.sendAlertEmail(payload);
+  }
+
+  async handleCrawlSocial(payload: CrawlSocialPayload): Promise<Record<string, unknown>> {
+    return this.socialFetch.runCrawlSocial(payload);
   }
 }

@@ -20,8 +20,8 @@ RUN npm run build
 # 生产环境镜像
 FROM node:22-alpine
 
-# 安装 dumb-init 和 wget（用于健康检查）
-RUN apk add --no-cache dumb-init wget
+# dumb-init / wget：健康检查；fontconfig + 文泉驿：专题封面 SVG→PNG 中文渲染
+RUN apk add --no-cache dumb-init wget fontconfig font-wqy-zenhei
 
 # 设置工作目录
 WORKDIR /app

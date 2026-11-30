@@ -38,6 +38,9 @@ export function setAdminLocale(locale: AdminSupportedLocale): void {
   }
 }
 
-export function adminLocaleToAcceptLanguage(locale: AdminSupportedLocale): string {
-  return locale;
-}
+export const ADMIN_LOCALE_OPTIONS: Array<{ value: AdminSupportedLocale; label: string }> = [
+  { value: 'en', label: 'English' },
+  { value: 'zh-CN', label: '简体中文' },
+  { value: 'ja', label: '日本語' },
+  { value: 'ko', label: '한국어' },
+];

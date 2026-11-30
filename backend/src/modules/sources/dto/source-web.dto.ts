@@ -1,21 +1,53 @@
-import { IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
-import { SourceWebCrawlSelectorsDto } from './source-web-crawl-selectors.dto';
+import { IsArray, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { SOURCE_WEB_MODES, type SourceWebMode } from '../source-web';
 
 export class SourceWebDto {
   @IsString()
   @MinLength(8)
   @MaxLength(2048)
-  url!: string;
+  url: string;
 
   @IsOptional()
   @IsString()
-  @MinLength(8)
-  @MaxLength(2048)
-  crawlListUrl?: string;
+  @IsIn([...SOURCE_WEB_MODES])
+  mode?: SourceWebMode;
 
   @IsOptional()
-  @ValidateNested()
-  @Type(() => SourceWebCrawlSelectorsDto)
-  crawlSelectors?: SourceWebCrawlSelectorsDto;
+  @IsString()
+  @MaxLength(300)
+  listItemSelector?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  linkSelector?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  titleSelector?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  summarySelector?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  publishedAtSelector?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  includePatterns?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  excludePatterns?: string[];
 }
+
+export class SourceWebPatchDto extends SourceWebDto {}

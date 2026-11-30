@@ -9,12 +9,17 @@
     "login_otp": "验证码登录",
     "password_reset": "重置密码"
   },
-  "otpTextHeader": "【ClueArk · 线索方舟】{headline}",
+  "otpTextHeader": "【ClueArk · 观枢】{headline}",
   "otpCodeLine": "您的验证码：{code}（15 分钟内有效）",
-  "otpTextFooter": "线索方舟用于聚合 RSS、网页与热点等公开信源，支持话题监控与情报浏览。如非本人操作，请忽略本邮件。",
+  "otpTextFooter": "观枢用于聚合 RSS 与社交账号等公开信源，支持话题监控与情报浏览。如非本人操作，请忽略本邮件。",
   "otpTextAuto": "此为系统自动发送，请勿直接回复。",
   "otpHtmlIntro": "您正在完成身份验证。请在 <strong style=\"color:#0f172a;\">15 分钟</strong> 内输入下方验证码。如非本人操作，请忽略本邮件。",
-  "otpHtmlAboutTitle": "关于线索方舟",
-  "otpHtmlAboutBody": "面向个人与团队的公开信源聚合与话题监控工具，便于在同一信源池上浏览、筛选与跟进线索。",
-  "otpHtmlAuto": "系统自动发送 · 请勿回复"
+  "otpHtmlAboutTitle": "关于观枢",
+  "otpHtmlAboutBody": "要事不偏，进展可跟，提醒即达 —— 围绕话题监控聚合公开信源，在同一信源池上浏览、筛选与跟进线索。",
+  "otpHtmlAuto": "系统自动发送 · 请勿回复",
+  "alertSubject": "【观枢】{monitorTitle} · {title}",
+  "alertTextBody": "{monitorTitle}\n\n{title}\n\n{body}\n\n打开查看：{link}\n\n此为系统自动发送，请勿直接回复。可在专题设置中关闭邮件提醒。",
+  "alertHtmlEyebrow": "观枢 · 专题提醒",
+  "alertHtmlCta": "打开进展",
+  "alertHtmlFooter": "可在专题设置中关闭邮件提醒。系统自动发送 · 请勿回复"
 }

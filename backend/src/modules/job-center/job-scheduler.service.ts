@@ -1,13 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { LoggerService } from '../logger';
 import {
-  CRAWL_ONLY_JOB_TYPES,
   JOB_QUEUE_ATTEMPTS,
+  JOB_CRAWL_SOCIAL_ATTEMPTS,
+  JOB_CRAWL_SOCIAL_BACKOFF_MS,
+  JOB_ITEM_READY_ATTEMPTS,
+  JOB_ITEM_READY_BACKOFF_MS,
+  JOB_SEND_PUSH_ATTEMPTS,
+  JOB_SEND_PUSH_BACKOFF_MS,
+  JOB_SEND_EMAIL_ATTEMPTS,
+  JOB_SEND_EMAIL_BACKOFF_MS,
+  JOB_LOCALIZE_DEVELOPMENTS_ATTEMPTS,
+  JOB_LOCALIZE_DEVELOPMENTS_BACKOFF_MS,
+  JOB_EXTRACT_EVIDENCE_IMAGE_ATTEMPTS,
+  JOB_EXTRACT_EVIDENCE_IMAGE_BACKOFF_MS,
   JOB_TYPE_TO_BULL_NAME,
   JOB_TYPE_TO_QUEUE,
+  defaultJobPriorityForType,
 } from './job.constants';
 import { buildDedupeKey, extractIndexFields } from './job-dedupe.util';
 import { JobQueueAdapter } from './job-queue.adapter';
@@ -24,18 +35,13 @@ export class JobSchedulerService {
     @InjectModel(Job.name) private readonly jobModel: Model<JobDocument>,
     private readonly adapter: JobQueueAdapter,
     private readonly lifecycle: JobLifecycleService,
-    private readonly config: ConfigService,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.createLogger(JobSchedulerService.name);
   }
 
-  private workerKindFor(type: EnqueueInput['type']): WorkerKind {
-    return CRAWL_ONLY_JOB_TYPES.has(type) ? 'crawler' : 'backend';
-  }
-
   async enqueue(input: EnqueueInput): Promise<EnqueueResult> {
-    const dedupeKey = buildDedupeKey(input, this.config);
+    const dedupeKey = buildDedupeKey(input);
     if (dedupeKey) {
       const existing = await this.jobModel
         .findOne({ dedupeKey, status: { $in: [...ACTIVE_JOB_STATUSES] } })
@@ -53,37 +59,75 @@ export class JobSchedulerService {
     const queue = JOB_TYPE_TO_QUEUE[input.type];
     const bullName = JOB_TYPE_TO_BULL_NAME[input.type];
     const idx = extractIndexFields(input.type, input.payload as Record<string, unknown>);
-    const priority = input.priority ?? 0;
-    const scheduledAt = input.scheduledAt ?? new Date();
-    const workerKind = this.workerKindFor(input.type);
+    const priority = input.priority ?? defaultJobPriorityForType(input.type);
+    const scheduledAt =
+      input.scheduledAt ??
+      (input.delayMs && input.delayMs > 0
+        ? new Date(Date.now() + Math.floor(input.delayMs))
+        : new Date());
+    const workerKind: WorkerKind = 'backend';
+    const maxAttempts =
+      input.maxAttempts ??
+      (input.type === 'crawl_social'
+        ? JOB_CRAWL_SOCIAL_ATTEMPTS
+        : input.type === 'item_ready'
+          ? JOB_ITEM_READY_ATTEMPTS
+          : input.type === 'send_push'
+            ? JOB_SEND_PUSH_ATTEMPTS
+            : input.type === 'send_email'
+              ? JOB_SEND_EMAIL_ATTEMPTS
+              : input.type === 'localize_developments'
+                ? JOB_LOCALIZE_DEVELOPMENTS_ATTEMPTS
+                : input.type === 'extract_evidence_image'
+                      ? JOB_EXTRACT_EVIDENCE_IMAGE_ATTEMPTS
+                      : JOB_QUEUE_ATTEMPTS);
 
-    const doc = await this.jobModel.create({
-      type: input.type,
-      status: 'pending',
-      queue,
-      trigger: input.trigger,
-      payload: input.payload,
-      dedupeKey,
-      bullJobId: null,
-      parentJobId: input.parentJobId && Types.ObjectId.isValid(input.parentJobId)
-        ? new Types.ObjectId(input.parentJobId)
-        : null,
-      sourceId: idx.sourceId ? new Types.ObjectId(idx.sourceId) : null,
-      monitorId: idx.monitorId ? new Types.ObjectId(idx.monitorId) : null,
-      feedItemId: idx.feedItemId ? new Types.ObjectId(idx.feedItemId) : null,
-      userId: null,
-      attempts: 0,
-      maxAttempts: JOB_QUEUE_ATTEMPTS,
-      priority,
-      resultSummary: null,
-      errorMessage: '',
-      workerKind,
-      scheduledAt,
-      queuedAt: null,
-      startedAt: null,
-      completedAt: null,
-      durationMs: null,
-    });
+    let doc: JobDocument;
+    try {
+      doc = await this.jobModel.create({
+        type: input.type,
+        status: 'pending',
+        queue,
+        trigger: input.trigger,
+        payload: input.payload,
+        dedupeKey,
+        bullJobId: null,
+        parentJobId: input.parentJobId && Types.ObjectId.isValid(input.parentJobId)
+          ? new Types.ObjectId(input.parentJobId)
+          : null,
+        sourceId: idx.sourceId ? new Types.ObjectId(idx.sourceId) : null,
+        monitorId: idx.monitorId ? new Types.ObjectId(idx.monitorId) : null,
+        feedItemId: idx.feedItemId ? new Types.ObjectId(idx.feedItemId) : null,
+        userId: null,
+        attempts: 0,
+        maxAttempts,
+        priority,
+        resultSummary: null,
+        errorMessage: '',
+        workerKind,
+        scheduledAt,
+        queuedAt: null,
+        startedAt: null,
+        completedAt: null,
+        durationMs: null,
+      });
+    } catch (e: unknown) {
+      // E11000: unique partial index on dedupeKey — 并发 enqueue 的另一个调用已先创建
+      if ((e as { code?: number })?.code === 11000 && dedupeKey) {
+        const existing = await this.jobModel
+          .findOne({ dedupeKey, status: { $in: [...ACTIVE_JOB_STATUSES] } })
+          .select({ _id: 1 })
+          .lean()
+          .exec();
+        if (existing) {
+          this.logger.debug(
+            `event=job_skip_dedupe_race type=${input.type} dedupeKey=${dedupeKey} existingJobId=${String(existing._id)}`,
+          );
+          return { jobId: String(existing._id), skipped: true };
+        }
+      }
+      throw e;
+    }
 
     const mongoJobId = String(doc._id);
 
@@ -92,7 +136,26 @@ export class JobSchedulerService {
         queue,
         bullName,
         { mongoJobId, ...input.payload },
-        { jobId: mongoJobId, priority },
+        {
+          jobId: mongoJobId,
+          priority,
+          attempts: maxAttempts,
+          delayMs: input.delayMs,
+          backoffMs:
+            input.type === 'crawl_social'
+              ? JOB_CRAWL_SOCIAL_BACKOFF_MS
+              : input.type === 'item_ready'
+                ? JOB_ITEM_READY_BACKOFF_MS
+                : input.type === 'send_push'
+                  ? JOB_SEND_PUSH_BACKOFF_MS
+                  : input.type === 'send_email'
+                    ? JOB_SEND_EMAIL_BACKOFF_MS
+                    : input.type === 'localize_developments'
+                      ? JOB_LOCALIZE_DEVELOPMENTS_BACKOFF_MS
+                      : input.type === 'extract_evidence_image'
+                            ? JOB_EXTRACT_EVIDENCE_IMAGE_BACKOFF_MS
+                            : undefined,
+        },
       );
       await this.lifecycle.markQueued(mongoJobId, mongoJobId);
       this.logger.debug(
@@ -115,25 +178,65 @@ export class JobSchedulerService {
   async enqueueProcessNewItem(
     feedItemId: string,
     sourceId: string,
-    opts: { trigger: EnqueueInput['trigger']; parentJobId?: string },
+    opts: {
+      trigger: EnqueueInput['trigger'];
+      parentJobId?: string;
+      notificationMode?: 'realtime' | 'historical_backfill';
+    },
   ): Promise<EnqueueResult> {
     return this.enqueue({
       type: 'process_new_item',
-      payload: { feedItemId, sourceId },
+      payload: {
+        feedItemId,
+        sourceId,
+        ...(opts.notificationMode ? { notificationMode: opts.notificationMode } : {}),
+      },
       trigger: opts.trigger,
       parentJobId: opts.parentJobId,
     });
   }
 
-  async enqueueEnrichItem(
-    feedItemId: string,
+  async enqueueItemReady(
+    payload: import('./job.types').ItemReadyPayload,
     opts: { trigger: EnqueueInput['trigger']; parentJobId?: string },
   ): Promise<EnqueueResult> {
     return this.enqueue({
-      type: 'enrich_item',
-      payload: { feedItemId },
+      type: 'item_ready',
+      payload,
       trigger: opts.trigger,
       parentJobId: opts.parentJobId,
+    });
+  }
+
+  async enqueueReindexMonitor(
+    monitorId: string,
+    backfill = true,
+    opts?: {
+      trigger?: EnqueueInput['trigger'];
+      parentJobId?: string;
+    },
+  ): Promise<EnqueueResult> {
+    return this.enqueue({
+      type: 'reindex_monitor',
+      payload: {
+        monitorId,
+        backfill,
+      },
+      trigger: opts?.trigger ?? 'api',
+      parentJobId: opts?.parentJobId,
+    });
+  }
+
+  async enqueueReindexFeedEmbeddings(
+    payload: import('./job.types').ReindexFeedEmbeddingsPayload = {},
+    opts?: { trigger?: EnqueueInput['trigger']; parentJobId?: string },
+  ): Promise<EnqueueResult> {
+    return this.enqueue({
+      type: 'reindex_feed_embeddings',
+      payload,
+      trigger: opts?.trigger ?? 'manual',
+      parentJobId: opts?.parentJobId,
+      dedupeKey: `reindex_feed_emb:${payload.publishedAfter ?? 'default'}:${payload.afterId ?? 'start'}`,
     });
   }
 
@@ -144,6 +247,7 @@ export class JobSchedulerService {
       trigger?: EnqueueInput['trigger'];
       developmentIds?: string[];
       recentLimit?: number;
+      /** 单条进展原文指纹；用于改写后绕过去重 */
       sourceHash?: string;
     },
   ): Promise<EnqueueResult> {
@@ -169,67 +273,55 @@ export class JobSchedulerService {
         ...(recentLimit && recentLimit > 0 ? { recentLimit } : {}),
         ...(ids.length === 1 && sourceHash ? { sourceHash } : {}),
       },
-      trigger: opts?.trigger ?? 'pipeline',
+      trigger: opts?.trigger ?? 'intel',
+      maxAttempts: JOB_LOCALIZE_DEVELOPMENTS_ATTEMPTS,
     });
   }
 
-  async enqueueComputeSnapshot(
-    monitorId: string,
-    recentHours?: number,
-    priority = 0,
-    opts?: { trigger?: EnqueueInput['trigger']; parentJobId?: string },
+  async enqueueExtractEvidenceImage(
+    feedItemId: string,
+    opts?: { delayMs?: number },
   ): Promise<EnqueueResult> {
-    const rh =
-      recentHours ?? (Number(this.config.get('MONITOR_SNAPSHOT_DEFAULT_RECENT_HOURS')) || 720);
     return this.enqueue({
-      type: 'compute_snapshot',
-      payload: { monitorId, recentHours: rh },
-      trigger: opts?.trigger ?? 'pipeline',
-      priority,
-      parentJobId: opts?.parentJobId,
+      type: 'extract_evidence_image',
+      payload: { feedItemId },
+      trigger: 'pipeline',
+      delayMs: opts?.delayMs,
+      maxAttempts: JOB_EXTRACT_EVIDENCE_IMAGE_ATTEMPTS,
     });
   }
 
-  async enqueueReindexMonitor(
-    monitorId: string,
-    backfill = true,
-    opts?: { trigger?: EnqueueInput['trigger']; parentJobId?: string },
-  ): Promise<EnqueueResult> {
-    return this.enqueue({
-      type: 'reindex_monitor',
-      payload: { monitorId, backfill },
-      trigger: opts?.trigger ?? 'api',
-      parentJobId: opts?.parentJobId,
-    });
-  }
+  /**
+   * 监控软删：取消尚未执行的 monitor 级任务，并从 BullMQ 移除（active 任务由 handler 内 deletedAt 检查跳过）。
+   */
+  async cancelPendingForMonitor(monitorId: string): Promise<{ cancelled: number; bullRemoved: number }> {
+    if (!Types.ObjectId.isValid(monitorId)) {
+      return { cancelled: 0, bullRemoved: 0 };
+    }
+    const oid = new Types.ObjectId(monitorId);
+    const rows = await this.jobModel
+      .find({
+        monitorId: oid,
+        status: { $in: ['pending', 'queued'] },
+      })
+      .select({ _id: 1, queue: 1 })
+      .lean()
+      .exec();
 
-  async enqueueCreateMonitor(
-    monitorId: string,
-    userId: string,
-    topic: string,
-    opts?: { trigger?: EnqueueInput['trigger'] },
-  ): Promise<EnqueueResult> {
-    return this.enqueue({
-      type: 'create_monitor',
-      payload: { monitorId, userId, topic },
-      trigger: opts?.trigger ?? 'api',
-      priority: 2,
-    });
-  }
+    let cancelled = 0;
+    let bullRemoved = 0;
+    for (const row of rows) {
+      const jobId = String(row._id);
+      const removed = await this.adapter.removeJob(row.queue, jobId);
+      if (removed) bullRemoved += 1;
+      if (await this.lifecycle.markCancelled(jobId)) cancelled += 1;
+    }
 
-  async enqueueRunBrief(
-    monitorId: string,
-    profileId: string,
-    opts?: { trigger?: EnqueueInput['trigger']; uniqueSuffix?: string; locale?: string },
-  ): Promise<EnqueueResult> {
-    const dedupeKey = opts?.uniqueSuffix
-      ? `brief:${monitorId}:${profileId}:${opts.uniqueSuffix}`
-      : undefined;
-    return this.enqueue({
-      type: 'run_brief',
-      payload: { monitorId, profileId, locale: opts?.locale },
-      trigger: opts?.trigger ?? 'cron',
-      dedupeKey,
-    });
+    if (cancelled > 0 || bullRemoved > 0) {
+      this.logger.log(
+        `event=monitor_jobs_cancelled monitorId=${monitorId} cancelled=${cancelled} bullRemoved=${bullRemoved}`,
+      );
+    }
+    return { cancelled, bullRemoved };
   }
 }
