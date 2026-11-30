@@ -1,7 +1,7 @@
 # ClueArk single-host deploy
 
 One root `docker-compose.yml`: gateway, web, admin-web, backend, worker, MongoDB, Redis, Qdrant.  
-Social ingest: env `TWIDATA_API_KEY`. Recommended machine ≥ **4C8G** (Compose memory limits can be adjusted per host).
+Social ingest: env `TWIDATA_API_KEY` (default Twidata; details in [`docs/sources.md`](../docs/sources.md)). Recommended machine ≥ **4C8G** (Compose memory limits can be adjusted per host).
 
 ## First run
 

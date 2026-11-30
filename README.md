@@ -36,7 +36,7 @@ MIT · full stack in this repo (user app, admin, API, worker). Self-host with Do
 
 - **Heng creates topics** — conversation at `/app/chats`: clarify intent, recommend / bind sources, and organize a ~90-day baseline
 - **Official topics** — browse and subscribe on Explore (`/app/explore`); Heng can query progress on subscribed topics
-- **Unified sources** — RSS/Atom, web list pages, social (X / Truth Social via Twidata)
+- **Unified sources** — RSS/Atom, web list pages, social (X / Truth Social via Twidata by default; see [`docs/sources.md`](docs/sources.md))
 - **Gated timeline** — ingest → embed (Qdrant) → match / admission → LLM author development → notify
 - **Home** — morning briefing + subscribed / recommended development feeds
 - **Admin console** — ops UI on a separate port (users, sources, official topics, jobs, …)
@@ -92,7 +92,7 @@ Full env reference: [`.env.example`](./.env.example) · deploy notes: [`deploy/R
 |--------|---------|
 | `REDIS_URL` / `QDRANT_URL` / `FEED_EMBEDDING_API_KEY` | Process boot and the semantic match pipeline |
 | `LLM_*` | Heng, source recommend / baseline, and LLM development authoring |
-| `TWIDATA_API_KEY` | Social ingest (X / Truth Social) |
+| `TWIDATA_API_KEY` | Social ingest (X / Truth Social; default Twidata — [`docs/sources.md`](docs/sources.md)) |
 | Mail / OAuth / SMS vars | Matching login and notify channels (password login and seed admin work by default) |
 
 ## Local development
@@ -127,7 +127,8 @@ Use [`backend/.env.example`](backend/.env.example) for local API/worker — do n
 
 Stack: React + TypeScript + NestJS + MongoDB + Redis/BullMQ + Qdrant.
 
-How Heng, gates, and the worker pipeline fit together: [`docs/architecture.md`](docs/architecture.md).
+How Heng, gates, and the worker pipeline fit together: [`docs/architecture.md`](docs/architecture.md).  
+Source kinds, Twidata default, and extending social upstreams: [`docs/sources.md`](docs/sources.md) · [中文](docs/sources_zh.md).
 
 ## Roadmap
 

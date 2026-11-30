@@ -55,7 +55,8 @@ Optional: `LEGACY_COSINE_TIMELINE=1` uses the older cosine-hit notification path
 | `web` | List URL + CSS selectors (API probe / optional LLM selector assist) |
 | `social` | X or Truth Social via Twidata (`TWIDATA_API_KEY`) |
 
-Built-in seeds: `data/built-in-catalog.json` (`BUILTIN_CATALOG_PATH`).
+Built-in seeds: `data/built-in-catalog.json` (`BUILTIN_CATALOG_PATH`).  
+Full source guide (kinds, web modes, Twidata default, how to add another social upstream): [`sources.md`](./sources.md) · [中文](./sources_zh.md).
 
 ## Process roles · 进程角色
 
@@ -84,6 +85,7 @@ Configured via env (see `.env.example`):
 
 ## Related
 
+- Sources: [`sources.md`](./sources.md) · [中文](./sources_zh.md)
 - Deploy: [`deploy/README.md`](../deploy/README.md)
 - Compose: [`docker-compose.yml`](../docker-compose.yml)
 - Contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md)
