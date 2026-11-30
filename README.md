@@ -44,7 +44,7 @@ MIT · full stack in this repo (user app, admin, API, worker). Self-host with Do
 
 ## Quick start (Docker Compose)
 
-**Needs:** Docker Compose v2. Recommended ≈ **2C8G** (see [`deploy/README.md`](deploy/README.md); smaller hosts can lower memory limits via override).
+**Needs:** Docker Compose v2. Recommended ≈ **4C8G** (see [`deploy/README.md`](deploy/README.md); smaller hosts can lower memory limits via override).
 
 ```bash
 git clone https://github.com/lqomg/ClueArk.git

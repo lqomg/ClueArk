@@ -8,7 +8,7 @@
 #   Admin     http://<host>:${ADMIN_PORT:-8081}/
 #   Gateway config: deploy/gateway.conf; see deploy/README.md
 #
-# Memory limits sized for ~2C8G; lower via override if needed. Do not docker compose down -v.
+# Memory limits sized for ~4C8G; lower via override if needed. Do not docker compose down -v.
 
 services:
   gateway:

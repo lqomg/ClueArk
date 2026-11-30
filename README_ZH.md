@@ -44,7 +44,7 @@ MIT · 用户前端、运营后台、API、Worker 均在本仓库。Docker Compo
 
 ## 快速开始（Docker Compose）
 
-**环境：** Docker Compose v2。建议约 **2C8G**（见 [`deploy/README.md`](deploy/README.md)；小机器可用 override 下调内存限制）。
+**环境：** Docker Compose v2。建议约 **4C8G**（见 [`deploy/README.md`](deploy/README.md)；小机器可用 override 下调内存限制）。
 
 ```bash
 git clone https://github.com/lqomg/ClueArk.git
