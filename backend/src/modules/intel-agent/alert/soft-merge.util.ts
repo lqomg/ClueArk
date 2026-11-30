@@ -52,7 +52,7 @@ function isDottedVersionToken(tok: string): boolean {
   return /^\d+\.\d/.test(tok.toLowerCase());
 }
 
-/** 标题实词：拉丁词折叠空白/连字符，点分版本与前词粘合（grok 4.6 ≡ grok-4.6）。 */
+/** Title content words: Latin tokens fold whitespace/hyphens; dotted versions bond to the prior token (grok 4.6 ≡ grok-4.6). */
 export function tokenizeTitleForNearDup(
   title: string,
   excludeTerms: string[] = [],
@@ -191,8 +191,8 @@ function compareConsolidateKeeper(
 }
 
 /**
- * 规划整窗 consolidate：时间窗内同簇身份、向量近重或标题近重 → 并查集；
- * 返回「吸收进 keeper、删除 loser」的边。不含灰区 LLM。
+ * Plan whole-window consolidate: same-cluster identity, vector near-duplicate, or title near-duplicate → union-find;
+ * return edges "absorb into keeper, delete loser". Does not include gray-zone LLM.
  */
 export function planDevelopmentConsolidations(
   rows: ConsolidateDevelopmentRow[],
@@ -272,7 +272,7 @@ export function planDevelopmentConsolidations(
 }
 
 /**
- * 身份/近重尚未合上、且向量落在灰区的对。余弦只负责召回，不在这里合并。
+ * Pairs where identity/near-duplicate is not yet merged and the vector sits in the gray zone. Cosine is recall only; no merge here.
  */
 export function listUnmergedGrayZonePairs(
   rows: ConsolidateDevelopmentRow[],

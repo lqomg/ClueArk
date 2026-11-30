@@ -31,8 +31,8 @@ export class DevicesService {
   }
 
   /**
-   * 注册或更新当前用户的设备。
-   * 查询必须带 userId，避免越权更新别人的设备记录。
+   * Register or update a device for the current user.
+   * Queries must include userId to prevent cross-user updates.
    */
   async registerOrUpdateDevice(
     userId: string,
@@ -55,7 +55,7 @@ export class DevicesService {
       osVersion: (dto.osVersion ?? '').trim(),
       lastSeenAt: new Date(),
       enabled: true,
-      // 客户端重新上报有效 token：清掉失效标记，避免继续被当成死设备
+      // Client reports valid token again: clear invalid flag so device is not dead
       lastPushError: '',
       tokenInvalidAt: null,
     };
@@ -73,7 +73,7 @@ export class DevicesService {
   }
 
   /**
-   * 更新当前用户某设备的偏好/token；不允许跨用户修改。
+   * Update preferences/token for a device owned by the current user; no cross-user writes.
    */
   async updatePreferences(
     userId: string,
@@ -95,11 +95,11 @@ export class DevicesService {
   }
 
   /**
-   * 心跳：仅更新 lastSeenAt，避免高频 token 写入。
+   * Heartbeat: update lastSeenAt only to avoid high-frequency token writes.
    */
   async heartbeat(userId: string, deviceId: string): Promise<void> {
     if (!Types.ObjectId.isValid(userId)) return;
-    // 只碰 lastSeenAt：禁止把 token 已作废的设备靠心跳重新 enabled
+    // Touch lastSeenAt only: heartbeat must not re-enable voided-token devices
     await this.deviceModel
       .updateOne(
         { userId: new Types.ObjectId(userId), deviceId },
@@ -119,8 +119,8 @@ export class DevicesService {
   }
 
   /**
-   * 查询用户当前可投递的推送目标。
-   * 只投影发送所需字段，避免无谓全文档读取。
+   * List deliverable push targets for a user.
+   * Project only fields needed to send; avoid full-document reads.
    */
   async findPushTargets(userId: string): Promise<PushTarget[]> {
     if (!Types.ObjectId.isValid(userId)) return [];
@@ -145,8 +145,8 @@ export class DevicesService {
   }
 
   /**
-   * 标记推送 token 永久失效：停用设备、清空 token，避免下一轮继续投递。
-   * 不改 notificationEnabled（那是用户偏好）；客户端重注册会重新 enabled 并写回 token。
+   * Mark push token permanently invalid: disable device, clear token, stop future delivery.
+   * Does not change notificationEnabled (user preference); client re-register re-enables and writes token.
    */
   async markTokenInvalid(deviceId: Types.ObjectId, reason = 'token_invalid'): Promise<void> {
     const err = String(reason || 'token_invalid').trim().slice(0, 200) || 'token_invalid';
@@ -169,7 +169,7 @@ export class DevicesService {
   }
 
   /**
-   * 投递前诊断：区分「从未注册 / 用户关通知 / token 已作废」。
+   * Pre-delivery diagnostics: never registered / notifications off / token voided.
    */
   async diagnosePushReadiness(userId: string): Promise<{
     total: number;
@@ -244,7 +244,7 @@ export class DevicesService {
   }
 
   /**
-   * 运营后台：按用户批量统计 enabled 设备数（列表聚合，避免 N+1）。
+   * Admin: batch count enabled devices per user (list aggregation, avoids N+1).
    */
   async countEnabledByUserIds(userIds: string[]): Promise<Map<string, number>> {
     const out = new Map<string, number>();
@@ -265,7 +265,7 @@ export class DevicesService {
   }
 
   /**
-   * 运营后台：用户设备列表（不返回完整 token）。
+   * Admin: list user devices (no full token in response).
    */
   async listDevicesForAdmin(userId: string): Promise<
     Array<{

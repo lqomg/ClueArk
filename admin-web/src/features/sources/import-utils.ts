@@ -1,6 +1,6 @@
 import type { SourceImportResult } from '@/features/sources/api';
 
-/** 与 backend sources-json-io.util SOURCES_JSON_IMPORT_MAX 对齐 */
+/** Aligns with backend sources-json-io.util SOURCES_JSON_IMPORT_MAX */
 export const SOURCES_IMPORT_MAX = 2000;
 
 export interface ImportStats {

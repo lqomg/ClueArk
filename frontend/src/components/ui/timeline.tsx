@@ -5,7 +5,7 @@ export type TimelineProps = Omit<ComponentProps<'ol'>, 'children'> & {
   children: ReactNode;
 };
 
-/** 纵向时间轴容器，子节点应为 {@link TimelineItem}。 */
+/** Vertical timeline container; children should be {@link TimelineItem}. */
 export function Timeline({ className, children, ...props }: TimelineProps) {
   return (
     <ol role="list" className={cn('m-0 list-none p-0', className)} {...props}>
@@ -16,13 +16,13 @@ export function Timeline({ className, children, ...props }: TimelineProps) {
 
 export type TimelineItemProps = Omit<ComponentProps<'li'>, 'children'> & {
   children: ReactNode;
-  /** 为 true 时不绘制向下的连接线 */
+  /** When true, skip downward connector line */
   isLast?: boolean;
-  /** 轴线左侧的时间等展示（如 `<time>` 或短文案）；不传则仅显示窄轨圆点 */
+  /** Left rail time display (`<time>` or short text); omit for dot only */
   stamp?: ReactNode;
 };
 
-/** 单条时间轴节点：左侧可选时间戳，紧邻竖线与圆点，右侧为内容区。 */
+/** Single timeline node: optional timestamp left of rail; content right. */
 export function TimelineItem({ className, isLast, stamp, children, ...props }: TimelineItemProps) {
   return (
     <li className={cn('flex gap-3 sm:gap-4', className)} {...props}>

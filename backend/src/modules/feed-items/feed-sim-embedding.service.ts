@@ -35,8 +35,8 @@ type DashScopeEmbeddingRow = {
 };
 
 /**
- * OpenAI 兼容 /v1/embeddings，以及 DashScope 原生 text_type / instruct。
- * 用于标题/全文向量（聚类）、监控 query 向量、信源画像向量。
+ * OpenAI-compatible /v1/embeddings and DashScope native text_type / instruct.
+ * Title/body embeddings (clustering), monitor query vectors, source profile vectors.
  */
 @Injectable()
 export class FeedSimEmbeddingService {
@@ -85,8 +85,8 @@ export class FeedSimEmbeddingService {
   }
 
   /**
-   * 批量文本 → 向量；与输入顺序一致。
-   * DashScope：支持 text_type / instruct；其它供应商走 OpenAI 兼容（query 时用英文前缀近似）。
+   * Batch texts → vectors; output order matches input.
+   * DashScope: text_type / instruct; other vendors use OpenAI-compatible (English prefix approximates query).
    */
   async embedBatch(texts: string[], options?: EmbedBatchOptions): Promise<number[][]> {
     if (!this.client || !this.apiKey || texts.length === 0) return [];
@@ -201,7 +201,7 @@ export class FeedSimEmbeddingService {
   }
 }
 
-/** 将 OpenAI 兼容 baseURL 映射为 DashScope 原生 embedding URL；非百炼则返回 null */
+/** Map OpenAI-compatible baseURL to DashScope native embedding URL; null if not DashScope. */
 export function resolveDashScopeNativeEmbeddingUrl(compatibleBaseUrl: string): string | null {
   const raw = compatibleBaseUrl.trim().replace(/\/+$/, '');
   if (!raw) return null;
@@ -220,7 +220,7 @@ export function resolveDashScopeNativeEmbeddingUrl(compatibleBaseUrl: string): s
   }
 }
 
-/** 非 DashScope 时用文本前缀近似 query+instruct */
+/** Non-DashScope: approximate query+instruct via text prefix */
 export function prefixQueryText(text: string, instruct?: string): string {
   const body = String(text ?? '').trim();
   if (!body) return body;

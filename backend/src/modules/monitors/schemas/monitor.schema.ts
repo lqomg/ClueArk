@@ -141,26 +141,26 @@ export class Monitor {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;
 
-  /** 官方共享监控（挂系统用户下；订阅者共享管线） */
+  /** Official shared monitor (system user owner; subscribers share pipeline) */
   @Prop({ type: Boolean, default: false, index: true })
   isOfficial: boolean;
 
-  /** 官方目录展示顺序，越小越靠前；仅 isOfficial 时有意义 */
+  /** Official catalog sort order (lower first); meaningful only when isOfficial */
   @Prop({ type: Number, default: 0 })
   displayOrder: number;
 
   @Prop({ type: String, enum: PUBLIC_MONITOR_CATEGORIES, default: 'other' })
   publicCategory: PublicMonitorCategory;
 
-  /** 官方监控暂停：非 null 时评估召回排除 */
+  /** Official monitor pause: when non-null, excluded from eval recall */
   @Prop({ type: Date, default: null })
   pausedAt: Date | null;
 
-  /** 官方监控多语言标题（列表/推送按订阅者 locale 解析） */
+  /** Official monitor i18n titles (list/push resolved by subscriber locale) */
   @Prop({ type: MonitorTitleI18nSchema, default: () => ({}) })
   titleI18n: MonitorTitleI18n;
 
-  /** 官方监控多语言描述（目录卡/列表按订阅者 locale 解析） */
+  /** Official monitor i18n descriptions (catalog/list by subscriber locale) */
   @Prop({ type: MonitorDescriptionI18nSchema, default: () => ({}) })
   descriptionI18n: MonitorDescriptionI18n;
 
@@ -182,7 +182,7 @@ export class Monitor {
   @Prop({ type: [String], default: [] })
   entities: string[];
 
-  /** 产品类型 slug（运营目录）；叫醒文案与默认终审画像 */
+  /** Product-type slug (ops catalog); wake copy and default final-judge profile */
   @Prop({ type: String, default: 'industry_theme', trim: true, maxlength: 64, index: true })
   monitorType: string;
 
@@ -207,7 +207,7 @@ export class Monitor {
   @Prop({ type: Number, default: 0.45 })
   minCosine: number;
 
-  /** 终审配置（叫醒 LLM：quote + criteriaPrompt） */
+  /** Final-judge config (wake LLM: quote + criteriaPrompt) */
   @Prop({
     type: MonitorJudgeSchema,
     required: true,
@@ -216,13 +216,13 @@ export class Monitor {
   judge: MonitorJudgeSettings;
 
   /**
-   * 创建时生成的叫醒策略快照；
-   * 「恢复创建时策略」写回 judge.criteriaPrompt。
+   * Wake-strategy snapshot at create time;
+   * "restore create-time policy" writes back to judge.criteriaPrompt.
    */
   @Prop({ default: '', trim: true, maxlength: 2000 })
   criteriaPromptDefault: string;
 
-  /** 异步创建：processing → ready | failed；缺省 ready */
+  /** Async create: processing → ready | failed; default ready */
   @Prop({
     type: String,
     enum: ['processing', 'ready', 'failed'],
@@ -250,7 +250,7 @@ export class Monitor {
   @Prop({ default: '', trim: true, maxlength: 500 })
   createError: string;
 
-  /** 用户产品进度；与 createStatus / baselineStatus 分离。 */
+  /** User-facing product progress; separate from createStatus / baselineStatus. */
   @Prop({
     type: String,
     enum: MONITOR_PRODUCT_STATUSES,
@@ -260,17 +260,17 @@ export class Monitor {
   productStatus: MonitorProductStatus;
 
   /**
-   * 创建期面向用户的提示码（非错误）：
-   * topic_may_be_narrow=库内近期无相关报道。
-   * coverage_weak=信源覆盖偏弱（无合格一手或空转）。
-   * bootstrap 找到足够证据后清除 topic_may_be_narrow；覆盖变 ready 时清除 coverage_weak。
+   * Create-phase user hints (not errors):
+   * topic_may_be_narrow=no relevant coverage in corpus recently.
+   * coverage_weak=weak source coverage (no qualified primary or idle).
+   * bootstrap clears topic_may_be_narrow after enough evidence; coverage_weak clears when coverage becomes ready.
    */
   @Prop({ type: [String], enum: MONITOR_CREATE_HINTS, default: [] })
   createHints: MonitorCreateHint[];
 
   /**
-   * 冷启动基线：pending=回填中；catching_up=首次接入社交源待同步；ready=已追齐；empty=扫过无进展；limited=超时/部分/异步补齐未完成。
-   * 历史无字段时按 ready 解释。
+   * Cold-start baseline: pending=backfill; catching_up=first social sources awaiting sync; ready=caught up; empty=scanned, no development; limited=timeout/partial/async backfill incomplete.
+   * Legacy docs without field treated as ready.
    */
   @Prop({
     type: String,
@@ -280,17 +280,17 @@ export class Monitor {
   })
   baselineStatus: string;
 
-  /** 二阶段追赶等待完成首抓的社交信源 ID 列表 */
+  /** Phase-2 catch-up: social source IDs waiting for first fetch */
   @Prop({ type: [{ type: Types.ObjectId, ref: 'Source' }], default: [] })
   baselineCatchupSourceIds: Types.ObjectId[];
 
-  /** 二阶段追赶硬超时截止时刻（进入 catching_up 时写入，结算后置空） */
+  /** Phase-2 catch-up hard deadline (set on catching_up; cleared after settlement) */
   @Prop({ type: Date, default: null })
   baselineCatchupUntil: Date | null;
 
   /**
-   * 创建基线（或基线失败收尾）完成时刻。
-   * 用于跳过「种子完成前已入库、又被降级成 historical」的二次写卡；显式 reindex historical 不受限。
+   * When create baseline (or baseline failure wrap-up) finished.
+   * Skips second card write for items ingested before seed done then demoted to historical; explicit reindex historical unaffected.
    */
   @Prop({ type: Date, default: null })
   historySeededAt: Date | null;
@@ -298,17 +298,17 @@ export class Monitor {
   @Prop({ type: [MonitorSemanticFacetSchema], default: [] })
   semanticFacets: MonitorSemanticFacet[];
 
-  /** 自建监控：是否发即时邮件提醒（Pro + 已绑邮箱）；缺省 false */
+  /** Owned monitor: instant email alerts (Pro + verified email); default false */
   @Prop({ type: Boolean, default: false })
   emailOnDevelopmentUpdate: boolean;
 
-  /** 衡生成的专题封面公开 URL */
+  /** Heng-generated monitor cover public URL */
   @Prop({ type: String, default: '', trim: true, maxlength: 2048 })
   coverImageUrl: string;
 
   /**
-   * 内部追踪契约：state_change | activity | threshold。
-   * 由衡推断；决定什么算进展、何时更新当前态。
+   * Internal tracking contract: state_change | activity | threshold.
+   * Inferred by Heng; defines what counts as development and when to update current state.
    */
   @Prop({
     type: String,
@@ -318,7 +318,7 @@ export class Monitor {
   })
   trackMode: MonitorTrackMode;
 
-  /** 提醒策略：all | important | off。 */
+  /** Notify policy: all | important | off. */
   @Prop({
     type: String,
     enum: MONITOR_NOTIFY_POLICIES,
@@ -326,7 +326,7 @@ export class Monitor {
   })
   notifyPolicy: MonitorNotifyPolicy;
 
-  /** 最近一次 monitor_coverage_repair 执行时刻（7 天节流） */
+  /** Last monitor_coverage_repair run (7-day throttle) */
   @Prop({ type: Date, default: null, index: true })
   coverageRepairAt: Date | null;
 
@@ -339,7 +339,7 @@ export class Monitor {
 
 export const MonitorSchema = SchemaFactory.createForClass(Monitor);
 
-/** 存量旧枚举（science/news/…）在校验前归一，避免 save 被 enum 拦下 */
+/** Normalize legacy enum values (science/news/…) before validate so save is not blocked by enum */
 MonitorSchema.pre('validate', function (next) {
   this.publicCategory = normalizePublicMonitorCategory(this.publicCategory);
   next();

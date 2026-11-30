@@ -68,17 +68,17 @@ export class MonitorDevelopment {
   @Prop({ type: Number, default: 0.5, min: 0, max: 1 })
   confidence: number;
 
-  /** 对该专题为何重要（可选；缺省时 UI 用 summary） */
+  /** Why this matters for the monitor (optional; UI uses summary when absent) */
   @Prop({ default: '', trim: true, maxlength: 500 })
   whyItMatters: string;
 
-  /** 下一步确认点（可选） */
+  /** Next confirmation point (optional) */
   @Prop({ default: '', trim: true, maxlength: 300 })
   watchNext: string;
 
   /**
-   * 结构化事实块（quote/metric/location_event/policy/release/state_change）。
-   * Schema 宽松 Mixed；写入前须经 normalizeStructuredFact。
+   * Structured fact block (quote/metric/location_event/policy/release/state_change).
+   * Schema is loose Mixed; must pass normalizeStructuredFact before write.
    */
   @Prop({ type: Object, default: null })
   structuredFact: Record<string, unknown> | null;
@@ -98,7 +98,7 @@ export class MonitorDevelopment {
   @Prop({ type: Types.ObjectId, ref: 'MonitorGateDecision', default: null })
   gateDecisionId: Types.ObjectId | null;
 
-  /** 合并作用域键：clusterId 或 feedItemId */
+  /** Merge scope key: clusterId or feedItemId */
   @Prop({ required: true, trim: true, maxlength: 64, index: true })
   mergeScopeKey: string;
 
@@ -108,11 +108,11 @@ export class MonitorDevelopment {
   @Prop({ type: Date, required: true, index: true })
   timelineAt: Date;
 
-  /** instant=有钟点；day=仅日历日（展示勿出假 HH:mm） */
+  /** instant = with time of day; day = calendar day only (do not show fake HH:mm in UI) */
   @Prop({ type: String, enum: ['instant', 'day'], default: 'instant' })
   timePrecision: 'instant' | 'day';
 
-  /** 最近一次实质更新（新建或 textChanged）；勿用 Mongo updatedAt */
+  /** Last substantive update (new or textChanged); do not use Mongo updatedAt */
   @Prop({ type: Date, default: null, index: true })
   lastMeaningfulAt: Date | null;
 
@@ -125,7 +125,7 @@ export class MonitorDevelopment {
 
 export const MonitorDevelopmentSchema = SchemaFactory.createForClass(MonitorDevelopment);
 MonitorDevelopmentSchema.index({ monitorId: 1, timelineAt: -1 });
-/** 首页跨专题流：monitorId ∈ … + occurredAt 倒序分页 */
+/** Home cross-monitor stream: monitorId ∈ … + occurredAt descending pagination */
 MonitorDevelopmentSchema.index({ monitorId: 1, occurredAt: -1, _id: -1 });
 MonitorDevelopmentSchema.index({ monitorId: 1, mergeScopeKey: 1 }, { unique: true });
 MonitorDevelopmentSchema.index({ monitorId: 1, clusterIds: 1 });

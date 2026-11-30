@@ -19,7 +19,7 @@ function feedItemTranslationSchema(): LlmResponseJsonSchema {
   };
 }
 
-/** 进展读路径批量翻译：与 translateTitleSummaryBatch 的 prompt / 解析对齐 */
+/** Development read-path batch translate; aligns with translateTitleSummaryBatch prompt/parse */
 function feedItemTranslationBatchSchema(): LlmResponseJsonSchema {
   return {
     name: 'feed_item_translation_batch',

@@ -5,7 +5,7 @@ export const USER_ROLE = {
 
 export type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];
 
-/** 与 backend/src/modules/job-center/job.types.ts JOB_TYPES 对齐 */
+/** Aligns with backend/src/modules/job-center/job.types.ts JOB_TYPES */
 export const JOB_TYPES = [
   'source_poll',
   'crawl_social',
@@ -26,7 +26,7 @@ export const JOB_STATUSES = ['pending', 'queued', 'active', 'completed', 'failed
 
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
-/** 与 backend ListAdminMonitorsQueryDto createStatus 对齐 */
+/** Aligns with backend ListAdminMonitorsQueryDto createStatus */
 export const CREATE_STATUSES = ['processing', 'ready', 'failed'] as const;
 
 export type CreateStatus = (typeof CREATE_STATUSES)[number];

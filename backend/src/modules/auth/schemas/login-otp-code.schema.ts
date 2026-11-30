@@ -3,7 +3,7 @@ import { Document } from 'mongoose';
 
 export type LoginOtpCodeDocument = LoginOtpCode & Document;
 
-/** 无密码、仅凭邮箱验证码登录时使用的短期验证码 */
+/** Short code for passwordless email-OTP login */
 @Schema({ timestamps: true, collection: 'login_otp_codes' })
 export class LoginOtpCode {
   @Prop({ required: true, lowercase: true, trim: true })
@@ -18,7 +18,7 @@ export class LoginOtpCode {
   @Prop({ default: false })
   consumed: boolean;
 
-  /** 校验失败累计次数；达到上限后作废该邮箱所有有效验证码以防暴力破解 */
+  /** Failed attempts counter; void all active codes for email when cap hit (anti brute force) */
   @Prop({ default: 0 })
   attempts: number;
 }

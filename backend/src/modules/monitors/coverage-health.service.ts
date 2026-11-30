@@ -37,7 +37,7 @@ export class CoverageHealthService {
     return this.systemSettings.getCached().worker.coverageHealthEnabled !== false;
   }
 
-  /** Cron 入口：扫描空转/冷失败专题，标 weak 并有限入队 repair */
+  /** Cron entry: scan idle/cold-fail monitors, mark weak and enqueue limited repair */
   async runCoverageHealthTick(): Promise<{ scanned: number; markedWeak: number; enqueued: number }> {
     if (this.scanning) return { scanned: 0, markedWeak: 0, enqueued: 0 };
     if (!this.isEnabled()) return { scanned: 0, markedWeak: 0, enqueued: 0 };
@@ -92,7 +92,7 @@ export class CoverageHealthService {
       const baseline = String(mon.baselineStatus ?? '');
       const coldFail = baseline === 'empty' || baseline === 'limited';
 
-      // 全时段门禁（约 1 年窗，足够覆盖 zombie 定义）
+      // All-time gate stats (~1y window, enough for zombie definition)
       const gate = await this.gateDecisions.countByAction(monitorId, 24 * 365);
       const zombie = gate.total >= MIN_GATE_TOTAL && gate.wake === 0;
 

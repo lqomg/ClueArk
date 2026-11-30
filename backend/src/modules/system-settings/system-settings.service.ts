@@ -62,7 +62,7 @@ export class SystemSettingsService implements OnModuleInit {
     this.lastLoadedAt = now;
   }
 
-  /** 热路径同步读（启动后 onModuleInit 已加载；过期则仍返回内存缓存，后台异步刷新） */
+  /** Hot-path sync read (loaded onModuleInit; stale cache still returned, async refresh) */
   getCached(): PlatformSettings {
     if (Date.now() - this.lastLoadedAt >= CACHE_TTL_MS) {
       void this.reload();

@@ -1,4 +1,4 @@
-/** 灰区挂卡：候选 id 或空字符串；延续语不得挂空。 */
+/** Gray-zone attach: candidate id or empty string; continuation text must not attach empty. */
 
 export const AUTHOR_ATTACH_RETRY_LIMIT = 1;
 export const ATTACH_CANDIDATE_SUMMARY_MAX = 300;
@@ -36,7 +36,7 @@ export function toAttachCandidatePayload(
 }
 
 /**
- * attach 必须是候选 id 或空；reason 若写成已有进展的延续，空 attach 非法。
+ * attach must be a candidate id or empty; if reason reads as continuation of an existing development, empty attach is invalid.
  */
 export function validateAttachChoice(params: {
   attachRaw: string | null | undefined;

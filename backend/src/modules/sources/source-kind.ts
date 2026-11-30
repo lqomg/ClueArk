@@ -1,4 +1,4 @@
-/** 全站信源类型：与 Mongo / API 保持一致。 */
+/** Site-wide source kinds: aligned with Mongo / API. */
 export const SOURCE_KIND = {
   RSS: 'rss',
   SOCIAL: 'social',

@@ -1,7 +1,7 @@
-/** 列表 / bootstrap 共用的条目最大年龄（小时）= 90 天 */
+/** Shared max item age for list / bootstrap (hours) = 90 days. */
 export const FEED_ITEM_HISTORY_HOURS = 2160;
 
-/** 超过此时长的 publishedAt 不得 realtime 推送（仍可进 90 天列表，走 historical_backfill） */
+/** publishedAt older than this must not realtime-push (still in 90d list via historical_backfill). */
 export const ALERT_REALTIME_MAX_AGE_HOURS = 72;
 
 export function toEpochMs(value: Date | string | number | null | undefined): number | null {

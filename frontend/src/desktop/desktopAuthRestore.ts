@@ -23,8 +23,8 @@ function applyAuthStorageData(data: AuthStorageData): void {
 }
 
 /**
- * 桌面端启动：从 Tauri 安全存储恢复登录态（优先于仅 localStorage 的场景），
- * 并将现有 localStorage 会话回填到安全存储。
+ * Desktop startup: restore auth from Tauri secure storage (over localStorage-only),
+ * and backfill an existing localStorage session into secure storage.
  */
 export async function restoreDesktopAuthSession(): Promise<boolean> {
   if (!isTauri()) return false;

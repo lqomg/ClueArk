@@ -16,12 +16,12 @@ export class LoggerService implements ILoggerService {
 
   setContext(context: string) {
     this.context = context;
-    return this; // 支持链式调用
+    return this; // Supports chaining
   }
 
   /**
-   * 创建一个带有固定 context 的新 Logger 实例
-   * 用于在服务中避免 context 冲突
+   * Create a Logger with a fixed context string
+   * Avoids context clashes between services
    */
   createLogger(context: string): LoggerService {
     const newLogger = new LoggerService(this.winstonLogger);
@@ -96,7 +96,7 @@ export class LoggerService implements ILoggerService {
     }
   }
 
-  // HTTP请求日志专用方法
+  // HTTP request logging helpers
   http(message: string, meta?: any) {
     this.winstonLogger.log('http', message, { context: this.context, ...meta });
   }

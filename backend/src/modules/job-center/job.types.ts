@@ -62,7 +62,7 @@ export type CrawlSocialPayload = {
 export type ProcessNewItemPayload = {
   feedItemId: string;
   sourceId: string;
-  /** reindex catch-up 等：下游 item.ready 继承，避免历史条目 realtime 推送 */
+  /** reindex catch-up, etc.: downstream item.ready inherits flags to avoid realtime push for historical items */
   notificationMode?: 'realtime' | 'historical_backfill';
 };
 
@@ -77,7 +77,7 @@ export type ItemReadyPayload = {
 export type ReindexMonitorPayload = {
   monitorId: string;
   backfill?: boolean;
-  /** 二阶段社交信源首抓结算：执行 CreationBaselineService.settleCatchup */
+  /** Phase-2 social source first-fetch settlement: CreationBaselineService.settleCatchup */
   settleCatchup?: boolean;
 };
 
@@ -97,19 +97,19 @@ export type SendPushPayload = { userId: string; notificationId: string };
 
 export type SendEmailPayload = { userId: string; notificationId: string };
 
-/** 进展标题/摘要后台翻译（官方/订阅预热，不走 HTTP 读路径） */
+/** Background development title/summary translation (official/subscription warmup; not HTTP read path) */
 export type LocalizeDevelopmentsPayload = {
   monitorId: string;
-  /** 单目标语言；与 `locales` 同时存在时以 `locales` 为准 */
+  /** Single target locale; `locales` wins when both set */
   locale?: string;
-  /** 多目标语言（官方进展一次任务写多语）；优先于 `locale` */
+  /** Multiple target locales (official developments one job); overrides `locale` */
   locales?: string[];
-  /** 指定进展；缺省则翻译该监控最近若干条 */
+  /** Specific developments; default translates recent items for the monitor */
   developmentIds?: string[];
   recentLimit?: number;
   /**
-   * 单条进展原文指纹（title+summary）。写入 dedupeKey，避免正文改写后
-   * 仍命中旧任务去重而跳过重译。
+   * Fingerprint of one development body (title+summary). Written to dedupeKey so body rewrites
+   * do not match stale job dedupe and skip re-translation.
    */
   sourceHash?: string;
 };
@@ -145,7 +145,7 @@ export type EnqueueInput = {
   parentJobId?: string;
   scheduledAt?: Date;
   maxAttempts?: number;
-  /** BullMQ delay（毫秒）；用于 extract_evidence_image 等防抖合并 */
+  /** BullMQ delay (ms); debounce merge for extract_evidence_image, etc. */
   delayMs?: number;
 };
 

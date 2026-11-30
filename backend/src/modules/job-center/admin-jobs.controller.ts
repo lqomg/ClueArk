@@ -94,7 +94,7 @@ export class AdminJobsController {
       items = agg?.items ?? [];
       total = agg?.total?.[0]?.n ?? 0;
     } else {
-      // 空筛选用估算计数：jobs 为百万级审计集合，精确 count 会全表扫描拖垮请求。
+      // Empty filter uses estimate: jobs audit is huge; exact count full-scans.
       const totalPromise =
         Object.keys(filter).length === 0
           ? this.jobModel.estimatedDocumentCount().exec()

@@ -20,7 +20,7 @@ export class DevelopmentTranslation {
   @Prop({ default: '', trim: true, maxlength: 64 })
   model: string;
 
-  /** 原文 title+summary 指纹；缺失或与当前原文不一致则视为缓存失效 */
+  /** Fingerprint of original title+summary; missing or mismatch with current original text invalidates cache */
   @Prop({ default: '', trim: true, maxlength: 64 })
   sourceHash: string;
 }

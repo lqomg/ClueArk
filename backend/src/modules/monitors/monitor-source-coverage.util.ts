@@ -16,11 +16,11 @@ export type CoverageEvalSourceMeta = {
   displayName?: string;
   url?: string;
   note?: string;
-  /** web.mode === sitemap 不可作合格一手 */
+  /** web.mode === sitemap is not a qualified primary source */
   webMode?: string;
 };
 
-/** 仅按是否绑定信源；质量评估请用 evaluateSourceCoverage */
+/** By bound source count only; use evaluateSourceCoverage for quality */
 export function resolveMonitorSourceCoverageStatus(
   sourceCount: number,
 ): MonitorSourceCoverageStatus {
@@ -29,10 +29,10 @@ export function resolveMonitorSourceCoverageStatus(
 }
 
 /**
- * 按绑定质量评估覆盖：
- * - 0 源 → no_sources
- * - 无合格一手（无 primary，或 primary 全是弱页/sitemap）→ weak
- * - 否则 ready
+ * Evaluate coverage from binding quality:
+ * - 0 sources → no_sources
+ * - no qualified primary (no primary, or all primary are weak pages/sitemap) → weak
+ * - otherwise ready
  */
 export function evaluateSourceCoverage(input: {
   sourceCount: number;
@@ -53,7 +53,7 @@ export function evaluateSourceCoverage(input: {
 
   const strongPrimary = primaries.some((b) => {
     const meta = metaById.get(b.sourceId);
-    if (!meta) return true; // 缺元数据时不误伤
+    if (!meta) return true; // missing metadata: do not penalize
     if (String(meta.webMode || '') === 'sitemap') return false;
     return !isWeakPrimaryCandidate({
       displayName: meta.displayName,

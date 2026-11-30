@@ -19,7 +19,7 @@ export function publicCategoryOptions(): Array<{ label: string; value: AdminPubl
   }));
 }
 
-/** @deprecated 使用 publicCategoryOptions() */
+/** @deprecated Use publicCategoryOptions() */
 export const PUBLIC_CATEGORY_OPTIONS = PUBLIC_CATEGORY_VALUES.map((value) => ({
   value,
   get label() {

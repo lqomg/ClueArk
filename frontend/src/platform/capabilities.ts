@@ -1,8 +1,8 @@
 import { isTauri } from '@/lib/platform';
 
 /**
- * 运行时能力矩阵：页面不直接判断 isTauri()，经此查询能力。
- * 移动原生壳落地后可扩展 mobile_* 平台。
+ * Runtime capability matrix: pages query here instead of calling isTauri() directly.
+ * Extend with mobile_* when native mobile shells ship.
  */
 export type RuntimeCapability =
   | 'systemNotification'

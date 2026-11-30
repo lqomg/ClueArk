@@ -8,7 +8,7 @@ type BrandIconProps = {
   style?: React.CSSProperties;
 };
 
-/** 平台品牌图形（Lucide 已移除品牌图标，路径取自旧静态官网） */
+/** Platform brand graphics (Lucide dropped brands; paths from legacy marketing site) */
 function AppleIcon({ className, style }: BrandIconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={style} aria-hidden="true">
@@ -37,7 +37,7 @@ type DownloadAction = {
   label: WebTranslationKey;
   href: string;
   primary?: boolean;
-  /** App Store 链接需按当前语言/设备改写落点，渲染时走 resolveAppStoreHref */
+  /** Resolve App Store href by locale/device at render via resolveAppStoreHref */
   appStore?: boolean;
 };
 
@@ -114,7 +114,7 @@ export function PublicDownloads() {
         </p>
       </div>
 
-      {/* 小屏：紧凑列表行，避免大卡片占满视口 */}
+      {/* Small screens: compact rows, not full-viewport cards */}
       <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-100 bg-white sm:hidden">
         {PLATFORMS.map((platform) => {
           const Icon = platform.icon;
@@ -152,7 +152,7 @@ export function PublicDownloads() {
         })}
       </ul>
 
-      {/* ≥sm：两列卡片，内边距比原先收一档 */}
+      {/* ≥sm: two-column cards, tighter padding */}
       <div className="hidden gap-4 sm:grid sm:grid-cols-2">
         {PLATFORMS.map((platform) => {
           const Icon = platform.icon;

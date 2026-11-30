@@ -10,8 +10,8 @@ import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
 import { ForbidImpersonationGuard } from './guards/forbid-impersonation.guard';
 
 /**
- * 仅 JWT 校验与守卫，不依赖 UsersModule / AuthService。
- * 供 FeedItems、Monitors 等仅需 @UseGuards(JwtAuthGuard) 的模块使用。
+ * JWT validation and guards only; no UsersModule / AuthService.
+ * For modules that only need @UseGuards(JwtAuthGuard).
  */
 @Module({
   imports: [

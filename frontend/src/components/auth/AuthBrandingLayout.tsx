@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProductMark } from '@/components/brand/ProductMark';
 
-/** 全页登录（米色品牌页） */
+/** Full-page login (cream brand page) */
 const brandTone = {
   inputClass:
     'w-full rounded-none px-3 py-3 bg-[#f3ead8] border border-[#3a2416] text-[#2b1810] placeholder:text-[#2b1810]/40 focus:outline-none focus:ring-1 focus:ring-[#3a2416]/25 transition text-sm',
@@ -26,7 +26,7 @@ const brandTone = {
   navMutedClass: 'text-[rgba(43,24,16,0.52)]',
 } as const;
 
-/** 产品内弹层 / 工作台：白底中性，对齐首页 CTA */
+/** In-product dialog / workspace: neutral white, aligned with home CTA */
 const appTone = {
   inputClass:
     'w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition focus:border-neutral-400 focus:ring-2 focus:ring-neutral-900/10 disabled:opacity-50',

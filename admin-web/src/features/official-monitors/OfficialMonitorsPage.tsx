@@ -29,7 +29,7 @@ import {
 } from '@/shared/constants/official-monitor-labels';
 import { useTranslation } from 'react-i18next';
 
-/** 与系统自动封面画布一致（1200×800）；发现页更宽裁切由前端 object-cover 处理 */
+/** Matches system auto-cover canvas (1200×800); discovery uses object-cover for wider crops */
 const COVER_ASPECT = 3 / 2;
 
 const statusColor: Record<string, string> = {

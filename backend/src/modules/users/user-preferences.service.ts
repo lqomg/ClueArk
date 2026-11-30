@@ -10,7 +10,7 @@ import {
 } from '../../common/utils/locale.utils';
 import { User, UserDocument } from './schemas/user.schema';
 
-/** 只读用户时区 / 语言偏好，供 Monitors、Notifications 等模块使用，避免依赖 UsersModule。 */
+/** Read-only user timezone/locale for Monitors, Notifications, etc.; avoids UsersModule import */
 @Injectable()
 export class UserPreferencesService {
   constructor(

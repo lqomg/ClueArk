@@ -10,15 +10,15 @@ type Props = {
   images: DevelopmentEvidenceImage[];
   className?: string;
   /**
-   * aside（默认）：文右小图，首页与专题时间线统一。
-   * stack：详情等矮条多图（放正文下方）。
+   * aside (default): small image right of text; home + topic timeline.
+   * stack: short multi-image strip below body in detail.
    */
   layout?: 'stack' | 'aside';
-  /** stack 时卡片略紧、详情略松；aside 忽略 */
+  /** Tighter card in stack, looser in detail; aside ignores */
   density?: 'card' | 'detail';
 };
 
-/** 与 App `surfaceMedia` 对齐：contain 留白近白浅灰 */
+/** Align with app `surfaceMedia`: contain on near-white gray pad */
 const MEDIA_MAT = 'bg-[#fcfcfb]';
 
 function isLikelyNoiseUrl(url: string): boolean {
@@ -38,7 +38,7 @@ function pickDisplayable(images: DevelopmentEvidenceImage[], limit: number): Dev
 }
 
 /**
- * 进展证据配图。aside=文右 4:3 contain；stack=正文下矮条 contain。
+ * Development evidence images. aside=4:3 right; stack=strip below.
  */
 export function DevelopmentEvidenceImages({
   images,
@@ -80,7 +80,7 @@ export function DevelopmentEvidenceImages({
     );
   }
 
-  // 详情矮条：不抢正文；contain + 浅垫色
+  // Detail strip: unobtrusive; contain + light pad
   const stripH = density === 'detail' ? 'h-28' : 'h-24';
 
   return (

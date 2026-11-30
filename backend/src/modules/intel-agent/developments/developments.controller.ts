@@ -52,7 +52,7 @@ export class DevelopmentsController {
     return fromHeaders;
   }
 
-  /** 读路径不堵 LLM：缓存未命中则异步补预热（仅登录用户） */
+  /** Read path must not block on LLM: on cache miss async warmup (logged-in users only) */
   private enqueueLocalizeMisses(
     items: DevelopmentListItem[],
     locale: string,

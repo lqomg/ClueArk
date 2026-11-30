@@ -9,7 +9,7 @@ export type PublicAuthIntent =
   | { type: 'login'; label: string; redirect?: string; initialMode?: AuthLoginMode }
   | { type: 'register'; label: string; redirect?: string };
 
-/** 登录 / 注册接口返回 */
+/** Login / register API response */
 export interface AuthTokenResponse {
   access_token: string;
   user: {

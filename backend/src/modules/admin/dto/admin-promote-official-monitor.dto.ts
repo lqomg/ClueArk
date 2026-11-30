@@ -7,21 +7,21 @@ import {
 } from '../../monitors/public-monitor-category';
 
 export class AdminPromoteOfficialMonitorDto {
-  /** 全站已有监控 ID：提升为官方（属主迁到系统用户） */
+  /** Existing monitor id: promote to official (owner → system user) */
   @IsMongoId()
   monitorId: string;
 
-  /** 公开分类（必选；用户侧按 locale 展示文案） */
+  /** Public category (required; user-facing copy per locale) */
   @IsIn(PUBLIC_MONITOR_CATEGORIES)
   publicCategory: PublicMonitorCategory;
 
-  /** 多语言标题（任一门即可，保存时后端自动补译其余；zh-CN 仍缺失才拒绝） */
+  /** Localized titles (any one locale); backend fills rest on save; reject only if zh-CN still missing */
   @IsObject()
   @ValidateNested()
   @Type(() => TitleI18nDto)
   titleI18n: TitleI18nDto;
 
-  /** 多语言描述（任一门即可，保存时后端自动补译其余；zh-CN 仍缺失才拒绝） */
+  /** Localized descriptions (any one locale); same auto-fill rules */
   @IsObject()
   @ValidateNested()
   @Type(() => DescriptionI18nDto)

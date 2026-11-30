@@ -5,7 +5,7 @@ import { useWorkspaceLayoutStore } from '@/stores/workspaceLayoutStore';
 import { useCommandPaletteStore } from '@/desktop/commandPaletteStore';
 import { useNotificationPopoverStore } from '@/stores/notificationPopoverStore';
 
-/** 注册桌面全局命令并绑定快捷键 */
+/** Register desktop global commands and key bindings */
 export function useCommandShortcuts(enabled: boolean): void {
   const navigate = useNavigate();
   const toggleNav = useWorkspaceLayoutStore((s) => s.toggleNavCollapsed);

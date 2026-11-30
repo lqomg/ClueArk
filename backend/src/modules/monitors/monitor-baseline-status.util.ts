@@ -1,4 +1,4 @@
-/** 冷启动基线交付状态：创建成功 = createStatus=ready 且 baseline 非 pending */
+/** Cold-start baseline delivery: create success = createStatus=ready and baseline not pending */
 
 export const MONITOR_BASELINE_STATUSES = [
   'pending',
@@ -23,7 +23,7 @@ export function normalizeMonitorBaselineStatus(
   ) {
     return v;
   }
-  // 历史监控无字段：已 ready 的视为基线已交付
+  // Legacy monitors without field: treat ready as baseline delivered
   if (createStatus === 'processing') return 'pending';
   return 'ready';
 }

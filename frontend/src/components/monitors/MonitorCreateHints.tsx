@@ -10,8 +10,8 @@ const HINT_I18N: Record<MonitorCreateHint, WebTranslationKey> = {
 };
 
 /**
- * 创建期提示（非错误）：话题过窄、信源覆盖偏弱。
- * 未知提示码（比客户端更新的后端）直接忽略；旧后端不返回该字段时不渲染。
+ * Creation hints (not errors): narrow topic, weak source coverage.
+ * Unknown hints (newer backend) ignored; no render when field missing.
  */
 export function MonitorCreateHints({
   hints,

@@ -1,6 +1,6 @@
 import { isTauri } from '@/lib/platform';
 
-/** 与移动端 `EXPO_PUBLIC_API_URL` 对齐的桌面端生产默认 API 根 */
+/** Desktop production default API root, aligned with mobile `EXPO_PUBLIC_API_URL` */
 const DEFAULT_DESKTOP_API_BASE = 'https://api.clueark.com/api';
 
 function trimTrailingSlash(url: string): string {
@@ -12,10 +12,10 @@ function isAbsoluteHttpUrl(url: string): boolean {
 }
 
 /**
- * 解析 HTTP API 根路径（含 `/api` 前缀）。
+ * Resolve HTTP API root (includes `/api` prefix).
  *
- * - Web / tauri:dev：相对 `/api` 由 Nginx 或 Vite 代理到 backend。
- * - 打包后的 Tauri：无本地代理，必须使用绝对 URL，否则 `/api` 会命中 SPA fallback 返回 index.html。
+ * - Web / tauri:dev: relative `/api` proxied to backend by Nginx or Vite.
+ * - Packaged Tauri: no local proxy; must use absolute URL or `/api` hits SPA fallback (index.html).
  */
 export function resolveApiBase(): string {
   const configured = trimTrailingSlash(import.meta.env.VITE_API_BASE ?? '');
@@ -36,7 +36,7 @@ export function resolveApiBase(): string {
   return configured || '/api';
 }
 
-/** Socket.IO namespace `/notifications` 的 HTTP(S) 根（不含 path） */
+/** HTTP(S) origin for Socket.IO namespace `/notifications` (excludes path) */
 export function resolveNotificationSocketOrigin(): string {
   const apiBase = resolveApiBase();
   const origin =

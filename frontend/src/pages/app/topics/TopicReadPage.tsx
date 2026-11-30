@@ -198,7 +198,7 @@ export function TopicReadPage() {
     if (!monitor.sourceIds?.length) {
       return { label: t('topic.stateResearchOnly'), tone: 'warm' as const };
     }
-    // 已就绪但近窗无进展：仍是值守中，勿退回「准备中」
+    // Ready but no recent development: still watching, not "preparing"
     return { label: t('topic.stateWatching'), tone: 'green' as const };
   }, [developments, monitor, t]);
 

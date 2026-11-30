@@ -1,8 +1,8 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 /**
- * 获取当前登录用户信息的装饰器
- * 使用示例：
+ * Decorator for the authenticated user.
+ * Examples:
  * @CurrentUser() userId: string
  * @CurrentUser('email') email: string
  * @CurrentUser() user: { userId: string; email: string }
@@ -12,7 +12,7 @@ export const CurrentUser = createParamDecorator(
     const request = ctx.switchToHttp().getRequest();
     const user = request.user;
 
-    // 如果指定了字段名，返回该字段值
+    // When a field name is given, return that property
     return data ? user?.[data] : user;
   },
 );

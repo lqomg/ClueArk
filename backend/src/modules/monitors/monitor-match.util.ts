@@ -1,4 +1,4 @@
-/** 监控 ↔ 条目匹配阈值归一化 */
+/** Normalize monitor ↔ feed-item match cosine threshold */
 
 export const DEFAULT_MIN_COSINE = 0.45;
 

@@ -1,4 +1,4 @@
-/** 热路径进展编辑：目录全貌 + 精读子集（不用向量/标题近重过滤）。 */
+/** Hot-path development edit: full catalog + focused subset (no vector / title near-duplicate filter). */
 
 export type EditorEvidenceRow = {
   id: string;
@@ -59,8 +59,8 @@ function timelineMs(iso: string): number {
 }
 
 /**
- * listed 已按 timelineAt 新→旧。同簇卡若不在硬顶内则插到目录最前。
- * 精读 = 同簇卡 + 目录中最近 focusRecent 张（按 timelineAt，去重）。
+ * listed sorted timelineAt newest → oldest. Same-cluster card outside the hard cap is inserted at the front of the catalog.
+ * Focus = same-cluster cards + the catalog's recent focusRecent cards (by timelineAt, deduped).
  */
 export function buildEditorEvidencePack(params: {
   listed: Array<{

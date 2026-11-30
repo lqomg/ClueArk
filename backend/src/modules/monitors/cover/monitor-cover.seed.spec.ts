@@ -38,7 +38,7 @@ describe('monitor-cover.seed', () => {
     expect(lines.every((l) => measureCoverUnits(l) <= COVER_LINE_UNITS + 0.01 || l.endsWith('…'))).toBe(
       true,
     );
-    // 不应在单词中间无故切断常见短词（除非整词超预算）
+    // Should not break common short words mid-word unless whole word exceeds budget
     expect(lines.join(' ')).toMatch(/Semiconductor|export|controls/i);
   });
 

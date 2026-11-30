@@ -54,7 +54,7 @@ export const useNotificationAlertStore = create<NotificationAlertStore>((set) =>
   },
 }));
 
-/** 供 notificationRuntime 等非组件代码调用 */
+/** For non-component callers such as notificationRuntime */
 export function pushNotificationAlert(
   payload: NotificationCreatedPayload,
   ttlMs?: number,

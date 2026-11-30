@@ -29,18 +29,18 @@ export class AlertNotificationService {
   }
 
   /**
-   * 从 Alert 发出通知：优先用译后进展 title/summary；否则回退 quote。
-   * historical_backfill / 未放行的 suppress → 跳过。
-   * 已 notified：默认跳过；enqueuePush 时刷新已有铃铛并再推，不插第二条。
+   * Send notification from Alert: prefer translated development title/summary; otherwise fall back to quote.
+   * historical_backfill / unsuppressed suppress → skip.
+   * Already notified: skip by default; on enqueuePush refresh the existing bell and push again without inserting a second row.
    */
   async notifyFromAlert(params: {
     alert: MonitorAlertDocument;
     monitorTitle: string;
     allowSuppressReasons?: string[];
     enqueuePush?: boolean;
-    /** 专题邮件通道；缺省 false */
+    /** Monitor email channel; default false */
     enqueueEmail?: boolean;
-    /** 缺省 created */
+    /** Default created */
     developmentEvent?: 'created' | 'updated';
   }): Promise<AlertNotifyResult> {
     const alert = params.alert;

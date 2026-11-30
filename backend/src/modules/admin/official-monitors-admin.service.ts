@@ -171,9 +171,9 @@ export class OfficialMonitorsAdminService {
   }
 
   /**
-   * 将全站已有监控提升为官方：属主迁到系统用户，保留信源/门禁/进展等既有管线。
-   * 原属主自动订阅，避免用户侧表现为「监控被删」。
-   * 并将原属主历史 Alert 幂等复制到系统属主，保证快照指标 lastActivityAt 可读。
+   * Promote an existing monitor to official: move owner to system user; keep source/gate/development pipelines.
+   * Auto-subscribe the former owner so the monitor does not appear deleted.
+   * Idempotently copy historical Alerts to the system owner so snapshot lastActivityAt stays readable.
    */
   async promote(dto: AdminPromoteOfficialMonitorDto): Promise<OfficialMonitorAdminItem> {
     const monitorId = dto.monitorId.trim();
@@ -191,7 +191,7 @@ export class OfficialMonitorsAdminService {
       throw new BadRequestException('monitor_not_ready');
     }
 
-    // 保存前自动补译缺失语言槽并落库；单槽补译失败只清该槽走解析回退，不阻断上架。
+    // Auto-fill missing locale slots before save; single failure clears slot only—do not block promote.
     const completed = await this.completeOfficialCopyI18n({
       title: String(doc.title ?? ''),
       description: String(doc.description ?? ''),
@@ -234,7 +234,7 @@ export class OfficialMonitorsAdminService {
       try {
         await this.subscriptions.subscribe(monitorId, prevOwner);
       } catch (err) {
-        // 回滚：避免原属主既非 owner 又无订阅，产品侧表现为「监控消失」
+        // Rollback: former owner must stay owner or subscribed so monitor does not vanish in product
         doc.userId = new Types.ObjectId(prevOwner);
         doc.isOfficial = prevOfficial;
         doc.pausedAt = prevPausedAt;
@@ -277,7 +277,7 @@ export class OfficialMonitorsAdminService {
     return this.toItem(doc.toObject() as unknown as Record<string, unknown>, counts.get(monitorId) ?? 0);
   }
 
-  /** 取消官方：清订阅、去掉官方标记；监控仍归系统用户 */
+  /** Unofficial: clear subscriptions and flag; monitor stays on system user */
   async demote(id: string): Promise<OfficialMonitorAdminItem> {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('monitor_not_found');
     const doc = await this.monitorModel
@@ -296,7 +296,7 @@ export class OfficialMonitorsAdminService {
   }
 
   /**
-   * 一键补译：以 title/description 为源，填满空槽，并重译不像目标语言的槽（不落库）。
+   * One-click fill: use title/description as source, fill empty slots, and re-translate slots that do not match the target language (no persist).
    */
   async previewI18n(dto: AdminPreviewOfficialI18nDto): Promise<{
     titleI18n: MonitorTitleI18nMap;
@@ -311,8 +311,8 @@ export class OfficialMonitorsAdminService {
   }
 
   /**
-   * 补全官方文案四语言槽：以 title/description 原文播种源语言槽，再机翻缺失/串语言的槽。
-   * 补译只针对已被判定为缺失/串语言的槽；翻译失败则清掉该槽走解析回退，不留错语言文案。
+   * Fill official four-locale slots: seed source slot from title/description, machine-translate missing/wrong slots.
+   * Only slots flagged missing/wrong; on failure clear slot for resolve fallback—no wrong-language copy.
    */
   private async completeOfficialCopyI18n(params: {
     title: string;
@@ -412,8 +412,8 @@ export class OfficialMonitorsAdminService {
         invocationContext: 'api',
       });
       const text = out.text.trim();
-      // 回声拦截：译文与原文一字不差（翻译服务短路/兜底原样返回）不算翻译成功；
-      // 日译自中文必须含假名，纯汉字多半是中文原文漏过。
+      // Echo guard: identical source/translation (service passthrough) is not success;
+      // JA from zh-CN must include kana; Han-only likely leaked Chinese.
       const isEcho = params.locale !== params.sourceLocale && text === params.source.trim();
       const jaFromZhNoKana =
         params.locale === 'ja' &&
@@ -434,8 +434,8 @@ export class OfficialMonitorsAdminService {
   }
 
   /**
-   * 存量补译：遍历全部官方专题，补全缺失/串语言的文案槽并落库。
-   * 单槽翻译失败只清该槽走解析回退，不中断整批。
+   * Backfill: walk all official monitors, fill missing/wrong-language copy slots and persist.
+   * A single slot failure clears that slot for resolve fallback only; does not abort the batch.
    */
   async backfillI18n(): Promise<{ scanned: number; updated: number; unchanged: number }> {
     const rows = await this.monitorModel
@@ -500,7 +500,7 @@ export class OfficialMonitorsAdminService {
       doc.descriptionI18n = normalizeMonitorDescriptionI18n(dto.descriptionI18n) as never;
     }
     if (dto.titleI18n != null || dto.descriptionI18n != null) {
-      // 保存前自动补译缺失语言槽并落库；单槽补译失败只清该槽走解析回退，不阻断保存。
+      // Auto-fill missing locale slots before save; single failure clears slot only—do not block save.
       const completed = await this.completeOfficialCopyI18n({
         title: dto.title ?? String(doc.title ?? ''),
         description: dto.description ?? String(doc.description ?? ''),

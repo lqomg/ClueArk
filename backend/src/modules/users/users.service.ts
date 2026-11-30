@@ -320,8 +320,8 @@ export class UsersService {
   }
 
   /**
-   * 未设密码（手机号 / Google / Apple 等）：直接设置新密码。
-   * 已有密码：校验 oldPassword 后更新。
+   * No password yet (phone / Google / Apple, etc.): set new password directly.
+   * Existing password: verify oldPassword before update.
    */
   async updatePassword(
     userId: string,
@@ -337,14 +337,14 @@ export class UsersService {
       if (!ok) throw new UnauthorizedException('invalid_old_password');
     }
     const hashed = await bcrypt.hash(newPassword, 10);
-    // 记录变更时间以使旧 JWT 失效
+    // Record change time to invalidate old JWTs
     await this.userModel
       .updateOne({ _id: userId }, { $set: { password: hashed, passwordChangedAt: new Date() } })
       .exec();
     return user;
   }
 
-  /** 资料接口用：带 hasPassword，不回传 password 原文 */
+  /** Profile API: includes hasPassword, never returns password */
   async findByIdForMe(userId: string): Promise<(UserDocument & { hasPassword: boolean }) | null> {
     const user = await this.userModel.findById(userId).select('+password').exec();
     if (!user) return null;
@@ -356,7 +356,7 @@ export class UsersService {
   async setPasswordByEmail(email: string, newPassword: string): Promise<void> {
     const normalized = email.trim().toLowerCase();
     const hashed = await bcrypt.hash(newPassword, 10);
-    // 记录变更时间以使旧 JWT 失效
+    // Record change time to invalidate old JWTs
     const res = await this.userModel
       .updateOne({ email: normalized }, { $set: { password: hashed, passwordChangedAt: new Date() } })
       .exec();
@@ -368,7 +368,7 @@ export class UsersService {
   }
 
   /**
-   * 启动种子：仅当不存在任何 admin 时插入；若邮箱已被非管理员占用则抛错由上层记录日志。
+   * Bootstrap seed: insert only when no admin exists; throw if email is taken by a non-admin (logged upstream).
    */
   async createSuperAdminIfMissing(email: string, plainPassword: string): Promise<void> {
     const normalized = email.trim().toLowerCase();
@@ -389,8 +389,8 @@ export class UsersService {
   }
 
   /**
-   * 官方监控属主：不可登录（isActive=false），启动时幂等确保存在。
-   * 邮箱默认 system@clueark.local，可用 SYSTEM_USER_EMAIL 覆盖。
+   * Official monitor owner: cannot log in (isActive=false); ensured idempotently at startup.
+   * Default email system@clueark.local; override with SYSTEM_USER_EMAIL.
    */
   async ensureSystemUser(emailRaw?: string): Promise<string> {
     const email = (emailRaw || 'system@clueark.local').trim().toLowerCase();
@@ -423,7 +423,7 @@ export class UsersService {
     return row ? String(row._id) : null;
   }
 
-  /** 管理员创建用户；邮箱唯一。 */
+  /** Admin creates user; email unique. */
   async createUserByAdmin(input: {
     email: string;
     password: string;
@@ -459,7 +459,7 @@ export class UsersService {
     } | null>;
   }
 
-  /** 节流更新用户活跃时间；fire-and-forget，失败不影响主流程 */
+  /** Throttled user activity update; fire-and-forget; failures do not block main flow */
   touchLastSeen(userId: string, opts?: { force?: boolean; lastSeenAt?: Date | null }): void {
     if (!Types.ObjectId.isValid(userId)) return;
     touchUserLastSeen(this.userModel, userId, opts);
@@ -676,20 +676,20 @@ export class UsersService {
   }
 
   /**
-   * 删除用户及其关联数据（监控、通知、进展、门禁决策、向量等）。
-   * 用于账号注销功能。
+   * Delete the user and related data (monitors, notifications, developments, gate decisions, vectors, etc.).
+   * Used for account deletion.
    */
   async deleteUserAndRelatedData(userId: string): Promise<void> {
     const userObjectId = new Types.ObjectId(userId);
 
-    // 先查出该用户的所有 monitorId，用于清理 Qdrant 向量
+    // Load all monitorIds for user to purge Qdrant vectors
     const monitors = await this.connection
       .collection('monitors')
       .find({ userId: userObjectId }, { projection: { _id: 1 } })
       .toArray();
     const monitorIds = monitors.map((m) => String(m._id));
 
-    // 并行删除 MongoDB 关联数据
+    // Delete related MongoDB data in parallel
     await Promise.all([
       this.connection.collection('monitors').deleteMany({ userId: userObjectId }),
       this.connection.collection('monitor_subscriptions').deleteMany({ userId: userObjectId }),
@@ -702,10 +702,10 @@ export class UsersService {
       this.connection.collection('user_devices').deleteMany({ userId: userObjectId }),
     ]);
 
-    // 清理 Qdrant 中该用户所有监控的向量
+    // Purge Qdrant vectors for all user monitors
     await Promise.all(monitorIds.map((id) => this.vectorStore.deleteMonitor(id)));
 
-    // 最后删除用户本身
+    // Finally delete the user document
     await this.userModel.findByIdAndDelete(userId).exec();
   }
 }

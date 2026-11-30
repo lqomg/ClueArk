@@ -1,4 +1,4 @@
-/** 从 HTML 中发现 RSS/Atom 订阅链接（衡 suggest 探针用）。 */
+/** Discover RSS/Atom alternate links in HTML (Heng suggest probe). */
 
 const ALTERNATE_RE =
   /<link[^>]+rel=["'][^"']*alternate[^"']*["'][^>]*>/gi;
@@ -34,11 +34,11 @@ export function discoverRssFeedUrlsFromHtml(html: string, pageUrl: string): stri
     if (href) push(href);
   }
 
-  // 只认页内 alternate；禁止再猜 /feed /rss /atom.xml（会制造大量验收失败尸骸）
+  // Only in-page alternates; do not guess /feed /rss /atom.xml (creates many failed-accept tombstones)
   return out.slice(0, 5);
 }
 
-/** 跳转到错误页 / 404 的 URL，不可作 suggest 验收目标 */
+/** URLs that redirect to error/404 pages are invalid suggest acceptance targets. */
 export function isJunkSuggestTargetUrl(url: string): boolean {
   try {
     const u = new URL(url);
@@ -53,7 +53,7 @@ export function isJunkSuggestTargetUrl(url: string): boolean {
   }
 }
 
-/** 仅主机根路径：不适合直接当 RSS feed 试采 */
+/** Host root only: not suitable as direct RSS feed trial fetch. */
 export function isBareHostUrl(url: string): boolean {
   try {
     const u = new URL(url);
@@ -74,7 +74,7 @@ export function looksLikeSitemapUrl(url: string): boolean {
   }
 }
 
-/** 解析 X / Twitter 主页或 @handle */
+/** Parse X / Twitter profile URL or @handle */
 export function parseXScreenNameFromUrlOrHandle(raw: string): string | null {
   const t = raw.trim();
   if (!t) return null;

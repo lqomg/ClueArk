@@ -21,7 +21,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** Neodrop 风格双栏设置弹层：遮罩 + 居中卡片。 */
+/** Neodrop-style two-column settings dialog: overlay + centered card. */
 export function SettingsDialogShell({
   title,
   navItems,

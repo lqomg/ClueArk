@@ -15,7 +15,7 @@ export function notificationDetailPath(notificationId: string): string {
   return `/app/notifications/${encodeURIComponent(notificationId)}`;
 }
 
-/** 从非 React 上下文（系统通知点击等）打开轻量通知弹层并跟进 */
+/** Open notification popover from non-React context (system notification click, etc.) */
 export function navigateToNotificationDetail(notificationId: string): void {
   const id = notificationId.trim();
   if (!id) {

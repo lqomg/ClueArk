@@ -32,7 +32,7 @@ type Props = {
   onModeChange?: (mode: AuthLoginMode) => void;
 };
 
-/** 仅「中文界面 + 大陆时区」默认手机号；英文等界面默认邮箱密码，避免 +86 硬塞给海外文案。 */
+/** Default phone only for Chinese UI + mainland TZ; English etc. default email/password, avoid forcing +86 abroad. */
 function preferPhoneLoginDefault(language: string): boolean {
   return isLikelyMainlandChina() && normalizeLocale(language) === 'zh-CN';
 }

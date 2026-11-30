@@ -3,7 +3,7 @@ import { MONITOR_JUDGE_KEYS } from './monitor-judge.types';
 
 const CRITERIA_PROMPT_MAX = 2000;
 
-/** 新建监控的代码默认终审字段（quote 长度等）；准则由创建路径写入 */
+/** Code defaults for final-judge on new monitors (quote length, etc.); criteria written on create path */
 export const DEFAULT_MONITOR_JUDGE: MonitorJudgeSettings = {
   quoteMaxLength: 4000,
   criteriaPrompt: '',
@@ -15,7 +15,7 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
-/** 清洗评判提示词：去首尾空白、长度上限、剥离常见注入前缀 */
+/** Sanitize criteria prompt: trim, max length, strip common injection prefixes */
 export function sanitizeCriteriaPrompt(raw: unknown, fallback = ''): string {
   let s = typeof raw === 'string' ? raw : fallback;
   s = s.replace(/\r\n/g, '\n').trim();
@@ -23,7 +23,7 @@ export function sanitizeCriteriaPrompt(raw: unknown, fallback = ''): string {
   return s.slice(0, CRITERIA_PROMPT_MAX);
 }
 
-/** 从代码默认深拷贝用户向字段（新建监控） */
+/** Deep-copy user-facing fields from code defaults (new monitor) */
 export function pickMonitorJudge(
   raw?: MonitorJudgeSettings | null,
 ): MonitorJudgeSettings {
@@ -31,8 +31,8 @@ export function pickMonitorJudge(
 }
 
 /**
- * 从 PATCH DTO / 普通对象中只保留「已出现且非 undefined」的已知字段。
- * 避免 class-transformer 把未提交键变成 own property=undefined，再经 normalize 回落到代码默认。
+ * From PATCH DTO / plain object, keep only known fields that were present and not undefined.
+ * Avoids class-transformer turning omitted keys into own property=undefined, then normalize falling back to defaults.
  */
 export function pickDefinedJudgePatch(
   raw: Partial<MonitorJudgeSettings> | Record<string, unknown> | null | undefined,
@@ -47,7 +47,7 @@ export function pickDefinedJudgePatch(
   return out;
 }
 
-/** 校验并钳制监控终审配置（只保留已知字段） */
+/** Validate and clamp monitor final-judge config (known fields only) */
 export function normalizeMonitorJudge(
   raw: Partial<MonitorJudgeSettings> | null | undefined,
 ): MonitorJudgeSettings {
@@ -59,7 +59,7 @@ export function normalizeMonitorJudge(
   };
 }
 
-/** 解析生效提示词：用户非空优先，否则用创建时快照默认 */
+/** Effective criteria: non-empty user value wins; else create-time snapshot default */
 export function resolveEffectiveCriteriaPrompt(
   judge: MonitorJudgeSettings,
   promptDefault: string | null | undefined,

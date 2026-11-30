@@ -45,9 +45,9 @@ import {
 } from './creation-baseline.util';
 
 export type CreationBaselineBuildOpts = {
-  /** 用户语言；title/summary 按此语言出稿并落库 */
+  /** User language; title/summary are drafted and persisted in this language */
   locale?: string | null;
-  /** 可选短意图摘要；默认用监控 title + topicPrompt/description */
+  /** Optional short intent summary; default monitor title + topicPrompt/description */
   intentSummary?: string | null;
 };
 
@@ -118,8 +118,8 @@ export class CreationBaselineService {
   }
 
   /**
-   * 绑源后：近约 90 天库内进场条目一次分成进展。不推送。
-   * 对刚外寻入库尚未嵌入的近期条目先执行受控微批嵌入（<=60 条），避免缺向量误杀。
+   * After binding source: one-shot segment ~90d in-library items into developments. No push.
+   * For recently ingested external-search items not yet embedded, run controlled micro-batch embed (≤60) to avoid false kills from missing vectors.
    */
   async build(
     monitorId: string,
@@ -264,7 +264,7 @@ export class CreationBaselineService {
   }
 
   /**
-   * 二阶段结算：外寻社交源完成首抓（或 3 分钟超时）后调用，幂等收敛 catching_up。
+   * Two-phase settlement: after external social source first fetch (or 3-minute timeout), idempotently converge catching_up.
    */
   async settleCatchup(monitorId: string): Promise<{
     settled: boolean;
@@ -297,7 +297,7 @@ export class CreationBaselineService {
       recentHours: 2160,
     });
 
-    // 若一阶段尚未生成任何进展，直接走完整 build 即可（单次 LLM）
+    // If phase one produced no developments, a full build is fine (single LLM)
     if (!existingList.items.length) {
       const built = await this.build(monitorId, undefined, { locale });
       await this.finalizeBaselineStatusDoc(
@@ -516,7 +516,7 @@ export class CreationBaselineService {
   }
 
   /**
-   * 对当前专题绑定信源中尚未嵌入的近期条目执行受控同步微批嵌入（上限 60 条，跨源轮询，12s 超时降级）。
+   * Run controlled sync micro-batch embed on recent unembedded items for bound sources (cap 60, round-robin across sources, 12s timeout with degrade).
    */
   private async syncEmbedUnembeddedForSources(
     monitorId: string,
@@ -791,8 +791,8 @@ export class CreationBaselineService {
   }
 
   /**
-   * 按主主体信源分别取近窗条目（每源 PRIMARY_LIMIT_PER_SOURCE），并按 feedStrictness
-   * 在查询侧排除 sourceFeedEligible=false，避免转发帖占满共享 limit。
+   * Fetch recent-window items per primary-entity source (PRIMARY_LIMIT_PER_SOURCE each), per feedStrictness
+   * Exclude sourceFeedEligible=false on the query side so reposts do not fill the shared limit.
    */
   private async loadPrimaryBaselineItems(
     primaryBindings: Array<{ sourceId: string; feedStrictness: MonitorFeedStrictness }>,

@@ -1,6 +1,6 @@
 import type { MonitorCoverPalette } from './monitor-cover.types';
 
-/** 策展色板：深浅混用，避免随机撞色 */
+/** Curated palettes: mixed light/dark to avoid random clashes */
 export const MONITOR_COVER_PALETTES: readonly MonitorCoverPalette[] = [
   {
     id: 'ink_gold',
@@ -72,7 +72,7 @@ export const MONITOR_COVER_PALETTES: readonly MonitorCoverPalette[] = [
     fg: '#2a2118',
     muted: '#5c4a32',
     accent: '#2a2118',
-    // 浅色面板：split_field 等布局把标题画在 accent 上时用 panel，须与 accent 对比
+    // Light panel: split_field etc. draw title on accent; panel must contrast with accent
     panel: '#f3ebe0',
   },
   {

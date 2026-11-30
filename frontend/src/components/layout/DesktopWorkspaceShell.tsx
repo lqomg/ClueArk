@@ -27,7 +27,7 @@ function shellNavClass(isActive: boolean, collapsed: boolean) {
   );
 }
 
-/** 桌面情报工作站壳：轻量侧栏 + 主工作区 */
+/** Desktop intel workspace shell: light sidebar + main area */
 export function DesktopWorkspaceShell() {
   const navigate = useNavigate();
   const location = useLocation();

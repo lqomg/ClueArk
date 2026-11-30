@@ -68,8 +68,8 @@ export class FeedItemUserService {
   }
 
   /**
-   * 能打开该监控即可读带 monitorId 的条目详情；须先经 assertItemBelongsToMonitor 校验归属。
-   * 不带 monitorId 时不走这条路径，避免任意 feedItem 被扫库。
+   * Users who can open the monitor may read item detail with monitorId; assertItemBelongsToMonitor first.
+   * Without monitorId this path is not used, avoiding arbitrary feedItem enumeration.
    */
   private async assertUserCanAccess(
     userId: string | null,
@@ -121,7 +121,7 @@ export class FeedItemUserService {
     throw new NotFoundException('feed_item_not_found');
   }
 
-  /** 官方未删除专题：信源绑定或已对该条目做过门禁即可读，无需订阅。不开放私有监控。 */
+  /** Official non-deleted monitor: readable via source binding or gate on item; no subscription. Private monitors excluded. */
   private async belongsToOfficialMonitor(
     feedItemId: Types.ObjectId,
     sourceId: Types.ObjectId,
@@ -150,8 +150,8 @@ export class FeedItemUserService {
   }
 
   /**
-   * 防越权：带 monitorId 时条目必须属于该未删除专题
-   * （进展证据 / 门禁决策 / 绑定信源）。
+   * Authorization: with monitorId the item must belong to that non-deleted monitor
+   * (development evidence / gate decisions / bound sources).
    */
   private async assertItemBelongsToMonitor(
     monitorId: Types.ObjectId,

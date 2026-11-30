@@ -12,14 +12,14 @@ type Props = {
   className?: string;
   /** When true, show the feed item summary under the title (notification detail). */
   showSummary?: boolean;
-  /** 窄栏：只留信源和两行标题。 */
+  /** Narrow row: source and two-line title only. */
   compact?: boolean;
 };
 
 type LoadState = 'loading' | 'ready' | 'unavailable';
 
 /**
- * 来源列表项：懒加载条目标题与信源；加载中用骨架，失败用「暂不可用」兜底。
+ * Source list item: lazy title/source; skeleton while loading, unavailable fallback.
  */
 export function DevelopmentEvidenceLink({
   feedItemId,

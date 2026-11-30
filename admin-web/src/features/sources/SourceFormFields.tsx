@@ -190,7 +190,7 @@ export function SourceFormFields() {
       });
       const currentName = String(form.getFieldValue('displayName') ?? '').trim().replace(/^@/, '');
       const resolvedHandle = String(user.screenName ?? '').replace(/^@/, '').trim().toLowerCase();
-      // 空，或仍是 handle（含上次解析落到 screenName 的情况），用展示名覆盖
+      // Empty or still a handle (incl. prior resolve stored on screenName): overwrite with display name
       if (!currentName || currentName.toLowerCase() === resolvedHandle) {
         form.setFieldValue('displayName', user.displayName);
       }
@@ -247,7 +247,7 @@ export function SourceFormFields() {
           </Button>
         ) : null}
       </Space>
-      {/* avatarKey 为提交后端的权威字段；avatarUrl 仅本地预览 */}
+      {/* avatarKey is canonical for the backend; avatarUrl is local preview only */}
       <Form.Item name="avatarKey" hidden><Input /></Form.Item>
       <Form.Item name="avatarUrl" hidden><Input /></Form.Item>
     </Form.Item>
@@ -504,7 +504,7 @@ function buildSocialPayload(raw: unknown, isCreate: boolean): Record<string, unk
   const s = raw as Record<string, unknown>;
   const screenName = trimOrUndef(s.screenName)?.replace(/^@/, '');
   if (!screenName) return undefined;
-  // UpdateSourceDto / SourceSocialPatchDto：kind、platform、userId 不可变，勿提交以免 forbidNonWhitelisted
+  // UpdateSourceDto / SourceSocialPatchDto: kind, platform, userId are immutable—omit to avoid forbidNonWhitelisted
   const out: Record<string, unknown> = { screenName };
   if (isCreate) {
     out.platform = trimOrUndef(s.platform) ?? 'x';

@@ -30,7 +30,7 @@ export interface AdminUser {
   hasPassword?: boolean;
   monitorCount?: number;
   deviceCount?: number;
-  /** 最近一次鉴权访问产品 API 的时间（UTC ISO） */
+  /** Last authenticated access to the product API (UTC ISO) */
   lastSeenAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -311,12 +311,12 @@ export interface AdminSource {
   displayName: string;
   fingerprint?: string;
   openUrl?: string;
-  /** R2 对象 key（提交给后端的权威字段） */
+  /** R2 object key (canonical field sent to the backend) */
   avatarKey?: string | null;
-  /** 由后端拼接的公开 URL（仅展示用） */
+  /** Public URL composed by the backend (display only) */
   avatarUrl?: string | null;
   enabled: boolean;
-  /** 被多少个未删专题绑定；0 表示未绑定（可用时走慢采） */
+  /** Count of non-deleted monitor bindings; 0 = unbound (slow poll when enabled) */
   monitoredByCount?: number;
   sortOrder?: number;
   note?: string;
@@ -533,7 +533,7 @@ export interface ResolvedSocialUser {
   userId: string;
   screenName: string;
   displayName: string;
-  /** 头像已转存 R2 时返回；为空表示转存失败或未配置 R2 */
+  /** Set when avatar was persisted to R2; empty if transfer failed or R2 is unset */
   avatarKey?: string | null;
   avatarUrl: string | null;
   profileUrl: string;

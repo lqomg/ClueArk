@@ -4,7 +4,7 @@ export function sourceAdmissionLabel(enabled: boolean): string {
   return enabled ? i18n.t('source.available') : i18n.t('source.hardStopped');
 }
 
-/** 仅在可用时有意义；硬停用不再展示慢采标签 */
+/** Meaningful only when enabled; hard-stopped sources do not show slow-poll labels */
 export function sourceBindingPollLabel(monitoredByCount: number): string {
   const n = Number.isFinite(monitoredByCount) ? Math.max(0, Math.floor(monitoredByCount)) : 0;
   if (n > 0) return i18n.t('source.boundCount', { count: n });
@@ -21,7 +21,7 @@ export function sourceStatusFilterEnum(): Record<
   };
 }
 
-/** @deprecated 使用 sourceStatusFilterEnum() */
+/** @deprecated Use sourceStatusFilterEnum() */
 export const SOURCE_STATUS_FILTER_ENUM = {
   true: { text: 'Available', status: 'Success' as const },
   false: { text: 'Hard-disabled', status: 'Default' as const },
@@ -35,7 +35,7 @@ export function sourcePollIntervalFieldExtra(): string {
   return i18n.t('source.pollIntervalExtra');
 }
 
-/** @deprecated 使用 sourceEnabledFieldExtra() */
+/** @deprecated Use sourceEnabledFieldExtra() */
 export const SOURCE_ENABLED_FIELD_EXTRA = '';
-/** @deprecated 使用 sourcePollIntervalFieldExtra() */
+/** @deprecated Use sourcePollIntervalFieldExtra() */
 export const SOURCE_POLL_INTERVAL_FIELD_EXTRA = '';

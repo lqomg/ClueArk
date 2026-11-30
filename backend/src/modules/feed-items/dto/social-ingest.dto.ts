@@ -83,7 +83,7 @@ export class SocialIngestItemDto {
   @MaxLength(2048)
   link!: string;
 
-  /** 允许空串：纯媒体帖由服务层 skip；勿因单条脏数据导致整批 ValidationPipe 400 */
+  /** Allow empty string: media-only posts skipped in service; one bad row must not 400 the whole batch. */
   @IsString()
   @MaxLength(500)
   title!: string;

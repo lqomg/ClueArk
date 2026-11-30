@@ -1,7 +1,7 @@
 /**
- * 重写被截断 / 污染的进展 title（必要时补全 summary）。
+ * Rewrite truncated or polluted development titles (optionally fix summary).
  *
- * 在 backend/worker 容器内执行（需已 build）：
+ * Run in backend/worker container (built):
  *   node dist/scripts/backfill-development-title-rewrite.js [--dry-run] [--limit=N] [--delay-ms=400]
  *   node dist/scripts/backfill-development-title-rewrite.js --ids=id1,id2
  */

@@ -137,7 +137,7 @@ function notDeletedFilter(): Record<string, unknown> {
 
 export type { MonitorPublic } from './monitor.serialize';
 
-/** 总览侧栏卡片用轻量指标（与情报同一时间窗逻辑一致） */
+/** Lightweight metrics for overview sidebar cards (same time window as intel) */
 export type MonitorOverviewCardPublic = {
   monitorId: string;
   heatIndex: number | null;
@@ -146,7 +146,7 @@ export type MonitorOverviewCardPublic = {
   trend: { date: string; count: number }[];
 };
 
-/** GET /monitors 每条内嵌的轻量指标（不含 monitorId，与父级 id 一致） */
+/** GET /monitors embedded lightweight metrics per row (no monitorId; same as parent id) */
 export type MonitorListMetricsPublic = Omit<MonitorOverviewCardPublic, 'monitorId'>;
 
 export type MonitorListItemPublic = MonitorPublic & {
@@ -158,13 +158,13 @@ export type MonitorListItemPublic = MonitorPublic & {
   preview?: MonitorListPreviewPublic;
 };
 
-/** GET /monitors/has-any：可读集合是否非空及条数（自有 ∪ 已订阅官方），不含 metrics */
+/** GET /monitors/has-any: whether readable set is non-empty and count (owned ∪ subscribed official), no metrics */
 export type HasReadableMonitorsPublic = {
   hasMonitors: boolean;
   count: number;
 };
 
-/** GET /monitors?includePreview=1 卡片摘要（非完整进展/提醒文档） */
+/** GET /monitors?includePreview=1 card summary (not full development/alert documents) */
 export type MonitorListDevelopmentPreviewPublic = {
   id: string;
   title: string;
@@ -215,7 +215,7 @@ export type MonitorCreateStatusPublic = {
   createError: string | null;
   sourceCoverageStatus: MonitorSourceCoverageStatus;
   baselineStatus: MonitorBaselineStatus;
-  /** 创建期用户提示码；老客户端忽略即可 */
+  /** Create-phase user hint codes; legacy clients may ignore */
   createHints: MonitorCreateHint[];
   productStatus: MonitorProductStatus;
 };
@@ -223,7 +223,7 @@ export type MonitorCreateStatusPublic = {
 type OfficialCatalogRecentDevelopment = {
   id: string;
   title: string;
-  /** 时间线主戳（UTC ISO）；展示用 */
+  /** Timeline primary timestamp (UTC ISO); for display */
   timelineAt: string | null;
   timePrecision: 'instant' | 'day';
 };
@@ -251,25 +251,25 @@ type OfficialReadyMetaCachedRow = {
   ownerUserId: string;
 };
 
-/** 官网/发现用官方目录：不要求实时，1h 进程内缓存 */
+/** Official catalog for site/discovery: not real-time, 1h in-process cache */
 const OFFICIAL_CATALOG_CACHE_TTL_MS = 60 * 60 * 1000;
-/** 推荐 Tab 元数据仍短缓存 */
+/** Recommend tab metadata short cache */
 const OFFICIAL_READY_META_CACHE_TTL_MS = 30_000;
 
 @Injectable()
 export class MonitorsService {
   private readonly logger: LoggerService;
-  /** 官方目录：元数据 + 指标 + 最新进展，按 locale 分桶，1h TTL */
+  /** Official catalog: metadata + metrics + latest developments, per locale bucket, 1h TTL */
   private readonly officialCatalogBaseCache = new Map<
     string,
     { expiresAt: number; rows: OfficialCatalogCachedRow[] }
   >();
-  /** 同 locale 并发 miss 只算一次 */
+  /** Same locale concurrent cache miss computed once */
   private readonly officialCatalogInflight = new Map<
     string,
     Promise<OfficialCatalogCachedRow[]>
   >();
-  /** 推荐 Tab 官方元数据，按 locale 分桶，30s TTL */
+  /** Recommend tab official metadata, per locale bucket, 30s TTL */
   private readonly officialReadyMetaCache = new Map<
     string,
     { expiresAt: number; rows: OfficialReadyMetaCachedRow[] }
@@ -308,8 +308,8 @@ export class MonitorsService {
   }
 
   /**
-   * 公开分享卡片元数据：标题 / 描述 / 封面 / 最近进展；不鉴权。
-   * 持有 monitorId 即可读取（隐私档 A）。
+   * Public share card metadata: title / description / cover / recent developments; no auth.
+   * Readable with monitorId (privacy tier A).
    */
   async getShareCardMeta(
     monitorId: string,
@@ -382,7 +382,7 @@ export class MonitorsService {
   }
 
   /**
-   * 公开进展分享元数据：摘要 / 为何重要 / 证据标题；不鉴权。
+   * Public development share metadata: summary / why it matters / evidence titles; no auth.
    */
   async getDevelopmentShareCardMeta(
     developmentId: string,
@@ -456,7 +456,7 @@ export class MonitorsService {
     };
   }
 
-  /** 打开邮件提醒：须已绑定邮箱；关闭不校验。 */
+  /** Enable email alerts: requires verified email; disable does not validate. */
   private async assertCanEnableEmailAlerts(userId: string): Promise<void> {
     const user = await this.usersService.findById(userId);
     const email = String((user as { email?: string } | null)?.email ?? '').trim();
@@ -466,8 +466,8 @@ export class MonitorsService {
   }
 
   /**
-   * 用户自建专题唯一写入点。
-   * 官方 promote / 订阅不走此路径。
+   * Sole write path for user-owned monitors.
+   * Official promote / subscription does not use this path.
    */
   async createOwned(
     userId: string,
@@ -579,7 +579,7 @@ export class MonitorsService {
     });
   }
 
-  /** 把帮助中心等弱页从 primary 降为 reference；全部为弱时返回错误码供拒绑。 */
+  /** Demote help-center weak pages from primary to reference; error code when all weak for bind rejection. */
   private demoteWeakPrimaryBindings(
     bindings: Array<{
       sourceId: string;
@@ -676,9 +676,9 @@ export class MonitorsService {
   }
 
   /**
-   * 读授权：任意未软删专题（隐私档 A：持有链接可读）。
-   * 写操作仍用 loadOwnedMonitor；对官方监控写路径另抛 OFFICIAL_MONITOR_FORK_REQUIRED。
-   * userId 仅用于属主判定调用方，本方法本身不按属主过滤。
+   * Read auth: any non-soft-deleted monitor (privacy tier A: link holder may read).
+   * Writes still use loadOwnedMonitor; official monitor writes throw OFFICIAL_MONITOR_FORK_REQUIRED.
+   * userId only for caller owner checks; this method does not filter by owner.
    */
   private async loadReadableMonitor(
     monitorId: string,
@@ -696,7 +696,7 @@ export class MonitorsService {
   }
 
   /**
-   * 可读 + 情报就绪一次查库（避免 assertReadable + assertIntelligenceReady 各 load 一遍）。
+   * Readable + intel-ready in one DB round-trip (avoid duplicate loads from assertReadable + assertIntelligenceReady).
    */
   async assertReadableIntelligenceReady(
     monitorId: string,
@@ -708,7 +708,7 @@ export class MonitorsService {
     }
   }
 
-  /** 用户侧写官方监控时引导 fork */
+  /** Guide fork when user attempts write on official monitor */
   private assertWritableOrForkRequired(monitor: MonitorDocument, userId: string): void {
     if (Boolean(monitor.isOfficial) && String(monitor.userId) !== userId) {
       throw new ForbiddenException('OFFICIAL_MONITOR_FORK_REQUIRED');
@@ -716,8 +716,8 @@ export class MonitorsService {
   }
 
   /**
-   * 与 listForUser 同一可读集合：自有 ∪ 已订阅官方（含 paused），deletedAt 为空。
-   * 只做 count，供选题门禁与「我的」计数，避免拉 90 天列表 metrics。
+   * Same readable set as listForUser: owned ∪ subscribed official (incl. paused), deletedAt null.
+   * Count only for topic gate and "mine" counts; avoids 90-day list metrics fetch.
    */
   async hasReadableForUser(userId: string): Promise<HasReadableMonitorsPublic> {
     const uid = new Types.ObjectId(userId);
@@ -747,9 +747,9 @@ export class MonitorsService {
   }
 
   /**
-   * 监控列表：每条含与情报同一时间窗下的轻量聚合指标（Heat、24h 增量、7 日趋势等），
-   * 列表指标供专题卡 / 首页总览使用（GET /monitors）。
-   * 自有 ∪ 已订阅官方（paused 官方仍展示「已暂停」态）。
+   * Monitor list: each row includes lightweight aggregates in intel time window (heat, 24h delta, 7d trend, etc.),
+   * for monitor cards / home overview (GET /monitors).
+   * Owned ∪ subscribed official (paused official still shown as paused).
    */
   async listForUser(
     userId: string,
@@ -870,8 +870,8 @@ export class MonitorsService {
   }
 
   /**
-   * 推荐 Tab：全部 ready 官方专题元数据 + 当前用户是否已订阅。
-   * userId 为空时跳过订阅查询，subscribed 恒为 false。
+   * Recommend tab: all ready official monitor metadata + whether current user subscribed.
+   * When userId empty, skip subscription query; subscribed always false.
    */
   async listOfficialReadyMetaForViewer(
     userId?: string | null,
@@ -1040,7 +1040,7 @@ export class MonitorsService {
     });
   }
 
-  /** 专题顶栏巡检脉冲：信源成功/轮询时间 ∪ 最近门禁研判 + 24h drop 统计 */
+  /** Monitor header patrol pulse: source success/poll times ∪ recent gate decisions + 24h drop stats */
   async buildPatrolPulse(monitorId: string, sourceIds: string[]): Promise<PatrolPulsePublic> {
     const ids = sourceIds.filter((id) => Types.ObjectId.isValid(id));
     const sourceCount = ids.length;
@@ -1060,8 +1060,8 @@ export class MonitorsService {
   }
 
   /**
-   * 首页关注空态值守报备：可读专题集合上的聚合脉冲。
-   * 无可读专题时返回 null。
+   * Home follow empty-state watch report: aggregate pulse over readable monitors.
+   * Returns null when no readable monitors.
    */
   async buildDutyReportForMonitors(
     monitors: Array<{ id: string; sourceIds: string[]; sourceCount: number }>,
@@ -1116,7 +1116,7 @@ export class MonitorsService {
     monitorId: string,
     userId?: string | null,
   ): Promise<MonitorCreateStatusPublic> {
-    // 与 getOne 一致：任意未删除专题可读（勿再按属主 userId 过滤）
+    // Same as getOne: any non-deleted monitor readable (do not filter by owner userId)
     const doc = await this.loadReadableMonitor(monitorId, userId);
     const cs = String(doc.createStatus ?? 'ready');
     const createStatus =
@@ -1171,7 +1171,7 @@ export class MonitorsService {
     if (sourceCoverageStatus) {
       $set.sourceCoverageStatus = sourceCoverageStatus;
     }
-    // 冷启动已找到足够证据：创建期「话题可能过窄」的预警不再成立
+    // Cold start found enough evidence: create-phase topic_may_be_narrow hint no longer applies
     const update: Record<string, unknown> =
       $set.baselineStatus === 'ready'
         ? { $set, $pull: { createHints: 'topic_may_be_narrow' satisfies MonitorCreateHint } }
@@ -1312,7 +1312,7 @@ export class MonitorsService {
     };
   }
 
-  /** 专题详情顶栏：按绑定顺序一次取出名称、类型和可打开地址。 */
+  /** Monitor detail header: names, kinds, and open URLs in bind order (single fetch). */
   private async loadBoundSourceChips(sourceIds: string[]): Promise<MonitorBoundSourceChip[]> {
     const ids = [...new Set(sourceIds.filter((id) => Types.ObjectId.isValid(id)))];
     if (!ids.length) return [];
@@ -1429,7 +1429,7 @@ export class MonitorsService {
     return out;
   }
 
-  /** 将 Mongo 中最新 sourceIds/minCosine 等同步到 Qdrant 监控点 payload（向量不变） */
+  /** Sync latest sourceIds/minCosine from Mongo to Qdrant monitor point payload (vector unchanged) */
   private async syncMonitorVectorPayload(monitor: MonitorDocument): Promise<void> {
     const monitorId = String(monitor._id);
     let vec = await this.vectorStore.getMonitorVector(monitorId);
@@ -1478,10 +1478,10 @@ export class MonitorsService {
   }
 
   /**
-   * 衡绑源激活：写 bindings、监控向量、monitoredByCount。
-   * 默认 mode=merge（与已有绑定并集），避免分批 bind 冲掉先前列；mode=replace 才整表替换。
-   * 创建期只 upsert 监控向量（reindex backfill=false），不入队历史条目补跑写卡；
-   * 近窗历史进展由对话里的 organize_baseline 一次写成。
+   * Heng bind-source activation: write bindings, monitor vector, monitoredByCount.
+   * Default mode=merge (union with existing bindings) so batched binds do not wipe prior rows; mode=replace replaces all.
+   * Create phase only upserts monitor vector (reindex backfill=false), no historical item backfill cards;
+   * recent-window developments written once via organize_baseline in conversation.
    */
   async activateBoundSources(input: {
     monitorId: string;
@@ -1491,7 +1491,7 @@ export class MonitorsService {
     mode?: ActivateBoundSourcesMode | string;
     trackMode?: string;
     notifyPolicy?: string;
-    /** 覆盖自修等：只并集绑源，不把基线打回 pending */
+    /** Coverage repair etc.: union bind sources only, do not reset baseline to pending */
     skipBaselineReset?: boolean;
   }): Promise<{
     ok: boolean;
@@ -1594,7 +1594,7 @@ export class MonitorsService {
         }
         strongPrimaryIds.push(id);
       }
-      // 显式主源全是弱页：拒绝，迫使衡重选合格一手
+      // All explicit primaries are weak pages: reject so Heng must pick qualified primary sources
       if (!strongPrimaryIds.length) {
         return empty('primary_cannot_be_weak_help', mode);
       }
@@ -1711,7 +1711,7 @@ export class MonitorsService {
     return unique.filter((id) => foundSet.has(id));
   }
 
-  /** 创建基线完成后刷新基线与产品态，并打 historySeededAt 种子窗；若有待首抓社交源则进 catching_up */
+  /** After create baseline: refresh baseline/product state, set historySeededAt seed window; catching_up if social sources await first fetch */
   async markBaselineAfterRematch(
     monitorId: string,
     rematch: { rematchCandidates: number; rematchEnqueued: number },
@@ -1805,7 +1805,7 @@ export class MonitorsService {
         historySeededAt,
       },
     };
-    // 基线空/有限：诚实标弱覆盖并写入 hint；ready 时仅清 topic_may_be_narrow
+    // Baseline empty/limited: mark weak coverage honestly and set hint; on ready only clear topic_may_be_narrow
     if (baselineStatus === 'empty' || baselineStatus === 'limited') {
       (update.$set as Record<string, unknown>).sourceCoverageStatus = 'weak';
       update.$addToSet = { createHints: 'coverage_weak' satisfies MonitorCreateHint };
@@ -1818,7 +1818,7 @@ export class MonitorsService {
     );
   }
 
-  /** 创建基线失败时结束 pending，避免对话一直停在整理中。 */
+  /** On create baseline failure end pending so conversation does not stall in organizing. */
   async markBaselineFailed(monitorId: string): Promise<void> {
     if (!Types.ObjectId.isValid(monitorId)) return;
     const res = await this.monitorModel
@@ -1843,7 +1843,7 @@ export class MonitorsService {
     }
   }
 
-  /** 运营后台：跨用户更新监控信源绑定与最低相似度 */
+  /** Ops admin: cross-user monitor source bindings and min cosine */
   async patchSourcesForAdmin(
     monitorId: string,
     adminUserId: string,
@@ -2054,9 +2054,9 @@ export class MonitorsService {
   }
 
   /**
-   * 官方监控订阅目录：可订阅（ready、未暂停）的官方监控 + 当前用户是否已订阅。
-   * 公共底表（文案/指标/最新进展）按 locale 进程内缓存 1h；订阅态按请求现算。
-   * userId 为空时跳过订阅查询。底表指标用平台默认时区。
+   * Official monitor subscription catalog: subscribable (ready, not paused) officials + user subscribed flag.
+   * Shared base (copy/metrics/latest developments) cached in-process 1h per locale; subscription computed per request.
+   * userId empty skips subscription query. Base metrics use platform default timezone.
    */
   async listOfficialCatalog(
     userId?: string | null,
@@ -2153,7 +2153,7 @@ export class MonitorsService {
     locale: SupportedLocale,
     nowMs: number,
   ): Promise<OfficialCatalogCachedRow[]> {
-    // 底表按 locale 共享；heat 日历桶用平台默认时区，避免按访客 tz 拆碎缓存
+    // Base shared per locale; heat calendar buckets use platform TZ to avoid visitor-tz cache fragmentation
     const tzRaw = String(this.platform().app.defaultTimezone ?? '').trim();
     const metricsTz =
       tzRaw && isValidIanaTimeZone(tzRaw) ? tzRaw : FALLBACK_APP_TIME_ZONE;
@@ -2225,7 +2225,7 @@ export class MonitorsService {
       docs.map(async (d) => {
         const id = String(d._id);
         try {
-          // 与专题时间线一致：主戳 timelineAt 倒序取最新 3 条
+          // Same as monitor timeline: timelineAt desc, latest 3
           const listed = await this.developments.listForMonitor(id, {
             page: 1,
             pageSize: 3,
@@ -2338,7 +2338,7 @@ export class MonitorsService {
     await this.softDeleteMonitorDoc(monitor, userId);
   }
 
-  /** 运营后台：跨用户软删监控 */
+  /** Ops admin: cross-user soft-delete monitor */
   async softDeleteForAdmin(monitorId: string): Promise<void> {
     if (!Types.ObjectId.isValid(monitorId)) {
       throw new NotFoundException('monitor_not_found');
@@ -2379,7 +2379,7 @@ export class MonitorsService {
   }
 
   /**
-   * 信源软删后：从所有未删监控的 sourceIds 中移除，修正 monitoredByCount、同步 Qdrant 监控 payload。
+   * After source soft-delete: remove from all non-deleted monitors' sourceIds, fix monitoredByCount, sync Qdrant monitor payload.
    */
   async detachSourcesFromMonitors(sourceIds: string[]): Promise<{ monitorsAffected: number }> {
     const removeSet = new Set(

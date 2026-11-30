@@ -1,7 +1,7 @@
-/** 桌面工作站布局与断点契约（与 Tailwind md=768 / xl=1280 对齐） */
+/** Desktop workspace layout and breakpoint contract (aligned with Tailwind md=768 / xl=1280) */
 
 export const WORKSPACE_BREAKPOINTS = {
-  /** 桌面壳：≥ 768 */
+  /** Desktop shell: ≥ 768 */
   desktopMin: 768,
 } as const;
 

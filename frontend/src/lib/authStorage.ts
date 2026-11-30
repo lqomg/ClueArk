@@ -1,9 +1,9 @@
 /**
- * 登录态存储抽象。
+ * Auth session storage abstraction.
  *
- * 当前默认实现为 `localStorage`（Web 与桌面共用）。
- * 桌面端在 `localStorage` 之外同步镜像到 Tauri `clueark-auth.dat`，
- * 供开机自启（静默托盘）时恢复会话并连接通知 WebSocket。
+ * Default implementation is `localStorage` (shared by web and desktop).
+ * Desktop also mirrors to Tauri `clueark-auth.dat` alongside `localStorage`,
+ * so autostart (silent tray) can restore the session and connect the notification WebSocket.
  */
 const AUTH_STORAGE_KEY = 'clueark_auth';
 
@@ -20,7 +20,7 @@ export interface AuthStorageData {
     timeZone?: string | null;
     locale?: string | null;
   };
-  /** 运营模拟登录：仅本浏览器会话，与用户自己的登录无关 */
+  /** Ops impersonation login: browser session only, unrelated to the user's own login */
   impersonation?: boolean;
 }
 
@@ -78,7 +78,7 @@ class LocalStorageAuthStorage implements AuthStorage {
     try {
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data));
     } catch {
-      /* 配额或隐私模式忽略 */
+      /* Ignore quota or private mode */
     }
     mirrorAuthToDesktopStore(data);
   }
@@ -100,8 +100,8 @@ export function getAuthStorage(): AuthStorage {
 }
 
 /**
- * 桌面端后续可调用此函数替换为安全存储实现；
- * 替换实现需保证 read() 同步可用（启动 hydrate 不等待 IPC）。
+ * Desktop may replace this with a secure storage implementation later;
+ * replacement must keep read() synchronous (startup hydrate does not await IPC).
  */
 export function setAuthStorage(storage: AuthStorage): void {
   impl = storage;

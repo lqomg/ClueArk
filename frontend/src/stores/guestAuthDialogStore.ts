@@ -14,7 +14,7 @@ interface GuestAuthDialogState {
   onSuccess: GuestSuccess | null;
   requireGuestAuth: (options?: RequireGuestAuthOptions) => void;
   closeGuestAuth: () => void;
-  /** 取出并清空登录成功回调 */
+  /** Take and clear post-login success callback */
   consumeSuccess: () => GuestSuccess | null;
 }
 

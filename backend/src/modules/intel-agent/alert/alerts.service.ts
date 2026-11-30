@@ -121,7 +121,7 @@ export class AlertsService {
   }
 
   /**
-   * 幂等写入：同 dedupeKey 已存在则返回已有文档（不覆盖原文）。
+   * Idempotent write: if the same dedupeKey exists, return the existing document (do not overwrite the original).
    */
   async createOrGet(input: CreateAlertInput): Promise<{
     alert: MonitorAlertDocument;
@@ -208,7 +208,7 @@ export class AlertsService {
       .exec();
   }
 
-  /** 将同一 feedItem 下未通知副本批量写入 suppress（如 same_state / invalid 级联）。 */
+  /** Batch-write unnotified replicas under the same feedItem to suppress (e.g. same_state / invalid cascade). */
   async setSuppressReasonForFeedItem(
     monitorId: string,
     feedItemId: string,
@@ -311,9 +311,9 @@ export class AlertsService {
   }
 
   /**
-   * 将 fromUser 的 Alert 幂等复制到 toUser（canonical owner）。
-   * 官方 promote 后属主侧无历史 Alert，指标按 owner 过滤会得到 lastActivityAt=null；
-   * 复制保留订阅者原副本，仅补系统属主侧，避免抢走订阅者列表。
+   * Idempotently copy Alert from fromUser to toUser (canonical owner).
+   * After official promote the owner side has no historical Alert; metrics filtered by owner yield lastActivityAt=null;
+   * Copy preserves subscriber replicas and only fills the system owner side, avoiding takeover of the subscriber list.
    */
   async cloneAlertsForNewOwner(
     monitorId: string,
@@ -408,7 +408,7 @@ export class AlertsService {
       return { copied: docs.length, skipped };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      // 部分重复键时 insertMany 仍可能写入成功行
+      // insertMany may still write successful rows when some keys duplicate
       if (msg.includes('duplicate key') || (e as { code?: number })?.code === 11000) {
         this.logger.warn(
           `event=alert_clone_owner_partial monitorId=${monitorId} from=${fromUserId} to=${toUserId} err=${msg}`,
@@ -420,7 +420,7 @@ export class AlertsService {
   }
 }
 
-/** 将 dedupeKey 中的 fromUserId 替换为 toUserId；无法解析时重建为 monitor:user:feedItem 形态。 */
+/** Replace fromUserId in dedupeKey with toUserId; rebuild as monitor:user:feedItem when unparseable. */
 export function rewriteAlertDedupeKey(
   oldKey: string,
   monitorId: string,

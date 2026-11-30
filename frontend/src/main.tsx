@@ -6,7 +6,7 @@ import '@/stores/themeStore';
 import '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 
-// 首屏前同步恢复 localStorage 会话，避免桌面端先闪官网再进工作台
+// Sync-restore localStorage session before first paint; avoid desktop flash of marketing site before workspace
 useAuthStore.getState().hydrate();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

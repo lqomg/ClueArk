@@ -22,7 +22,7 @@ export function SourceAvatar({
   className = '',
 }: {
   name: string;
-  /** 站内相对路径；加载失败时回退为首字头像 */
+  /** Same-site relative path; fallback to initial avatar on error */
   avatarUrl?: string | null;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;

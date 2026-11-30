@@ -132,7 +132,7 @@ export class JobHandlerService {
     await this.pipeline.reindexMonitor(payload.monitorId, backfill);
     let rematch: { rematchCandidates: number; rematchEnqueued: number } | undefined;
     if (backfill) {
-      // 历史补跑写卡：原先只补 embedding，未接到 intel rematch（注释承诺未落地）
+      // Historical backfill wrote cards: only embedding before; intel rematch promised in comment never wired
       rematch = await this.intelAgent.rematchHistoricalItemsForMonitor(
         payload.monitorId,
         _mongoJobId,

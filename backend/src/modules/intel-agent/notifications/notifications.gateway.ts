@@ -21,26 +21,26 @@ export type NotificationCreatedPayload = {
   notificationId: string;
   monitorId: string;
   alertId: string;
-  /** 通知主文（事件内容） */
+  /** Notification primary body (event content) */
   title: string;
-  /** 次要说明；实时浮层可放监控名 */
+  /** Secondary note; realtime overlay may show monitor name */
   body: string;
   monitorTitle: string;
   createdAt: string;
-  /** 运营后台「重放实时」为 true，桌面端走完整后台提醒（Toast + 闪烁） */
+  /** Ops admin "replay realtime" true → desktop full background alert (Toast + flash) */
   replayed?: boolean;
 };
 
 /**
- * WebSocket 实时通知网关。
+ * WebSocket realtime notification gateway.
  *
  * - namespace: /notifications
- * - 鉴权：handshake 中带 JWT（auth.token 或 Authorization header）
- * - 连接成功后加入 room: user:<userId>，服务端只允许 socket 加入自己的 user room
- * - 订阅 Redis `clueark:notification` 频道，收到事件后向对应 user room 推送 notification.created
+ * - Auth: JWT in handshake (auth.token or Authorization header)
+ * - After connect, join room user:<userId>; server only allows the socket to join its own user room
+ * - Subscribe to Redis channel `clueark:notification`; on event push notification.created to the user room
  *
- * 多实例部署：每个 API 实例都订阅 Redis pub/sub，各自向自己连接的 socket 推送，
- * 不依赖 socket.io-redis-adapter 也能正确 fanout。
+ * Multi-instance: each API instance subscribes to Redis pub/sub and pushes to its own connected sockets;
+ * fanout works correctly without socket.io-redis-adapter.
  */
 @WebSocketGateway({
   namespace: 'notifications',
@@ -67,7 +67,7 @@ export class NotificationsGateway
       this.logger.warn('REDIS_URL 未配置，WebSocket 实时通知将无法跨进程投递');
       return;
     }
-    // 独立 duplicate 连接做 subscribe，避免阻塞 BullMQ 共享连接
+    // Separate duplicate connection for subscribe to avoid blocking the shared BullMQ connection
     this.sub = new IORedis(url, { maxRetriesPerRequest: null });
     this.sub.subscribe(REDIS_CHANNEL_NOTIFICATION).catch((e) => {
       this.logger.error(`订阅 ${REDIS_CHANNEL_NOTIFICATION} 失败: ${e instanceof Error ? e.message : String(e)}`);
@@ -105,7 +105,7 @@ export class NotificationsGateway
       client.disconnect(true);
       return;
     }
-    // 不信任客户端传入的 userId；只允许加入自己的 user room
+    // Do not trust client-supplied userId; only allow joining the socket's own user room
     client.data.userId = userId;
     void client.join(userNotificationRoom(userId));
     this.logger.log(`event=ws_connected userId=${userId} socketId=${client.id}`);
@@ -142,7 +142,7 @@ export class NotificationsGateway
     const payload = await this.buildPayload(notificationId, replayed === true);
     if (!payload) return;
 
-    // 仅向该用户的 room 推送；不向其他用户广播
+    // Push only to that user's room; no broadcast to other users
     this.server.to(userNotificationRoom(userId)).emit('notification.created', payload);
   }
 

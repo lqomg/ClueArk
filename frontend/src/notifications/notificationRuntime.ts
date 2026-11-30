@@ -1,16 +1,16 @@
 /**
- * 通知运行时：Web 与 Desktop 共用入口。
+ * Notification runtime: shared entry for web and desktop.
  *
- * 职责：
- * - 启动时连接 WebSocket（带 JWT 鉴权）
- * - 收到 notification.created → 刷新未读数 + 触发列表刷新事件
- * - Web：应用内 NotificationAlert 卡片 + 浏览器原生通知（需授权，仅后台标签页）
- * - Desktop：始终入队应用内浮层（后台/重放延长保留）；系统 Toast（WebView 优先，插件回退）；
- *   后台或运营「重放实时」时任务栏/Dock 持续闪烁 + 托盘图标闪动，直至用户再次打开应用
- * - 登出时停止连接、清理监听
+ * Responsibilities:
+ * - Connect WebSocket on start (JWT auth)
+ * - On notification.created → refresh unread count + emit list refresh
+ * - Web: in-app NotificationAlert card + browser native notification (permission; background tab only)
+ * - Desktop: always enqueue in-app overlay (longer TTL when background/replay); system toast (WebView first, plugin fallback);
+ *   taskbar/Dock flash + tray icon flash when background or ops replay until user focuses the app
+ * - On logout: stop connection and clear listeners
  *
- * 页面组件不直接 import 本模块；由 authStore / 启动流程调用 start/stop。
- * 页面通过 `notificationEvents` 订阅「有新通知」事件以即时刷新列表。
+ * Page components do not import this module; authStore / bootstrap calls start/stop.
+ * Pages subscribe via `notificationEvents` for instant list refresh.
  */
 import { getNotificationSocket, type NotificationCreatedPayload } from '@/realtime/notificationSocket';
 import { useAuthStore } from '@/stores/authStore';
@@ -34,11 +34,11 @@ let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let currentDeviceId: string | null = null;
 let windowFocusHandler: (() => void) | null = null;
 let visibilityHandler: (() => void) | null = null;
-/** 避免 focus 连发时重复弹权限申请 */
+/** Avoid duplicate permission prompts on repeated focus events */
 let permissionRequestInFlight = false;
 
 const DEFAULT_ALERT_TTL_MS = 12_000;
-/** 后台 / 重放实时：用户可能稍后才打开窗口，延长浮层保留时间 */
+/** Background / replay: user may open later; extend overlay TTL */
 const BACKGROUND_ALERT_TTL_MS = 5 * 60 * 1000;
 
 async function requestDesktopNotificationPermissionIfNeeded(): Promise<void> {
@@ -50,7 +50,7 @@ async function requestDesktopNotificationPermissionIfNeeded(): Promise<void> {
     const { ensureDesktopNotificationPermission } = await import('@/desktop/tauriBridge');
     await ensureDesktopNotificationPermission();
   } catch {
-    /* 桥接不可用时忽略 */
+    /* Ignore when bridge is unavailable */
   } finally {
     permissionRequestInFlight = false;
   }
@@ -70,7 +70,7 @@ function emitToListeners(payload: NotificationCreatedPayload): void {
     try {
       fn(payload);
     } catch {
-      /* 单个监听器异常不影响其它 */
+      /* One listener failure must not affect others */
     }
   }
 }
@@ -81,11 +81,11 @@ async function deliverDesktopNotification(payload: NotificationCreatedPayload): 
   const forceBackgroundUx = payload.replayed === true;
   const useBackgroundUx = !inForeground || forceBackgroundUx;
 
-  // 桌面端始终入队应用内浮层；藏托盘时用户打开后仍能看到（后台场景延长 TTL）
+  // Desktop: always enqueue in-app overlay; user still sees it after opening from tray (longer TTL in background)
   const alertTtlMs = useBackgroundUx ? BACKGROUND_ALERT_TTL_MS : DEFAULT_ALERT_TTL_MS;
   pushNotificationAlert(payload, alertTtlMs);
 
-  // 桌面端始终尝试系统 Toast（前台也会弹，便于 Windows 通知中心留存）
+  // Desktop: always try system toast (foreground too, for Windows Action Center retention)
   void bridge.showDesktopNotification({
     title: payload.title,
     body: payload.body,
@@ -107,7 +107,7 @@ async function handleCreated(payload: NotificationCreatedPayload): Promise<void>
     try {
       await deliverDesktopNotification(payload);
     } catch {
-      /* 桌面桥接不可用时降级为未读刷新 */
+      /* Fall back to unread refresh when desktop bridge unavailable */
     }
     return;
   }
@@ -117,20 +117,20 @@ async function handleCreated(payload: NotificationCreatedPayload): Promise<void>
 }
 
 /**
- * 启动补偿：连接成功后拉取未读数与最近未读列表，
- * 保证桌面端关机期间错过的通知在启动后能被未读角标与列表反映出来。
+ * Startup catch-up: after connect, fetch unread count and recent unread list
+ * so desktop notifications missed while powered off appear in badge and list.
  */
 async function syncUnreadOnConnect(): Promise<void> {
   void useNotificationUnreadStore.getState().refresh();
   try {
     await listUnreadNotifications(20);
   } catch {
-    /* 拉取失败不阻塞连接 */
+    /* Fetch failure must not block connection */
   }
 }
 
 /**
- * 桌面端窗口聚焦：补申请通知权限 + 清除任务栏/Dock 闪烁与托盘闪动。
+ * Desktop window focus: re-request notification permission + clear taskbar/Dock flash and tray animation.
  */
 function wireWindowFocusNavigation(): void {
   if (typeof window === 'undefined') return;
@@ -192,7 +192,7 @@ async function wireDesktopNotificationActions(): Promise<void> {
     const unlisten = await wire();
     desktopActionUnlisten = unlisten;
   } catch {
-    /* 桥接不可用时忽略 */
+    /* Ignore when bridge is unavailable */
   }
 }
 
@@ -216,7 +216,7 @@ export const notificationRuntime = {
         void syncUnreadOnConnect();
       },
       onDisconnect: () => {
-        /* socket.io 自动重连 */
+        /* socket.io auto-reconnect */
       },
     });
 
@@ -262,7 +262,7 @@ export const notificationRuntime = {
 };
 
 /**
- * 应用根使用的 Hook：监听 token 变化，自动 start/stop 通知运行时。
+ * App-root hook: watch token changes and auto start/stop notification runtime.
  */
 export function useNotificationRuntimeBootstrap(): void {
   const token = useAuthStore((s) => s.token);

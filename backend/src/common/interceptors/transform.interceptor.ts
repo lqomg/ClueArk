@@ -10,7 +10,7 @@ import { map } from 'rxjs/operators';
 import { SKIP_TRANSFORM_KEY } from '../decorators/skip-transform.decorator';
 
 /**
- * 统一响应数据格式
+ * Unified response data shape
  */
 export interface Response<T> {
   code: number;
@@ -19,7 +19,7 @@ export interface Response<T> {
 }
 
 /**
- * 响应拦截器 - 统一返回格式
+ * Response interceptor — unified response shape
  */
 @Injectable()
 export class TransformInterceptor<T> implements NestInterceptor<T, Response<T> | T> {
@@ -36,9 +36,9 @@ export class TransformInterceptor<T> implements NestInterceptor<T, Response<T> |
 
     return next.handle().pipe(
       map((data) => {
-        // 仅当已是统一信封（code 为数字）时跳过包装。
-        // 业务体若含字符串 code（如 impersonation ticket）必须继续包装，
-        // 否则前端会把业务 code 当成失败码。
+        // Skip wrap only when already unified envelope (numeric code).
+        // String code in body (e.g. impersonation ticket) must still be wrapped,
+        // otherwise UI treats business code as error code.
         if (data && typeof data === 'object' && typeof (data as { code?: unknown }).code === 'number') {
           return data;
         }

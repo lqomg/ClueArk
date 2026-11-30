@@ -67,7 +67,7 @@ export function DesktopSidebarLibrary({ collapsed }: Props) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
-        {/* 两侧常挂载，避免切 tab 整表卸载重拉闪烁 */}
+        {/* Keep both sides mounted to avoid tab flash on full remount */}
         <div className={tab === 'topics' ? undefined : 'hidden'} aria-hidden={tab !== 'topics'}>
           <TopicsList />
         </div>
@@ -209,7 +209,7 @@ function HengSessionList() {
   const [rows, setRows] = useState<HengSessionSummary[] | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 仅在首次 / epoch 变化时拉列表；点开会话只高亮，不改列表数据
+  // Fetch list on first mount / epoch change only; open session highlights only
   useEffect(() => {
     if (!token) {
       setRows([]);

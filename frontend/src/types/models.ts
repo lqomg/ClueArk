@@ -2,12 +2,12 @@ import type { MonitorTopicScope } from './topic-scope';
 export type { MonitorTopicScope } from './topic-scope';
 
 export type SourceKind = 'rss' | 'social' | 'web';
-/** 创建管线内部态（冷启动）；用户展示以 createStatus / sourceCoverageStatus 为准 */
+/** Creation pipeline internal state (cold start); user-facing UI uses createStatus / sourceCoverageStatus */
 export type MonitorSourceCoverageStatus = 'ready' | 'weak' | 'no_sources';
 /**
- * 创建期面向用户的提示码（非错误）。后端新增，老版本接口可能缺省；未知码忽略。
- * topic_may_be_narrow = 库内近期无相关报道。
- * coverage_weak = 信源覆盖偏弱（无合格一手或空转）。
+ * User-facing hint codes during creation (not errors). Added on backend; older API versions may omit; ignore unknown codes.
+ * topic_may_be_narrow = no related coverage in the corpus recently.
+ * coverage_weak = weak source coverage (no qualifying primary sources or idle churn).
  */
 export type MonitorCreateHint = 'topic_may_be_narrow' | 'coverage_weak';
 
@@ -46,35 +46,35 @@ export interface FeedItemSocialMeta {
   contentRole: SocialContentRole;
 }
 
-/** 采集条目（监控时间线、研判证据等） */
+/** Ingested feed item (monitor timeline, judgment evidence, etc.) */
 export interface FeedItem {
   id: string;
   sourceId: string;
   sourceDisplayName: string;
-  /** 信源头像公开 URL（R2 未配置时为 null） */
+  /** Public source avatar URL (null when R2 is not configured) */
   sourceAvatarUrl?: string | null;
-  /** 关联进展（读路径从 Alert 补全） */
+  /** Linked development (populated on read path from Alert) */
   developmentId?: string | null;
   title: string;
   link: string;
   summary: string;
-  /** 证据配图展示 URL（R2 优先，否则原链） */
+  /** Evidence image display URL (R2 preferred, else original link) */
   imageUrl?: string;
   publishedAt: string;
-  /** instant=有钟点；day=仅日历日 */
+  /** instant=clock time; day=calendar date only */
   timePrecision?: 'instant' | 'day';
   createdAt: string;
   updatedAt: string;
-  /** 相似报道簇；无合并时为 null */
+  /** Similar article cluster; null when not merged */
   clusterId?: string | null;
   clusterItemCount?: number;
   clusterSourceCount?: number;
-  /** 监控时间线：语义相关度（0～1） */
+  /** Monitor timeline: semantic relevance (0–1) */
   relevanceScore?: number;
   social?: FeedItemSocialMeta | null;
 }
 
-/** 用户监控话题 */
+/** User monitor topic */
 export type PublicMonitorCategory =
   | 'person'
   | 'company'
@@ -116,25 +116,25 @@ export interface Monitor {
   id: string;
   title: string;
   description: string;
-  /** 创建时用户输入的简短意图 */
+  /** Short user intent entered at creation */
   topicPrompt: string;
   topicScope: MonitorTopicScope;
   keywords: string[];
   entities: string[];
   sourceIds: string[];
-  /** 专题详情读路径补全；列表接口没有 */
+  /** Populated on topic detail read path; not on list APIs */
   boundSources?: MonitorBoundSourceChip[];
-  /** 时间线过滤阈值（0～1），新建默认 0.45 */
+  /** Timeline filter threshold (0–1); default 0.45 on create */
   minCosine: number;
-  /** 监控终审（judge）配置 */
+  /** Monitor final review (judge) settings */
   judge: MonitorJudgeSettings;
-  /** 创建时评判提示词默认快照 */
+  /** Default snapshot of judge prompt at creation */
   criteriaPromptDefault?: string;
-  /** 产品类型 slug */
+  /** Product type slug */
   monitorType?: string;
   createdAt: string;
   updatedAt: string;
-  /** 专题详情：巡检脉冲（信源 ∪ 门禁） */
+  /** Topic detail: patrol pulse (sources ∪ gates) */
   patrolPulse?: PatrolPulse;
   productStatus?:
     | 'clarifying'
@@ -147,43 +147,43 @@ export interface Monitor {
     | 'failed';
   createStatus?: 'processing' | 'ready' | 'failed';
   createStep?: MonitorCreateStepId;
-  /** 冷启动基线交付：pending | ready | empty | limited */
+  /** Cold-start baseline delivery: pending | ready | empty | limited */
   baselineStatus?: MonitorBaselineStatus;
-  /** 创建期提示码；老后端不返回时为 undefined */
+  /** Creation-phase hint codes; undefined when older backend omits */
   createHints?: MonitorCreateHint[];
-  /** 官方共享监控（只读；可订阅/退订/静音） */
+  /** Official shared monitor (read-only; subscribe/unsubscribe/mute) */
   isOfficial?: boolean;
-  /** 当前浏览者是否为专题属主（访客/非属主为 false） */
+  /** Whether current viewer owns the topic (false for guests/non-owners) */
   isOwner?: boolean;
   publicCategory?: PublicMonitorCategory;
   pausedAt?: string | null;
-  /** 当前用户订阅时间（订阅官方监控时返回） */
+  /** Current user subscription time (when subscribed to official monitor) */
   subscribedAt?: string | null;
-  /** 订阅是否静音推送 */
+  /** Whether subscription push is muted */
   subscriptionMuted?: boolean | null;
-  /** 自建：是否发即时邮件（Pro） */
+  /** Self-created: instant email on developments (Pro) */
   emailOnDevelopmentUpdate?: boolean;
-  /** 官方订阅：进展更新时是否系统推送 */
+  /** Official subscription: system push on development updates */
   subscriptionPushOnDevelopmentUpdate?: boolean | null;
-  /** 官方订阅：是否发即时邮件（Pro） */
+  /** Official subscription: instant email on developments (Pro) */
   subscriptionEmailOnDevelopmentUpdate?: boolean | null;
-  /** 追踪模式：状态变化 / 活动 / 阈值阈值 */
+  /** Track mode: state change / activity / threshold */
   trackMode?: 'state_change' | 'activity' | 'threshold';
-  /** 提醒策略 */
+  /** Notification policy */
   notifyPolicy?: MonitorNotifyPolicy;
-  /** 衡生成的专题封面公开 URL */
+  /** Public topic cover URL generated by Heng */
   coverImageUrl?: string;
 }
 
 export type MonitorNotifyPolicy = 'all' | 'important' | 'off';
 
-/** 按监控的 Alert / LLM 门禁（与后端 MonitorJudgeSettings 对齐） */
+/** Per-monitor Alert / LLM gate (aligned with backend MonitorJudgeSettings) */
 export type MonitorJudgeSettings = {
   quoteMaxLength: number;
   criteriaPrompt: string;
 };
 
-/** GET /monitors 每条内嵌的轻量聚合指标 */
+/** Lightweight aggregate metrics embedded in each GET /monitors item */
 export interface MonitorListMetrics {
   heatIndex: number | null;
   newLast24h: number;
@@ -191,7 +191,7 @@ export interface MonitorListMetrics {
   trend: { date: string; count: number }[];
 }
 
-/** GET /monitors?includePreview=1 的专题卡片摘要（不是完整进展或提醒文档）。 */
+/** GET /monitors?includePreview=1 topic card summary (not full development or alert document). */
 export interface MonitorListDevelopmentPreview {
   id: string;
   title: string;
@@ -214,7 +214,7 @@ export interface MonitorListPreview {
   alertQuote: string | null;
 }
 
-/** GET /monitors 返回项：专题实体 + 列表指标（未就绪时 metrics 为 null）。 */
+/** GET /monitors item: topic entity + list metrics (metrics null when not ready). */
 export interface MonitorWithListMetrics extends Monitor {
   createStatus?: 'processing' | 'ready' | 'failed';
   createStep?: MonitorCreateStepId;
@@ -223,16 +223,16 @@ export interface MonitorWithListMetrics extends Monitor {
   preview?: MonitorListPreview;
 }
 
-/** GET /monitors/official 官方目录项上的最近进展摘要 */
+/** Recent development summary on GET /monitors/official catalog item */
 export interface OfficialCatalogRecentDevelopment {
   id: string;
   title: string;
-  /** 时间线主戳（UTC ISO） */
+  /** Primary timeline timestamp (UTC ISO) */
   timelineAt?: string | null;
   timePrecision?: 'instant' | 'day';
 }
 
-/** GET /monitors/official 官方目录项 */
+/** GET /monitors/official catalog item */
 export interface OfficialCatalogItem {
   id: string;
   title: string;
@@ -268,7 +268,7 @@ export interface MonitorCreateStatus {
   createStatus: 'processing' | 'ready' | 'failed';
   createStep: MonitorCreateStepId;
   createError: string | null;
-  /** 管线内部态 */
+  /** Pipeline internal state */
   sourceCoverageStatus?: MonitorSourceCoverageStatus;
   baselineStatus?: MonitorBaselineStatus;
   createHints?: MonitorCreateHint[];
@@ -285,7 +285,7 @@ export interface CreateMonitorResponse extends Monitor {
 
 export type NotificationKind = 'alert';
 
-/** 新开进展卡 / 旧卡文案更新；旧数据缺省按 created */
+/** New development card / text update on existing card; legacy data defaults to created */
 export type DevelopmentEvent = 'created' | 'updated';
 
 export type AlertReasonCode =
@@ -312,14 +312,14 @@ export interface NotificationItem {
   developmentEvent?: DevelopmentEvent | null;
   noveltyScore?: number;
   confidence?: number;
-  /** 触发告警的信源展示名 */
+  /** Source display name that triggered the alert */
   sourceDisplayName?: string;
   sourceId?: string | null;
   sourceAvatarUrl?: string | null;
-  /** 关联进展（读路径从 Alert 补全；无则 null） */
+  /** Linked development (read path from Alert; null if none) */
   developmentId?: string | null;
   authorScreenName?: string;
-  /** 审计字段；勿据此分紧急度 */
+  /** Audit field; do not use for urgency routing */
   reasonCode?: AlertReasonCode | null;
   urgencyScore?: number | null;
   urgencyVersion?: string | null;
@@ -385,39 +385,39 @@ export interface MonitorDevelopment {
   evidenceItemIds: string[];
   clusterIds: string[];
   primaryEvidenceItemId: string | null;
-  /** 主证据所属信源展示名（读路径批量补全） */
+  /** Primary evidence source display name (batch-filled on read path) */
   primarySourceDisplayName?: string;
-  /** 主证据所属信源头像 URL（读路径批量补全） */
+  /** Primary evidence source avatar URL (batch-filled on read path) */
   primarySourceAvatarUrl?: string | null;
-  /** 主证据标题与原文链接（读路径批量补全） */
+  /** Primary evidence title and original link (batch-filled on read path) */
   primaryEvidence?: {
     feedItemId: string;
     title: string;
     link: string;
   } | null;
-  /** 证据配图（主证据优先，最多 3） */
+  /** Evidence images (primary evidence first, max 3) */
   evidenceImages?: Array<{
     feedItemId: string;
     url: string;
   }>;
-  /** 证据涉及的去重信源（主信源在前） */
+  /** Deduplicated sources in evidence (primary source first) */
   sourcePreviews?: Array<{
     sourceId: string;
     displayName: string;
     avatarUrl: string | null;
   }>;
-  /** 关联的 wake 告警（通知深链高亮用） */
+  /** Linked wake alerts (notification deep-link highlight) */
   alertIds?: string[];
   shouldNotify: boolean;
   suppressReason: string;
   stateDelta: DevelopmentStateDelta;
   occurredAt: string;
   timelineAt?: string;
-  /** instant=有钟点；day=仅日历日（勿展示假 HH:mm） */
+  /** instant=clock time; day=calendar date only (do not show fake HH:mm) */
   timePrecision?: 'instant' | 'day';
-  /** 最近一次实质成稿瞬时；历史卡可能缺省 */
+  /** Timestamp of last substantive draft; may be missing on legacy cards */
   lastMeaningfulAt?: string | null;
-  /** 实质更新节拍；历史卡可能缺省 */
+  /** Substantive update beats; may be missing on legacy cards */
   updates?: Array<{
     at: string;
     feedItemId: string | null;
@@ -489,11 +489,11 @@ export interface MorningBriefingStats {
 
 export interface MorningBriefingResponse {
   generatedAt: string;
-  /** 当地日已流逝小时 */
+  /** Hours elapsed in local calendar day */
   recentHours: number;
   windowKind?: 'local_day';
   timeZone?: string;
-  /** 用户当地日 00:00 的 UTC ISO */
+  /** User local midnight as UTC ISO */
   windowStart?: string;
   overview: string;
   stats: MorningBriefingStats;
@@ -522,7 +522,7 @@ export interface HomeFeedItem {
   evidenceCount: number;
   sourceCount: number;
   unread?: boolean;
-  /** 推荐 Tab：是否已订阅该官方专题；订阅 Tab 恒为 true */
+  /** Recommended tab: subscribed to that official topic; always true on Subscribed tab */
   subscribed: boolean;
   primarySourceDisplayName?: string;
   primarySourceAvatarUrl?: string | null;

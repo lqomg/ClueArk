@@ -17,7 +17,7 @@ export class PasswordResetCode {
   @Prop({ default: false })
   consumed: boolean;
 
-  /** 校验失败累计次数；达到上限后作废该邮箱所有有效验证码以防暴力破解 */
+  /** Failed attempts counter; void all active codes for email when cap hit (anti brute force) */
   @Prop({ default: 0 })
   attempts: number;
 }

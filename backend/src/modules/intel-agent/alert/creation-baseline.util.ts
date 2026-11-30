@@ -15,22 +15,22 @@ import {
 import { developmentTitleLengthRule } from './development-title-length.util';
 
 export const BASELINE_ADMIT_CAP = 150;
-/** 基线进展条数上限；超限时按 occurredAt 留新舍旧 */
+/** Baseline development cap; when exceeded keep newer by occurredAt and drop older */
 export const BASELINE_GROUP_CAP = 40;
-/** 解析阶段软顶，防止模型一次吐出过多组拖垮后续截断 */
+/** Parse-phase soft cap to prevent the model emitting too many groups and breaking downstream truncation */
 export const BASELINE_GROUP_PARSE_CAP = BASELINE_GROUP_CAP * 2;
-/** 创建基线回看窗口：约 90 天 */
+/** Create-baseline lookback window: ~90 days */
 export const BASELINE_WINDOW_MS = 90 * 24 * 3600 * 1000;
 /**
- * 每个主主体信源单独取的近窗条目上限（按 publishedAt 新→旧）。
- * 按源分额，避免高产转发源挤占共享 PRIMARY_LIMIT，导致其它主源原发帖进不了候选池。
+ * Per primary-entity source cap on recent-window items (publishedAt newest → oldest).
+ * Per-source quota prevents high-yield repost sources from crowding shared PRIMARY_LIMIT so other primary originals miss the candidate pool.
  */
 export const PRIMARY_LIMIT_PER_SOURCE = 40;
 
 /**
- * 主信源基线拉取的 feed 过滤条件。
- * Filtered（默认）：排除 social.sourceFeedEligible === false（转发/仅媒体等）；
- * 字段缺失（RSS）或 true（原发）均保留。All：不过滤。
+ * Feed filter for primary-source baseline fetch.
+ * Filtered (default): exclude social.sourceFeedEligible === false (repost / media-only, etc.);
+ * Missing field (RSS) or true (original) is kept. All: no filter.
  */
 export function primaryBaselineFeedEligibleFilter(
   feedStrictness?: MonitorFeedStrictness | string | null,
@@ -39,7 +39,7 @@ export function primaryBaselineFeedEligibleFilter(
   return { 'social.sourceFeedEligible': { $ne: false } };
 }
 
-/** 从监控字段拼短意图摘要（给整理模型，不塞会话全文） */
+/** Short intent summary from monitor fields (for the consolidate model, not the full session) */
 export function resolveBaselineIntentSummary(input: {
   title?: string | null;
   topicPrompt?: string | null;
@@ -82,14 +82,14 @@ export function buildBaselineGroupSystemPrompt(localeRaw?: string | null): strin
   ].join('\n');
 }
 
-/** 门禁准则截断上限（与 monitor-judge CRITERIA_PROMPT_MAX 对齐量级） */
+/** Gate criteria truncation max (magnitude aligned with monitor-judge CRITERIA_PROMPT_MAX) */
 export const BASELINE_CRITERIA_PROMPT_MAX = 2000;
 
 export function buildBaselineGroupUserPrompt(input: {
   title: string;
   intentSummary: string;
   catalogLines: string[];
-  /** 生效门禁准则；有则作为硬约束单独成段，勿并入意图摘要以免截断 */
+  /** Effective gate criteria; when present, emit as a separate hard-constraint paragraph — do not merge into intent summary to avoid truncation */
   criteriaPrompt?: string | null;
 }): string {
   const title = String(input.title ?? '').trim() || 'Untitled';
@@ -108,7 +108,7 @@ export function resolveBaselinePersistLocale(localeRaw?: string | null): Support
   return normalizeLocale(localeRaw ?? FALLBACK_APP_LOCALE);
 }
 
-/** 目录行：完整 ISO 发布时间 + 标题 + 摘要摘录（日可从 ISO 推出，勿再裁成日） */
+/** Catalog row: full ISO publish time + title + summary excerpt (day derivable from ISO; do not crop to date-only) */
 export function formatBaselineCatalogLine(
   index: number,
   row: {
@@ -144,13 +144,13 @@ export type BaselineGroup = {
   summary: string;
   itemIds: string[];
   /**
-   * LLM 推断的事件瞬时 ISO；仅日期或无法解析则为 null（落库改用证据 publishedAt）。
+   * LLM-inferred event instant ISO; date-only or unparseable → null (persist falls back to evidence publishedAt).
    */
   occurredOn: string | null;
 };
 
 /**
- * 解析事件瞬时。仅 YYYY-MM-DD（无钟点）视为无效，避免 UTC 午夜冒充发生时刻。
+ * Parse event instant. YYYY-MM-DD only (no time of day) is invalid to avoid UTC midnight posing as the occurrence moment.
  */
 export function parseBaselineOccurredInstant(raw: unknown): Date | null {
   const s = String(raw ?? '')
@@ -168,7 +168,7 @@ export type EvidenceTimePoint = {
   timePrecision?: TimePrecision | string | null;
 };
 
-/** UTC 午夜瞬时：常为「仅有日期」误标成 instant，不得压过真实钟点主戳。 */
+/** UTC midnight instant: often "date only" mislabeled as instant; must not override a real clock primary stamp. */
 export function isUtcMidnightInstant(at: Date): boolean {
   return (
     at instanceof Date &&
@@ -180,7 +180,7 @@ export function isUtcMidnightInstant(at: Date): boolean {
   );
 }
 
-/** 合并时主戳 / 精度演进：day 不得压过 instant；day→instant 升级；假 instant 午夜不得抢真钟点 */
+/** Merge primary stamp / precision evolution: day must not override instant; day→instant upgrade; fake midnight instant must not beat a real clock */
 export function resolveMergePrimaryAt(input: {
   existingAt: Date | null | undefined;
   existingPrecision?: TimePrecision | string | null;
@@ -198,7 +198,7 @@ export function resolveMergePrimaryAt(input: {
   const existingPrecision = normalizeTimePrecision(input.existingPrecision);
   const incomingIsMidnight = isUtcMidnightInstant(input.incomingAt);
   const existingIsMidnight = isUtcMidnightInstant(existingAt);
-  // 已有真实钟点时，拒绝被「日精度」或「午夜假 instant」拽早
+  // When a real clock exists, reject being pulled earlier by "day precision" or "midnight fake instant"
   if (
     existingPrecision === 'instant' &&
     !existingIsMidnight &&
@@ -216,7 +216,7 @@ export function resolveMergePrimaryAt(input: {
   return { occurredAt, timePrecision: existingPrecision };
 }
 
-/** 从证据集锚定主戳：instant 优先，day 的 UTC 午夜不得压过真实钟点 */
+/** Anchor primary stamp from the evidence set: instant preferred; day at UTC midnight must not override a real clock */
 export function resolvePrimaryAtFromEvidence(
   evidence: EvidenceTimePoint[],
 ): { occurredAt: Date; timePrecision: TimePrecision } | null {
@@ -243,8 +243,8 @@ export function resolvePrimaryAtFromEvidence(
 }
 
 /**
- * 有可靠事件瞬时则用它（且不晚于最早证据发布时间）；
- * 否则用证据主戳（instant 优先于 day）；都没有则 periodEnd。
+ * Use a reliable event instant when present (and not later than the earliest evidence publish time);
+ * otherwise use evidence primary stamp (instant over day); if neither, periodEnd.
  */
 export function resolveBaselineOccurredAt(input: {
   evidenceTimes?: EvidenceTimePoint[];
@@ -281,7 +281,7 @@ export function resolveBaselineOccurredAt(input: {
   };
 }
 
-/** 模型只能引用目录里的数字序号；同一条目归先出现的进展。不在此按时间截断。 */
+/** The model may only cite numeric indices in the catalog; the same item belongs to the first development it appears in. No time-based truncation here. */
 export function normalizeBaselineGroups(
   raw: unknown,
   indexToItemId: Map<string, string>,
@@ -430,7 +430,7 @@ type BaselineGroupTimeSource = {
 };
 
 /**
- * 超 BASELINE_GROUP_CAP 时按主戳 occurredAt 降序保留最新；不足上限则原样返回。
+ * Above BASELINE_GROUP_CAP, keep the latest by primary stamp occurredAt descending; under the cap return as-is.
  */
 export function selectNewestBaselineGroups(
   groups: BaselineGroup[],

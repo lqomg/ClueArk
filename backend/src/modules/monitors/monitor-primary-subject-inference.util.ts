@@ -24,11 +24,11 @@ export type PrimarySubjectInferenceContext = {
 const SUBJECT_FEED_INTENT =
   /发言|贴文|推文|动态|语录|表述|原帖|原贴|推特|x账号|x\s*账号|truth\s*social|statement|posts?|tweets?|updates?|feed|social\s+media|社交媒体/i;
 
-/** 明显是二手转载、归档、评论或粉丝镜像账号时，不自动推断为本人 primary_subject_feed。 */
+/** Do not infer primary_subject_feed when account is clearly repost/archive/commentary/fan mirror. */
 const SECONDARY_ACCOUNT_HINT =
   /\b(commentary|archive|archived|repost|reposts|mirror|tracker|fan|parody|unofficial|bot|daily\s*posts?|posts?\s+from)\b|转载|搬运|归档|存档|粉丝|非官方/i;
 
-/** 社交平台名本身不能拿来做「信源名撞实体」的依据（避免名字带 Truth Social 就误判成主源）。 */
+/** Platform names alone must not drive source-name-vs-entity match (avoid Truth Social in name → false primary). */
 const PLATFORM_TOKENS = new Set([
   'truthsocial',
   'twitter',

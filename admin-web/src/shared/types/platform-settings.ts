@@ -24,7 +24,7 @@ export interface WorkerSettings {
   coverageHealthEnabled?: boolean;
 }
 
-/** 平台调参（密钥 / LLM / Twidata / 衡联网均在后端 env，不经此接口） */
+/** Platform tuning knobs (secrets, LLM, Twidata, Heng networking are backend env—not this API) */
 export interface PlatformSettings {
   cluster: {
     lookbackDays: number;

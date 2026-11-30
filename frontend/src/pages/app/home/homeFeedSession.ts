@@ -39,7 +39,7 @@ type HomeFeedSession = {
   defaultTabResolved: boolean;
 };
 
-/** 路由卸载后仍保留首页列表，避免返回时整区骨架闪白 */
+/** Keep home list after route unmount; avoid skeleton flash on back */
 let session: HomeFeedSession | null = null;
 
 export function readHomeFeedSession(): HomeFeedSession | null {

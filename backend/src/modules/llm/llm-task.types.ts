@@ -1,4 +1,4 @@
-/** 平台内 Chat LLM 任务种类（路由键；供应商与路由由 env 配置） */
+/** In-app Chat LLM task kinds (route key; providers/routes from env) */
 export const LLM_TASK_KINDS = [
   'feedItemTranslation',
   'socialSourceProfile',

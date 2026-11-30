@@ -7,10 +7,10 @@ export class ListMonitorsQueryDto {
   @IsInt()
   @Min(24)
   @Max(2160)
-  /** 与情报/时间线一致的聚合时间窗（小时），默认由服务配置决定 */
+  /** Aggregation window (hours), aligned with intel/timeline; default from service config */
   recentHours?: number;
 
-  /** 专题卡片预览：每条附带最新进展与提醒摘录；首页/管理列表勿开 */
+  /** Monitor card preview: latest development + alert excerpts per row; avoid on home/admin list */
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()

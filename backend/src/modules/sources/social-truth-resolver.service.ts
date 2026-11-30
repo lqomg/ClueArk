@@ -48,7 +48,7 @@ export class SocialTruthResolverService {
         if (!Number.isNaN(d.getTime())) newestPostAt = d.toISOString();
       }
     } catch {
-      // meta 失败不阻断建源：账号是产品硬编码
+      // meta failure does not block source create: account is product hard-coded
     }
 
     return {

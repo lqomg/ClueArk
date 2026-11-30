@@ -26,10 +26,10 @@ export type RoutedTextFetchResult = {
 
 @Injectable()
 export class UrlFetchService {
-  /** suggest / 探测默认直连超时（可被调用方覆盖） */
+  /** Default direct timeout for suggest / probe (overridable by caller). */
   static readonly SUGGEST_REACH_TIMEOUT_MS = 10_000;
 
-  /** suggest / 探测用可达性检查（本机直连） */
+  /** Reachability check for suggest / probe (direct from host). */
   async checkReachable(
     rawUrl: string,
     mode: UrlReachProbeMode = 'get_only',
@@ -40,7 +40,7 @@ export class UrlFetchService {
     return { ...reach, egress: 'direct' };
   }
 
-  /** 拉 HTML/文本（本机直连） */
+  /** Fetch HTML/text (direct from host). */
   async fetchText(
     rawUrl: string,
     opts?: { timeoutMs?: number; maxBytes?: number },
@@ -86,7 +86,7 @@ export class UrlFetchService {
   }
 }
 
-/** suggest 失败码：保留 unreachable_ 前缀，附带细分 reason */
+/** suggest failure codes: keep unreachable_ prefix with detailed reason. */
 export function suggestUnreachableError(reach: Pick<UrlReachabilityResult, 'reason'>): string {
   if (!reach.reason || reach.reason === 'invalid_url') return 'unreachable_url';
   return `unreachable_${reach.reason}`;

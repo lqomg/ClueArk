@@ -1,4 +1,4 @@
-/** 全站用户角色：数据库、JWT、校验需与此处一致 */
+/** Site-wide user roles: DB, JWT, and validation must match here */
 export const USER_ROLE_VALUES = ['user', 'admin'] as const;
 
 export type UserRole = (typeof USER_ROLE_VALUES)[number];
@@ -8,7 +8,7 @@ export const USER_ROLE = {
   Admin: 'admin',
 } as const satisfies Record<string, UserRole>;
 
-/** 管理员创建用户时可分配的角色 */
+/** Roles assignable when admin creates a user */
 export const ADMIN_CREATABLE_ROLE_VALUES = ['user', 'admin'] as const;
 
 export type AdminCreatableRole = (typeof ADMIN_CREATABLE_ROLE_VALUES)[number];

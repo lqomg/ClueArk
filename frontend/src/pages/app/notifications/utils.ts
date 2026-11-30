@@ -11,7 +11,7 @@ export function notificationAlertId(n: NotificationItem): string {
   return n.alertId.trim();
 }
 
-/** 通知主文：优先 title，否则 body / 监控名 */
+/** Notification headline: title, else body / monitor name */
 export function notificationPrimaryText(n: NotificationItem): string {
   const title = n.title.trim();
   const body = n.body.trim();
@@ -19,7 +19,7 @@ export function notificationPrimaryText(n: NotificationItem): string {
   return title || body || monitor;
 }
 
-/** 与主文不同的次要说明（不含监控名重复） */
+/** Secondary line distinct from headline (no duplicate monitor name) */
 export function notificationSecondaryText(n: NotificationItem): string | null {
   const primary = notificationPrimaryText(n);
   const title = n.title.trim();
@@ -36,7 +36,7 @@ export function notificationDescription(n: NotificationItem): string | null {
   return notificationSecondaryText(n);
 }
 
-/** 通知 → 进展（高亮对应 wake 抽出的事态）或专题页 */
+/** Notification → development (highlight wake fact) or topic page */
 export function notificationTargetPath(n: NotificationItem): string {
   const monitorId = n.monitorId?.trim();
   if (!monitorId) return '/app/home';
@@ -47,7 +47,7 @@ export function notificationTargetPath(n: NotificationItem): string {
   return `/app/topics/${encodeURIComponent(monitorId)}${qs ? `?${qs}` : ''}`;
 }
 
-/** 通知 → 进展（高亮对应 wake 抽出的事态） */
+/** Notification → development (highlight wake fact) */
 export function monitorAlertTimelinePath(monitorId: string, _alertId?: string): string {
   return `/app/topics/${encodeURIComponent(monitorId)}`;
 }
@@ -72,7 +72,7 @@ export type InboxMonitorGroup = {
   unreadCount: number;
 };
 
-/** 缺省按「新进展」展示 */
+/** Default display as new development */
 export function resolveDevelopmentEvent(item: NotificationItem): 'created' | 'updated' {
   if (item.developmentEvent === 'updated') return 'updated';
   return 'created';
@@ -83,7 +83,7 @@ export function filterInboxItems(
   opts: {
     read: InboxReadFilter;
     type: InboxTypeFilter;
-    /** 当前选中线程的条目：标已读后仍留在未读列表，避免左侧「点一下就消失」 */
+    /** Selected thread items stay in unread list after mark-read so left pane does not vanish */
     pinnedIds?: ReadonlySet<string>;
   },
 ): NotificationItem[] {
@@ -99,7 +99,7 @@ export function filterInboxItems(
   });
 }
 
-/** 同一进展收成一行；没有 developmentId 的各算各的。新的在前。 */
+/** Same development one row; without developmentId separate. Newest first. */
 export function groupInboxThreads(items: NotificationItem[]): InboxThread[] {
   const buckets = new Map<string, NotificationItem[]>();
   const order: string[] = [];
@@ -127,7 +127,7 @@ export function groupInboxThreads(items: NotificationItem[]): InboxThread[] {
   return threads;
 }
 
-/** 按监控分段；组内已按时间排好，组间按组内最新一条。 */
+/** Group by monitor; in-group by time; between groups by latest in group. */
 export function groupThreadsByMonitor(threads: InboxThread[]): InboxMonitorGroup[] {
   const buckets = new Map<string, InboxThread[]>();
   const order: string[] = [];
@@ -164,7 +164,7 @@ export function groupThreadsByMonitor(threads: InboxThread[]): InboxMonitorGroup
   return groups;
 }
 
-/** 列表行已读态：会话里任意一条未读则整行未读。 */
+/** Row read state: any unread in thread marks row unread. */
 export function inboxThreadListItem(thread: InboxThread): NotificationItem {
   return {
     ...thread.latest,
@@ -180,7 +180,7 @@ export function findInboxThread(threads: InboxThread[], id: string): InboxThread
   return threads.find((thread) => thread.items.some((row) => row.id === id));
 }
 
-/** 打开会话时本地立刻标已读，避免等详情请求回来才改列表。 */
+/** Mark read locally when opening thread; do not wait for detail API. */
 export function applyThreadRead(
   items: NotificationItem[],
   thread: InboxThread,

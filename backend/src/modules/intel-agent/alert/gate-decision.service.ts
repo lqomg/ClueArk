@@ -310,7 +310,7 @@ export class GateDecisionService {
         $or: [
           {
             finalAction: 'drop',
-            // admission miss 允许后续 rematch / 调参后重评
+            // admission miss allows later rematch / retune re-evaluation
             admissionOutcome: { $nin: ['missed'] },
           },
           { finalAction: 'wake', alertId: { $type: 'objectId' } },
@@ -385,7 +385,7 @@ export class GateDecisionService {
     };
   }
 
-  /** 多监控最近一条研判时间（用于巡检心跳） */
+  /** Latest single judgment time across monitors (patrol heartbeat) */
   async latestCreatedAtForMonitors(monitorIds: string[]): Promise<Date | null> {
     const oids = monitorIds
       .filter((id) => Types.ObjectId.isValid(id))
@@ -401,13 +401,13 @@ export class GateDecisionService {
     return at instanceof Date && !Number.isNaN(at.getTime()) ? at : null;
   }
 
-  /** 单监控：按 finalAction 聚合 wake/drop（createdAt 时间窗） */
+  /** Single monitor: aggregate wake/drop by finalAction (createdAt window) */
   async countByAction(monitorId: string, recentHours: number): Promise<GateActionStats> {
     if (!Types.ObjectId.isValid(monitorId)) return emptyGateActionStats();
     return this.countByActionForMonitors([monitorId], recentHours);
   }
 
-  /** 多监控一次聚合，避免首页 N 次 count */
+  /** One-shot aggregate across monitors to avoid N counts on the home page */
   async countByActionForMonitors(
     monitorIds: string[],
     recentHours: number,
@@ -439,7 +439,7 @@ export class GateDecisionService {
     return stats;
   }
 
-  /** 多监控最近研判（只取带子需要的字段） */
+  /** Latest judgments across monitors (only fields needed for child payloads) */
   async listRecentForMonitors(
     monitorIds: string[],
     opts: { limit?: number; recentHours?: number } = {},

@@ -13,9 +13,9 @@ type Props = {
 };
 
 /**
- * 方案 A：紧凑胶囊网格问卷（无考试式大白框与长进度条）。
- * - 已答完或非当前轮（disabled）时直接卸载，避免半屏死表单留在历史消息里。
- * - 选项采用双列紧凑胶囊块，高对比选中态。
+ * Option A: compact chip grid form (no exam-style box or long progress bar).
+ * - Unmount when answered or not current round (disabled); avoid dead half-screen forms in history.
+ * - Two-column compact chips with high-contrast selected state.
  */
 export function HengChoiceForm({ questions, disabled, onChoose }: Props) {
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export function HengChoiceForm({ questions, disabled, onChoose }: Props) {
       : t('home.hengChoiceSingleHint');
   }, [current, t]);
 
-  // 历史已答轮次或已发送后直接收起，不留死表单
+  // Collapse after historical answered or sent round; no dead form
   if (!current || locked) return null;
 
   const selectSingle = (optionId: string) => {

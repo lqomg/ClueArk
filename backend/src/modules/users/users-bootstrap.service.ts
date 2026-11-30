@@ -5,7 +5,7 @@ import { UsersService } from './users.service';
 import { USER_ROLE } from './user-role';
 
 /**
- * 首个超级管理员种子（原 CatalogSeedService 中逻辑）。
+ * First super-admin seed (formerly in CatalogSeedService).
  */
 @Injectable()
 export class UsersBootstrapService implements OnModuleInit {

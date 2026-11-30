@@ -45,7 +45,7 @@ describe('titleNearDupOverlap', () => {
       'OpenAI宣布ChatGPT降价',
       ['OpenAI'],
     );
-    // GPT-5.6 vs ChatGPT/降价 — shared content tokens should be low
+    // GPT-5.6 vs ChatGPT / price cut — shared content tokens should be low
     expect(shared < 2 || jaccard < 0.55).toBe(true);
   });
 });

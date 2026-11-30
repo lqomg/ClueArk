@@ -1,5 +1,5 @@
 /**
- * 须与 backend/src/modules/users/user-role.ts 保持一致
+ * Must stay aligned with backend/src/modules/users/user-role.ts
  */
 export const USER_ROLE_VALUES = ['user', 'admin'] as const;
 

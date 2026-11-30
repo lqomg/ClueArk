@@ -1,6 +1,6 @@
 import { MONITOR_SOURCE_ROLE } from '../monitors/monitor-source-role';
 
-/** 轻量列表项：给 list_my_monitors / 去重对照。 */
+/** Lightweight list row for list_my_monitors / dedupe */
 export type HengMonitorListItem = {
   monitorId: string;
   title: string;
@@ -13,7 +13,7 @@ export type HengMonitorListItem = {
   updatedAt: string | null;
 };
 
-/** 单专题元信息：注入会话或 get_monitor_detail。 */
+/** Single-monitor metadata for session or get_monitor_detail */
 export type HengMonitorDetail = HengMonitorListItem & {
   description: string;
   criteriaPrompt: string;
@@ -104,7 +104,7 @@ export function toHengMonitorDetail(
       referenceSources.push(row);
     }
   }
-  // 无 bindings 时回退 sourceIds 全进 reference
+  // Without bindings, fall back: all sourceIds go to reference
   if (!bindings.length && Array.isArray(doc.sourceIds)) {
     for (const raw of doc.sourceIds) {
       const sourceId = String(raw ?? '');
@@ -128,7 +128,7 @@ export function toHengMonitorDetail(
   };
 }
 
-/** 压缩成单行可读块，供 transcript system 注记（控制 token）。 */
+/** Compress to one-line block for transcript system note (token control) */
 export function formatHengMonitorDetailBlock(detail: HengMonitorDetail): string {
   const primary = detail.primarySources
     .map((s) => `${s.displayName}(${s.sourceId})`)

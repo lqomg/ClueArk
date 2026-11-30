@@ -47,40 +47,40 @@ export type AuthorDevelopmentInput = {
   topicPrompt: string;
   topicScope?: MonitorTopicScope | null;
   sourceRole: string;
-  /** 信源展示名（如 Product Hunt 新品发布 Feed），帮助短条目判读 */
+  /** Source display name (e.g. Product Hunt new product feed), helps interpret short items */
   sourceDisplayName?: string | null;
   title: string;
   summary: string;
   quote: string;
   judge: MonitorJudgeSettings;
-  /** 监控创建时快照的默认评判提示；用户 criteriaPrompt 为空时使用 */
+  /** Default judge prompt snapshot at monitor creation; used when user criteriaPrompt is empty */
   promptDefault?: string | null;
   admissionReasons?: AdmissionReason[];
   semanticScore?: number | null;
   monitorType?: string | null;
-  /** 离线 consolidate 仍可传单张候选；热路径改用 catalog/focus */
+  /** Offline consolidate may pass a single candidate; hot path uses catalog/focus */
   candidates?: Array<{ id: string; title: string; summary: string }>;
   catalog?: EditorCatalogCard[];
   focus?: EditorFocusCard[];
-  /** 已挂卡全文；不在 focus 时由调用方补读 */
+  /** Full text of the attached card; caller loads when not in focus */
   existingAttached?: { title: string; summary: string } | null;
-  /** 挂卡上的有界旧证据简报（不含本条新稿） */
+  /** Bounded old-evidence brief on the card (excludes this new draft) */
   cardEvidence?: CardEvidenceBrief[];
-  /** 上游已决定的挂卡（工程身份或 attachDevelopment）；author 不再自选 */
+  /** Upstream-decided attach (engineering identity or attachDevelopment); author must not self-select */
   decidedAttachDevelopmentId?: string | null;
-  /** 增量门禁已判定 upsert_text；作者禁止再选 evidence_only */
+  /** Incremental gate already judged upsert_text; author must not choose evidence_only */
   deltaDecidedUpsertText?: boolean;
   /**
-   * Delta 摘挂后再 create：把「为何摘挂 / 禁止重写的旧卡主张」交给 Author，
-   * 避免 create 无目录时把条目背景里的旧事实写成新卡。
+   * After delta detach then create: pass "why detach / do-not-rewrite old card claim" to Author,
+   * so create without catalog does not rewrite old facts from item background as a new card.
    */
   deltaDetachHandoff?: {
     reason: string;
     detachedFrom: { title: string; summary: string } | null;
   } | null;
   /**
-   * 专题 owner 语言：wake 的 title/summary 等成稿必须用此语言。
-   * 个人专题=创建者；官方专题=官方账号 owner（订阅者读路径/扇出另译）。
+   * Monitor owner language: wake title/summary and other draft fields must use this language.
+   * Personal monitor = creator; official monitor = official account owner (subscriber read path / fanout translated separately).
    */
   locale?: string | null;
 };
@@ -94,7 +94,7 @@ export type AuthorDevelopmentResult = {
   watchNext: string;
   structuredFact: Record<string, unknown> | null;
   mergeMode: AuthorDevelopmentMergeMode;
-  /** 回传上游决定的挂卡；drop 时为 null */
+  /** Return upstream attach decision; null on drop */
   attachDevelopmentId: string | null;
   reason: string;
   promptHash: string;
@@ -119,9 +119,9 @@ export type ChooseAttachInput = {
   summary: string;
   quote: string;
   judge: MonitorJudgeSettings;
-  /** 监控创建时快照的默认评判提示；用户 criteriaPrompt 为空时使用 */
+  /** Default judge prompt snapshot at monitor creation; used when user criteriaPrompt is empty */
   promptDefault?: string | null;
-  /** 离线 consolidate：通常 1 张 keeper */
+  /** Offline consolidate: usually one keeper */
   candidates?: Array<{ id: string; title: string; summary: string }>;
   catalog?: EditorCatalogCard[];
   focus?: EditorFocusCard[];
@@ -154,11 +154,11 @@ export type JudgeDeltaInput = {
   summary: string;
   quote: string;
   judge: MonitorJudgeSettings;
-  /** 监控创建时快照的默认评判提示；用户 criteriaPrompt 为空时使用 */
+  /** Default judge prompt snapshot at monitor creation; used when user criteriaPrompt is empty */
   promptDefault?: string | null;
 };
 
-/** 空准则时三步 LLM 共用的兜底（与 author 历史兜底对齐，并强调进展单元） */
+/** Shared fallback for the three-step LLM when criteria are empty (aligned with author history fallback, emphasizes the development unit) */
 export const FALLBACK_CRITERIA_PROMPT =
   '按监控话题与 topicScope 判断；仅实质进展 wake，噪音与跑题 drop。若某类信号按监控意图应独立成卡，即使主体相同也不得并入旧卡。';
 
@@ -169,7 +169,7 @@ export type JudgeDeltaResult = {
   callLogId: string;
   latencyMs: number | null;
   failed: boolean;
-  /** LLM 判定：本条是否含 existing/cardEvidence 未覆盖的可核验新事实 */
+  /** LLM judgment: whether this item contains verifiable new facts not covered by existing / cardEvidence */
   hasNewVerifiableFact: boolean | null;
 };
 
@@ -232,10 +232,10 @@ function parseDeltaMergeMode(raw: unknown): DevelopmentDeltaMergeMode | null {
 }
 
 /**
- * 跨专题通用的「进展单元」边界：只谈主张结构，不写题材例子。
- * 阶段跃迁 / 另一件可独立成立的主张 → 新开或摘挂；
- * 同主张的次级覆盖（复述、换源、旁支覆盖且无新主张）→ 挂旧卡或按 criteria 不上时间线。
- * 领域细则只在各监控 criteria。
+ * Cross-monitor generic "development unit" boundary: claim structure only, no topic examples.
+ * Phase transition / another independently valid claim → new card or detach;
+ * Secondary coverage of the same claim (rephrase, new source, branch coverage without a new claim) → attach old card or skip timeline per criteria.
+ * Domain-specific rules live only in each monitor's criteria.
  */
 const DEVELOPMENT_UNIT_BOUNDARY_RULES = [
   '阶段跃迁（必须新开或摘挂新建，禁止并入旧卡做 upsert_text）：旧卡标题的结果极性被推翻或升格为另一档（未定→已定/已否；进行中→已结束/已取消；将发生→已发生等）。具体阶梯以 criteria 为准。',
@@ -293,10 +293,10 @@ function buildDeltaSystemPrompt(): string {
   ].join(' ');
 }
 
-/** 平台契约：格式/安全/写作规矩。研判准则仅来自 user.criteria（创建默认或用户改写）。 */
+/** Platform contract: format / safety / writing rules. Judgment criteria only from user.criteria (creation default or user edit). */
 export function buildAuthorDevelopmentSystemPrompt(opts?: {
   deltaDecidedUpsertText?: boolean;
-  /** Delta 摘挂后再 create：强制只写新独立事实，禁止重写旧卡主张 */
+  /** After delta detach create: force writing only new independent facts; forbid rewriting the old card claim */
   deltaDetachThenCreate?: boolean;
   locale?: SupportedLocale;
 }): string {
@@ -392,7 +392,7 @@ export class AuthorDevelopmentService {
   }
 
   /**
-   * 身份：只问挂到哪张卡，或空=新事态。非法则同问重试，仍非法由调用方视为新建。
+   * Identity: only ask which card to attach, or empty = new situation. On illegal answer retry the same question; still illegal → caller treats as new card.
    */
   async chooseAttach(input: ChooseAttachInput): Promise<ChooseAttachResult> {
     const catalog = toCatalogPayload(input.catalog);
@@ -521,9 +521,9 @@ export class AuthorDevelopmentService {
   }
 
   /**
-   * 增量门禁：仅已挂卡。evidence_only 跳过写作；drop 且无新事实由调用方终局丢掉；
-   * drop 且 hasNewVerifiableFact=true 由调用方摘挂再建；upsert_text 才成稿。
-   * 非法 mergeMode 视为 upsert_text，避免丢掉真增量。任务未就绪或非重试错误 fail-closed 为 drop。
+   * Incremental gate: attached cards only. evidence_only skips writing; drop with no new facts → caller final drop;
+   * drop with hasNewVerifiableFact=true → caller detach and rebuild; only upsert_text drafts.
+   * Illegal mergeMode is treated as upsert_text to avoid losing real deltas. Task not ready or non-retry errors fail-closed to drop.
    */
   async judgeDelta(input: JudgeDeltaInput): Promise<JudgeDeltaResult> {
     const systemPrompt = buildDeltaSystemPrompt();
@@ -595,7 +595,7 @@ export class AuthorDevelopmentService {
           `event=development_delta_invalid_mode monitorId=${input.monitorId} feedItemId=${input.feedItemId} raw=${String(result.data?.mergeMode ?? '')}`,
         );
       }
-      // 允许 evidence_only + hasNewVerifiableFact：仅数量刷新等「有新数字但不重写成稿」场景。
+      // Allow evidence_only + hasNewVerifiableFact: e.g. quantity refresh — new numbers without rewriting the draft.
       return {
         mergeMode,
         reason,
@@ -711,8 +711,8 @@ export class AuthorDevelopmentService {
               : null,
           }
         : { mode: 'create' as const, developmentId: null, existing: null },
-      // create 不传目录/证据包：作者对着 catalog 会把短帖写成旧卡续报。attach 仍给目录便于成稿。
-      // 摘挂再建时另传 deltaDetach（doNotRestate=旧卡主张），弥补无目录时的防重复交接。
+      // create without catalog / evidence pack: author with catalog turns short posts into old-card follow-ups. attach still passed for drafting.
+      // On detach-rebuild pass deltaDetach separately (doNotRestate = old card claim) to hand off anti-duplicate logic without catalog.
       ...(decidedAttach
         ? {
             ...(catalog.length ? { catalog, focus } : { candidates }),

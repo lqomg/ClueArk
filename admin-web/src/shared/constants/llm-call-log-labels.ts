@@ -1,6 +1,6 @@
 import i18n from '@/i18n';
 
-/** 与 backend LLM_TASK_KINDS 对齐 */
+/** Aligns with backend LLM_TASK_KINDS */
 export const LLM_CALL_LOG_TASKS = [
   'feedItemTranslation',
   'socialSourceProfile',

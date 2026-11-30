@@ -49,20 +49,20 @@ export type AdminCreateWithFlags = CreateSourceDto & {
   enabled?: boolean;
   sortOrder?: number;
   pollIntervalSec?: number | null;
-  /** JSON 导入创建：social 必须带完整 userId，禁止 resolve */
+  /** JSON import create: social must include full userId; resolve forbidden. */
   importViaJson?: boolean;
 };
 
 export type SourceImportExportRow = {
   id?: string;
-  /** 跨环境匹配键：导入时优先按指纹覆盖同源记录（保持 _id 不变） */
+  /** Cross-env match key: import prefers fingerprint overlay (preserve _id). */
   fingerprint?: string;
   kind: SourceKind;
   displayName: string;
   note?: string;
   enabled?: boolean;
   sortOrder?: number;
-  /** R2 共享 bucket 下的对象 key，跨环境直接可用 */
+  /** R2 object key in shared bucket; usable across environments. */
   avatarKey?: string | null;
   pollIntervalSec?: number | null;
   rss?: Record<string, unknown>;
@@ -91,10 +91,10 @@ export function isObjectId24(s: string): boolean {
 }
 
 /**
- * 提取导入行的指纹候选（用于跨环境按指纹覆盖）：
- * 1. 行内显式 fingerprint（导出文件自带，最可靠）；
- * 2. 由行内业务字段重算（兼容手写/旧版本 JSON；原始 URL 与库内规范化 URL 可能有差异，仅作兜底）。
- * 宽容处理：字段缺失/非法时仅返回更少候选，不抛错。
+ * Fingerprint candidates from an import row (cross-env overlay):
+ * 1. Explicit fingerprint on row (from export; most reliable);
+ * 2. Recomputed from row fields (hand-written/legacy JSON; raw vs normalized URL may differ; fallback only).
+ * Tolerant: missing/invalid fields yield fewer candidates, no throw.
  */
 export function importRowFingerprintCandidates(r: Record<string, unknown>): string[] {
   const out = new Set<string>();
@@ -253,7 +253,7 @@ function parseSourceProfile(raw: unknown): SourceProfileShape | undefined {
   return out;
 }
 
-/** 解析 social 导入字段（须完整可入库：platform + 数字 userId + screenName） */
+/** Parse social import fields (must be ingest-complete: platform + numeric userId + screenName). */
 export function parseSocialImportFields(raw: unknown): SocialImportShape {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('social_required');
   const o = raw as Record<string, unknown>;
@@ -285,7 +285,7 @@ export function parseSocialImportFields(raw: unknown): SocialImportShape {
   };
 }
 
-/** 更新导入：校验 social.userId/platform 与库中一致（不可通过导入改主键） */
+/** Update import: social.userId/platform must match DB (cannot change primary key via import). */
 export function assertSocialImportMatchesExisting(
   imported: SocialImportShape,
   existing: { platform?: string; userId?: string },
@@ -351,7 +351,7 @@ export function parseWebImportFields(raw: unknown): WebImportShape {
   return out as WebImportShape;
 }
 
-/** 将 admin 列表序列化结果转为可再次 import 的行（去掉运行态与只读字段） */
+/** Turn admin list serialization into re-importable rows (strip runtime/read-only fields). */
 export function sourceRowToImportExport(row: Record<string, unknown>): SourceImportExportRow {
   const kind = parseKind(row.kind);
   if (!kind) throw new Error('invalid_kind');
@@ -445,7 +445,7 @@ export function sourceRowToImportExport(row: Record<string, unknown>): SourceImp
   return out;
 }
 
-/** 将导入行解析为「管理员新建信源」载荷（与 AdminCreateSourceDto 一致） */
+/** Parse import row into admin create-source payload (matches AdminCreateSourceDto). */
 export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWithFlags {
   const kind = parseKind(r.kind);
   if (!kind) throw new Error('invalid_kind');
@@ -534,7 +534,7 @@ export function importRowToCreateDto(r: Record<string, unknown>): AdminCreateWit
   throw new Error('invalid_kind');
 }
 
-/** 将导入行解析为更新载荷（按库中已有 kind 校验） */
+/** Parse import row into update payload (validate against existing kind in DB). */
 export function importRowToUpdateDto(expectedKind: SourceKind, r: Record<string, unknown>): UpdateSourceDto {
   const kind = parseKind(r.kind);
   if (!kind || kind !== expectedKind) throw new Error('kind_mismatch');

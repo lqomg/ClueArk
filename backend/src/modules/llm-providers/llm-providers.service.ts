@@ -23,7 +23,7 @@ function toResolved(p: EnvLlmProvider): ResolvedLlmProvider {
   return { ...p };
 }
 
-/** Chat LLM 供应商：仅从环境变量装载（primary / fallback）。 */
+/** Chat LLM providers: load from env only (primary / fallback). */
 @Injectable()
 export class LlmProvidersService implements OnModuleInit {
   private readonly logger = new Logger(LlmProvidersService.name);

@@ -2,24 +2,24 @@ import { sevenDayTrendDateKeys } from '../../common/utils/timezone.utils';
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0));
 
-/** 边际递减：第 1 条权重大，接近 cap 后几乎不再涨。 */
+/** Diminishing returns: first item weighs most; near cap growth flattens. */
 export function heatLogNorm(count: number, cap: number): number {
   if (!(count > 0) || !(cap > 0)) return 0;
   return clamp01(Math.log1p(count) / Math.log1p(cap));
 }
 
 /**
- * 余弦均分 → 0..1 质量。低于 0.40 不计，0.80 封顶。
- * 列表路径应传 urgency 均分（已是 0..1），不要走这条。
+ * Cosine average → 0..1 quality. Below 0.40 counts as zero; caps at 0.80.
+ * List path should pass urgency average (already 0..1); do not use this helper there.
  */
 export function cosineAvgToQuality01(avgCosine: number): number {
   return clamp01((avgCosine - 0.4) / 0.4);
 }
 
 /**
- * 热度唯一实现：列表 / Brief / 读路径共用。改公式只改这里。
- * quality01：列表用 Alert.urgencyScore 均分；Brief 用 cosineAvgToQuality01。
- * activeSourceCount：时间窗内命中的去重信源，不是绑定总数。
+ * Single heat implementation shared by list / Brief / read paths. Change formula only here.
+ * quality01: list uses Alert.urgencyScore average; Brief uses cosineAvgToQuality01.
+ * activeSourceCount: distinct sources with hits in the window, not total bindings.
  */
 export function heatIndexFromSignals(
   count24h: number,

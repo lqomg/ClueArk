@@ -1,7 +1,7 @@
 import type { Model, Types } from 'mongoose';
 import type { UserDocument } from './schemas/user.schema';
 
-/** 同一用户写 lastSeenAt 的最小间隔，避免热路径每次请求都打 Mongo */
+/** Min interval between lastSeenAt writes per user (hot path) */
 export const USER_LAST_SEEN_THROTTLE_MS = 15 * 60 * 1000;
 
 export function shouldTouchLastSeen(
@@ -15,8 +15,8 @@ export function shouldTouchLastSeen(
 }
 
 /**
- * 节流更新 lastSeenAt；不 await，不抬 updatedAt。
- * force=true 时跳过节流（登录成功立刻打点）。
+ * Throttled lastSeenAt update; no await, no updatedAt bump.
+ * force=true skips throttle (immediate dot on login success).
  */
 export function touchUserLastSeen(
   userModel: Model<UserDocument>,
@@ -43,6 +43,6 @@ export function touchUserLastSeen(
     .updateOne(filter, { $set: { lastSeenAt: now } }, { timestamps: false })
     .exec()
     .catch(() => {
-      /* 活跃打点失败不影响鉴权 */
+      /* Last-seen write failure must not break auth */
     });
 }

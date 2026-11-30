@@ -1,6 +1,6 @@
 import type { WebSupportedLocale } from '@/lib/localeStorage';
 
-/** 已做 SEO 预渲染 / hreflang 的公开语种 */
+/** Public locales with SEO prerender / hreflang */
 export const SEO_PUBLIC_LOCALES = ['en', 'zh-CN'] as const;
 export type SeoPublicLocale = (typeof SEO_PUBLIC_LOCALES)[number];
 
@@ -10,7 +10,7 @@ export function isSeoPublicLocale(locale: string): locale is SeoPublicLocale {
   return (SEO_PUBLIC_LOCALES as readonly string[]).includes(locale);
 }
 
-/** 公开首页路径：英文为 `/`，中文为 `/zh-CN` */
+/** Public home path: `/` for English, `/zh-CN` for Chinese */
 export function publicHomePath(locale: WebSupportedLocale): string {
   return locale === 'zh-CN' ? '/zh-CN' : '/';
 }
@@ -21,8 +21,8 @@ export function publicHomeUrl(locale: SeoPublicLocale): string {
 }
 
 /**
- * 从公开路径解析 SEO 语种。
- * `/`、`/discover` → en；`/zh-CN`、`/zh-CN/...` → zh-CN；其它公开页返回 null（沿用 localStorage）。
+ * Parse SEO locale from public path.
+ * `/`, `/discover` → en; `/zh-CN`, `/zh-CN/...` → zh-CN; other public paths → null (keep localStorage).
  */
 export function localeFromPublicPath(pathname: string): SeoPublicLocale | null {
   if (pathname === '/zh-CN' || pathname.startsWith('/zh-CN/')) return 'zh-CN';

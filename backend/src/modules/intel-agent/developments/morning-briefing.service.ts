@@ -67,12 +67,12 @@ export type MorningBriefingStats = {
 
 export type MorningBriefingResponse = {
   generatedAt: string;
-  /** 用户当地日 00:00 → 现在 已流逝小时数（向上取整，至少 1） */
+  /** Hours elapsed from user local day 00:00 to now (ceil, minimum 1) */
   recentHours: number;
-  /** 固定为当地日历日窗口 */
+  /** Fixed local calendar-day window */
   windowKind: 'local_day';
   timeZone: string;
-  /** 当地日 00:00 的 UTC ISO */
+  /** UTC ISO of local day 00:00 */
   windowStart: string;
   overview: string;
   stats: MorningBriefingStats;
@@ -87,7 +87,7 @@ export function normalizeBriefingTimeZone(raw: string | null | undefined): strin
   return tz && isValidIanaTimeZone(tz) ? tz : FALLBACK_APP_TIME_ZONE;
 }
 
-/** 稳定色板下标（0..COLOR_PALETTE_SIZE-1） */
+/** Stable palette index (0..COLOR_PALETTE_SIZE-1) */
 export function colorIndexForMonitorId(monitorId: string): number {
   const s = String(monitorId ?? '');
   let h = 0;
@@ -159,7 +159,7 @@ function buildOverview(opts: {
     return `No new developments today across ${readableCount} topics.`;
   }
 
-  // 有动静时不拼统计总览句：主读物是轴与专题列表。
+  // When there is activity, do not prepend a stats overview sentence: main content is the axis and monitor list.
   return '';
 }
 

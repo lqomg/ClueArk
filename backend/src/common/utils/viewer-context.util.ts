@@ -18,7 +18,7 @@ function headerFirst(raw: string | string[] | undefined): string {
   return String(raw ?? '').trim();
 }
 
-/** 从 Accept-Language 取首个语言标签（忽略 q 权重细排）。 */
+/** First language tag from Accept-Language (ignore q-weight ordering). */
 export function parseAcceptLanguagePrimary(raw: string | null | undefined): string {
   const s = String(raw ?? '').trim();
   if (!s) return '';
@@ -28,9 +28,9 @@ export function parseAcceptLanguagePrimary(raw: string | null | undefined): stri
 }
 
 /**
- * 工作台/个性化内容语言：已登录优先账号 locale。
- * 官网临时切语言不要改这条全局规则。
- */
+   * Workbench/personalized content locale: prefer account locale when signed in.
+   * Do not change this global rule for temporary marketing locale switches.
+   */
 export function resolveViewerLocale(
   user: JwtValidatedUser | null | undefined,
   headers: ViewerRequestHeaders | null | undefined,
@@ -47,8 +47,8 @@ export function resolveViewerLocale(
 }
 
 /**
- * 当前界面语言：优先 x-lang（含官网 session 覆盖）。
- * 仅用于公开营销面（如官方专题目录），避免 UI 英文、卡片仍跟账号中文。
+ * Current UI locale: prefer x-lang (includes marketing session override).
+ * Public marketing only (e.g. official catalog)—avoid English UI with Chinese account cards.
  */
 export function resolveActiveUiLocale(
   headers: ViewerRequestHeaders | null | undefined,

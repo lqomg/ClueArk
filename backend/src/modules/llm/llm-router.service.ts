@@ -54,7 +54,7 @@ export class LlmRouterService {
     return this.redis;
   }
 
-  /** 任务共用 primary → fallback（env 已配置的供应商） */
+  /** Tasks share primary → fallback (env-configured providers) */
   resolveProviderSlugsForTask(_task: LlmTaskKind): string[] {
     return resolveEnvProviderSlugsForTask();
   }
@@ -177,8 +177,8 @@ export class LlmRouterService {
   }
 
   /**
-   * JSON 不可解析属于模型输出抖动而非 provider 故障：同 provider 立即重试一次再放弃，
-   * 避免单 provider 部署下一次坏输出就让整个任务失败。网络/HTTP 失败不在此重试（交给跨 provider 回退）。
+   * Unparseable JSON is model jitter, not provider failure: retry once on the same provider before giving up,
+   * so one bad output does not fail the whole job. Network/HTTP failures are not retried here (cross-provider fallback handles them).
    */
   private async completeJsonWithProviderRetryingInvalidJson<T>(
     task: LlmTaskKind,
@@ -213,7 +213,7 @@ export class LlmRouterService {
 
     const started = Date.now();
     const schemaKey = options?.schemaKey ?? task;
-    // 基线聚类是大目录 → 固定 JSON：开思考时 reasoning 常占满 max_tokens，content 为空。
+    // Baseline clustering is huge → fixed JSON: thinking often fills max_tokens, empty content.
     const thinkingEnabled =
       schemaKey === 'baselineDevelopments' ||
       schemaKey === 'baselineCatchupDevelopments'

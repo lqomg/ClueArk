@@ -1,5 +1,5 @@
 /**
- * Monitor semantic facets + admission term helpers（原 genome 已移除，硬撞词用 entities/keywords）。
+ * Monitor semantic facets + admission term helpers (legacy genome removed; hard-match uses entities/keywords).
  */
 
 export const SEMANTIC_FACET_KINDS = ['intent', 'event', 'entity'] as const;
@@ -46,8 +46,8 @@ function uniqueTrimmed(values: unknown, max: number): string[] {
 }
 
 /**
- * Admission 词表：entities 用于硬撞开门；keywords 仍规范化返回供其它路径，
- * 但 decideAdmission 硬撞已不再使用 keywords。
+ * Admission term set: entities open the gate via hard match; keywords still normalized for other paths,
+ * but decideAdmission hard match no longer uses keywords.
  */
 export function resolveAdmissionTerms(input: {
   entities?: unknown;

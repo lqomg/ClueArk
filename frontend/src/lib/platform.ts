@@ -1,8 +1,8 @@
 /**
- * 运行平台检测。
+ * Runtime platform detection.
  *
- * Tauri 2 在 desktop 端会注入 `window.__TAURI_INTERNALS__`；
- * 用此判断当前是否运行在桌面壳中，避免 Web 构建引入 Tauri 依赖。
+ * Tauri 2 injects `window.__TAURI_INTERNALS__` on desktop;
+ * use this to detect the desktop shell and keep the web build free of Tauri deps.
  */
 export function isTauri(): boolean {
   if (typeof window === 'undefined') return false;
@@ -23,9 +23,9 @@ export type RuntimePlatform =
   | 'unknown';
 
 /**
- * 粗略推断运行平台，用于设备注册时上报 `platform`。
- * 桌面端的具体平台以 Tauri 命令 `get_desktop_device_info` 为准；
- * 这里仅作 Web / 兜底判断。勿把 isTauri() 直接当作「仅桌面」。
+ * Coarse runtime platform for device registration `platform` field.
+ * Desktop OS is authoritative via Tauri `get_desktop_device_info`;
+ * this is web/fallback only. Do not treat isTauri() as desktop-only.
  */
 export function detectPlatform(): RuntimePlatform {
   if (!isTauri()) {
@@ -44,14 +44,14 @@ export function detectPlatform(): RuntimePlatform {
   return 'unknown';
 }
 
-/** 是否运行在桌面原生壳（Windows / macOS Tauri） */
+/** Whether running in the desktop native shell (Windows / macOS Tauri) */
 export function isDesktopNative(): boolean {
   const p = detectPlatform();
   return p === 'desktop-macos' || p === 'desktop-windows';
 }
 
 /**
- * 推断设备 channel：桌面端用 desktop_ws，Web 端用 web_ws。
+ * Device channel: desktop_ws on desktop, web_ws on web.
  */
 export function detectChannel(): 'desktop_ws' | 'web_ws' {
   return isTauri() ? 'desktop_ws' : 'web_ws';

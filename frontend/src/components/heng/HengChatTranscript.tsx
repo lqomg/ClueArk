@@ -58,7 +58,7 @@ const TOOL_KEYS: Record<string, WebTranslationKey> = {
   get_monitor_recent_developments: 'home.hengToolDevelopments',
 };
 
-/** 流式时截断极端长链；结束后展开可看全量 */
+/** Truncate extreme long links while streaming; expand to full after */
 const PULSE_STREAM_MAX = 12;
 
 function isAlarmingFailure(activity: HengActivity): boolean {
@@ -95,7 +95,7 @@ export function HengChatTranscript({
   const timeZone = normalizeUserTimeZone(useAuthStore((s) => s.user?.timeZone));
   const last = messages.length - 1;
   const boundEntities = useMemo(() => collectBoundEntities(messages, live), [messages, live]);
-  /** 挂在「建专题」那一轮，不随后续追问沉底 */
+  /** Attach to the "create topic" turn; do not sink with later follow-ups */
   const topicTurnIndex = useMemo(() => findTopicCreatedTurnIndex(messages), [messages]);
   const showTopicOnLive = Boolean(
     topicPreview && live && topicTurnIndex == null && turnCreatesTopic(live.activities),
@@ -167,7 +167,7 @@ export function HengChatTranscript({
   );
 }
 
-/** 建专题工具轮：优先首次成功的 upsert_monitor，否则 bind / baseline；再否则首条带活动的助手轮 */
+/** Create-topic tool turn: first successful upsert_monitor, else bind/baseline; else first assistant turn with activity */
 export function findTopicCreatedTurnIndex(messages: HengMessage[]): number | null {
   let toolFallback: number | null = null;
   let anyActivityFallback: number | null = null;
@@ -223,8 +223,8 @@ function messageKey(message: HengMessage, index: number): string {
 }
 
 /**
- * 解析点选问卷产生的机械文本（如 `主线：…？：选项A\n顺带…：选项B、选项C`），
- * 还原成干净的已选胶囊；普通自由输入则原样展示。
+ * Parse mechanical choice-form text (e.g. `main:…?: optionA\nalso…: B, C`),
+ * Restore clean selected chips; show free-form input as-is.
  */
 export function extractStructuredChoicePills(
   text: string,
@@ -248,7 +248,7 @@ export function extractStructuredChoicePills(
       }
     }
     if (!matchedValue) {
-      // 兜底匹配：`…？：值` 或 `…）：值`
+      // Fallback match: `…?: value` or `…): value`
       const m = line.match(/^.{2,60}[？?）)]\s*[：:]\s*(.+)$/);
       if (m?.[1]) matchedValue = m[1].trim();
     }
@@ -315,7 +315,7 @@ function UserBubble({
   );
 }
 
-/** 问卷提交回显：居中「已确认」+ 胶囊，避免伪装成用户聊天气泡 */
+/** Choice submit echo: centered confirmed + chips, not fake user bubble */
 function ChoiceConfirmRow({
   pills,
   createdAt,
@@ -376,7 +376,7 @@ function AssistantTurn({
   canAnswer: boolean;
   onChoose: (answer: string) => void;
 }) {
-  // 彻底过滤 ask_user 工具活动，避免出现「已完成：请你选一下」这种废话头
+  // Drop ask_user tool activity to avoid filler headers like "Done: please choose"
   const visibleActivities = useMemo(
     () => activities.filter((row) => row.tool !== 'ask_user'),
     [activities],
@@ -442,7 +442,7 @@ function AssistantTurn({
   );
 }
 
-/** 尚无正文：纯思考，或工具结束后的「正在思考」读秒 */
+/** No body yet: thinking only, or post-tool thinking elapsed */
 function WaitingStatusLine({
   activities,
   turnStartedAt,
@@ -493,7 +493,7 @@ function WaitingStatusLine({
   );
 }
 
-/** 仅在流式回答中展示真实工具步骤；结束后不留过程块 */
+/** Show real tool steps only while streaming; no process block after */
 function ActivityPulse({
   activities,
   streaming,

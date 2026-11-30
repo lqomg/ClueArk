@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: light;
-  /* 首页 / 工作台共用：白底 + 炭灰主色（非死黑） */
+  /* Home / workspace: white bg + charcoal primary (not pure black) */
   --ark-bg: 255 255 255;
   --ark-sidebar: 255 255 255;
   --ark-content: 255 255 255;
@@ -663,7 +663,7 @@ html[data-theme='dark'] ::selection {
   }
 }
 
-/* 路由主区数据就绪后的轻量入场，避免硬切 */
+/* Light enter animation when route main content is ready; avoid hard cut */
 @keyframes page-content-enter {
   from {
     opacity: 0;
@@ -819,7 +819,7 @@ html[data-theme='dark'] ::selection {
   padding: 0;
 }
 
-/* Public discovery：与工作台共用 :root 品牌色 */
+/* Public discovery: shares :root brand colors with workspace */
 .public-discovery {
   --pd-bg: rgb(var(--ark-bg));
   --pd-surface: rgb(var(--ark-content));
@@ -846,7 +846,7 @@ html[data-theme='dark'] ::selection {
   color: var(--pd-ink);
 }
 
-/* 首页 / 工作台共用主按钮 */
+/* Home / workspace shared primary button */
 .btn-primary,
 .public-btn-primary {
   background: rgb(var(--ark-btn));

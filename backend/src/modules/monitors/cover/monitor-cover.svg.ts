@@ -56,7 +56,7 @@ function brandLabel(x: number, y: number, fill: string, anchor: 'start' | 'middl
   return `<text x="${x}" y="${y}" fill="${fill}" font-family="${FONT_MONO}" font-size="28" letter-spacing="3" text-anchor="${anchor}" opacity="0.92">CLUEARK · MONITOR</text>`;
 }
 
-/** 主主体斜向大水印（装饰层，可弱；主文案不得用此透明度） */
+/** Main subject diagonal watermark (decorative, may be faint; main copy must not use this opacity) */
 function watermarkLayer(
   text: string,
   fill: string,
@@ -71,7 +71,7 @@ function watermarkLayer(
   return `<text x="${x}" y="${y}" fill="${fill}" font-family="${FONT_STACK}" font-size="${size}" font-weight="900" opacity="${opacity}" transform="rotate(-16 ${x} ${y})" letter-spacing="-1">${escapeXml(t)}</text>`;
 }
 
-/** 最多 3 实体底栏，以 · 分隔 */
+/** Up to 3 entities in footer bar, separated by · */
 function entityBar(
   entities: string[],
   fill: string,
@@ -97,7 +97,7 @@ function sz(base: number, layout: CoverTitleLayout): number {
   return scaledCoverFontSize(base, layout.fontScale);
 }
 
-/** 在 surface 上选可读字色：优先 palette 里已有色，再回退到纯黑/浅纸色 */
+/** Pick readable text on surface: prefer palette colors, then black/light paper fallback */
 function readableOn(
   surface: string,
   preferred: readonly string[],
@@ -211,7 +211,7 @@ function layoutBoldBlock(plan: MonitorCoverPlan, title: CoverTitleLayout, decor:
 
 function layoutNightRibbon(plan: MonitorCoverPlan, title: CoverTitleLayout, decor: Decor): string {
   const { palette: p } = plan;
-  // 标题压在色带上：字色必须相对 accent，不能再用与色带同色的 fg（paper_brief 即踩坑）
+  // Title on color band: text must contrast accent, not band-matching fg (paper_brief pitfall)
   const brandFill = readableOn(p.bg, [p.muted, p.fg]);
   const titleFill = readableOn(p.accent, [p.bg, p.panel, '#f7f4ee', '#141210']);
   const metaFill = readableOn(p.bg, [p.muted, p.fg]);

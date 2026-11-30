@@ -23,7 +23,7 @@ describe('push delivery outcome', () => {
   it('classifies provider outages as transient but invalid tokens as permanent', () => {
     expect(isTransientPushError('upstream timeout')).toBe(true);
     expect(isTransientPushError('Unregistered')).toBe(false);
-    // FCM 实战错误码是 NotRegistered（不是 Unregistered）
+    // FCM practical error code is NotRegistered (not Unregistered)
     expect(isPermanentPushTokenError('NotRegistered')).toBe(true);
     expect(isTransientPushError('NotRegistered')).toBe(false);
     expect(isPermanentPushTokenError('messaging/registration-token-not-registered')).toBe(true);

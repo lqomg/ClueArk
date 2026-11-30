@@ -1,4 +1,4 @@
-/** 巡检脉冲 / 首页值守报备：对外 DTO 与时间合成（无 I/O）。 */
+/** Patrol pulse / home watch duty report: public DTOs and time synthesis (no I/O). */
 
 export const PATROL_STATS_RECENT_HOURS = 24;
 
@@ -29,7 +29,7 @@ export function emptyPatrolPulse(sourceCount = 0): PatrolPulsePublic {
   };
 }
 
-/** 单信源「巡检」时间：社交/网页用 lastSuccessAt；RSS 用 lastPolledAt（弱信号）。 */
+/** Per-source patrol timestamp: social/web use lastSuccessAt; RSS uses lastPolledAt (weaker signal). */
 export function sourcePatrolAt(doc: {
   kind?: string | null;
   lastPolledAt?: Date | string | null;

@@ -1,4 +1,4 @@
-/** 任务日志 resultSummary.llmCalls 中单次 LLM 调用元数据 */
+/** Per-call LLM metadata in job resultSummary.llmCalls */
 export type LlmJobCallMeta = {
   task: string;
   providerSlug: string;

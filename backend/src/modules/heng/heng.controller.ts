@@ -75,7 +75,7 @@ export class HengController {
     const write = (event: unknown) => {
       if (!closed) res.write(`data: ${JSON.stringify(event)}\n\n`);
     };
-    // 空闲心跳：降低 Cloudflare/代理因长时间无字节掐断 SSE 的概率
+    // Idle heartbeat: reduce proxy idle SSE disconnects
     const heartbeat = setInterval(() => {
       write({ type: 'ping', ts: Date.now() });
     }, 15_000);

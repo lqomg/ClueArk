@@ -40,7 +40,7 @@ const EXAMPLES: ReadonlyArray<{
 ];
 
 type Props = {
-  /** 点击示例：填入创建意图（访客会先弹出登录） */
+  /** Example click: fill create intent (guests see login first) */
   onSelect?: (prompt: string) => void;
 };
 

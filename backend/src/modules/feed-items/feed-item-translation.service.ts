@@ -52,12 +52,12 @@ export type TitleSummaryBatchResult = {
   summary: string;
 };
 
-/** 进展读路径：未命中缓存条目的单批上限（常量，可按实测调大） */
+/** Development read path: max batch size for cache misses (tunable constant). */
 export const DEV_TITLE_SUMMARY_BATCH_SIZE = 25;
 
 /**
- * 进展/条目 title+summary 翻译 system 提示。
- * 针对弱模型：引语里的 ASCII `"` 易截断 JSON；要求「」包裹 + 译完整 + 不输出思考。
+ * Development/item title+summary translation system prompt.
+ * Weak models: ASCII `"` in quotes breaks JSON; require corner quotes, full translation, no chain-of-thought.
  */
 export function buildTitleSummaryTranslationSystemPrompt(
   kind: 'single' | 'batch',
@@ -132,7 +132,7 @@ export class FeedItemTranslationService {
       }
     }
 
-    // 访客仅读已落库缓存，避免换语言头刷爆 LLM
+    // Guests only read persisted cache; avoid language-header LLM storms
     if (!allowLiveLlm) {
       throw new UnauthorizedException('login_required_for_translation');
     }
@@ -165,7 +165,7 @@ export class FeedItemTranslationService {
       locale,
     );
     if (!completeness.ok) {
-      // 半截译文不入库，回退原文避免污染缓存
+      // Partial translation not stored; fall back to source to avoid cache pollution
       return {
         feedItemId,
         locale,
@@ -185,8 +185,8 @@ export class FeedItemTranslationService {
   }
 
   /**
-   * 短文本翻译（告警 quote / 进展补写等），复用 feedItemTranslation 任务。
-   * 按 contentHash+locale 持久缓存；已像目标语言则跳过 LLM。
+   * Short text translation (alert quotes, development backfill, etc.) via feedItemTranslation task.
+   * Persistent cache by contentHash+locale; skip LLM when text already matches target locale.
    */
   async translatePlainText(
     text: string,
@@ -291,7 +291,7 @@ export class FeedItemTranslationService {
   }
 
   /**
-   * 一次调用翻译 title+summary（进展读路径），返回 JSON 字段。无独立缓存——由调用方写 development_translations。
+   * Single call to translate title+summary (development read path). No separate cache — caller writes development_translations.
    */
   async translateTitleSummary(
     title: string,
@@ -353,9 +353,9 @@ export class FeedItemTranslationService {
   }
 
   /**
-   * 一次调用翻译多条 title+summary（进展读路径批量）。
-   * 无独立缓存——由调用方写 development_translations。
-   * 返回 map：id → 译文；LLM 漏条时该 id 不出现（调用方回退原文）。
+   * Single call to translate many title+summary rows (development read batch).
+   * No separate cache — caller writes development_translations.
+   * Returns map id → translation; missing ids when LLM omits rows (caller falls back to source).
    */
   async translateTitleSummaryBatch(
     items: TitleSummaryBatchInput[],
@@ -380,7 +380,7 @@ export class FeedItemTranslationService {
       return { byId, locale, model: '' };
     }
 
-    // 已像目标语言的直接回填，不进 LLM
+    // Already target-locale: fill map directly, skip LLM
     const needLlm: TitleSummaryBatchInput[] = [];
     for (const it of normalized) {
       const titleDone = !it.title || textLooksLikeLocale(it.title, locale);
@@ -433,7 +433,7 @@ export class FeedItemTranslationService {
       const src = srcById.get(id)!;
       const title = String(row.title ?? src.title).trim().slice(0, 500) || src.title;
       const summary = String(row.summary ?? src.summary).trim().slice(0, 4000) || src.summary;
-      // 半截译文不进入 map → 调用方回退原文且不写 development_translations
+      // Partial translation omitted from map → caller uses source, skips development_translations
       if (
         !isTranslationComplete(
           { title: src.title, summary: src.summary },

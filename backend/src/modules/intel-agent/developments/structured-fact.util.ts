@@ -1,4 +1,4 @@
-/** 把模型仍拆开的单位、修饰并进一条展示字符串。已包含则不重复拼接。 */
+/** Merge split unit/delta into one display string; skip if already present. */
 export function composeMetricValue(rawValue: string, unit = '', delta = ''): string {
   let value = rawValue.trim();
   const note = delta.trim();
@@ -11,8 +11,8 @@ export function composeMetricValue(rawValue: string, unit = '', delta = ''): str
 }
 
 /**
- * 进展卡结构化事实（版本化、受限联合类型）。
- * 缺字段时 UI 回退普通事实卡；禁止为凑齐卡型编造值。
+ * Development card structured facts (versioned discriminated union).
+ * Missing fields → plain fact card UI; do not fabricate values to fill card type.
  */
 export const STRUCTURED_FACT_KINDS = [
   'quote',
@@ -96,7 +96,7 @@ function optionalClip(raw: unknown, max: number): string | undefined {
   return v || undefined;
 }
 
-/** 校验并裁剪 LLM/导入的结构化事实；非法则返回 null。 */
+/** Validate and trim LLM/imported structured facts; invalid → null. */
 export function normalizeStructuredFact(raw: unknown): StructuredFact | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;

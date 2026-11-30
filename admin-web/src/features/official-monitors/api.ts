@@ -6,7 +6,7 @@ export async function listOfficialMonitors(): Promise<OfficialMonitorAdminItem[]
   return data;
 }
 
-/** 一键补译（不落库） */
+/** One-shot retranslate preview (not persisted) */
 export async function previewOfficialI18n(body: {
   title: string;
   description: string;
@@ -23,7 +23,7 @@ export async function previewOfficialI18n(body: {
   return data;
 }
 
-/** 存量补译：给全部官方专题补全缺失语言文案并落库 */
+/** Backfill translation: fill missing locales for all official monitors and persist */
 export async function backfillOfficialMonitorsI18n(): Promise<{
   scanned: number;
   updated: number;
@@ -37,7 +37,7 @@ export async function backfillOfficialMonitorsI18n(): Promise<{
   return data;
 }
 
-/** 将全站已有监控提升为官方（属主迁到系统用户，原用户自动订阅） */
+/** Promote existing monitors site-wide to official (owner → system user; original users auto-subscribe) */
 export async function promoteOfficialMonitor(body: {
   monitorId: string;
   publicCategory: string;
@@ -78,7 +78,7 @@ export async function patchOfficialMonitor(
   return data;
 }
 
-/** 上传自定义封面到 R2（不落库；随后 patch coverImageUrl） */
+/** Upload custom cover to R2 (not persisted until coverImageUrl is patched) */
 export async function uploadOfficialMonitorCover(
   file: File,
 ): Promise<{ coverKey: string; coverImageUrl: string }> {

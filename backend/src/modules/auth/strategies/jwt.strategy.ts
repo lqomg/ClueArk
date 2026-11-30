@@ -13,9 +13,9 @@ export interface JwtValidatedUser {
   userId: string;
   email?: string;
   role: UserRole;
-  /** 用户偏好语言（鉴权已读 users；读路径可免再查 locale） */
+  /** User preferred locale (auth already loaded users; read path may skip locale lookup) */
   locale?: string;
-  /** 运营模拟登录签发方；有值时不更新 lastSeen，且不挤掉用户既有 JWT */
+  /** Impersonation issuer; when set, no lastSeen update and no user JWT eviction */
   impersonatedBy?: string;
 }
 
@@ -63,8 +63,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (isImpersonation && role === USER_ROLE.Admin) {
       throw new UnauthorizedException('cannot_impersonate_admin');
     }
-    // 密码变更后，使该时刻之前签发的 token 失效（1s 容差避免同秒签发误杀）
-    // 仅作废模拟 token 自身；不会回写 passwordChangedAt，故不挤掉用户既有会话
+    // After password change, invalidate tokens issued before (1s grace)
+    // Void impersonation token only; no passwordChangedAt write; user session stays
     const changedAt = (user as { passwordChangedAt?: Date }).passwordChangedAt;
     if (changedAt) {
       const issuedAtMs = (payload.iat ?? 0) * 1000;

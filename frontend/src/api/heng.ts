@@ -45,7 +45,7 @@ export type HengMonitorPreview = {
   coverImageUrl: string;
   productStatus: string;
   baselineStatus: string;
-  /** 关联专题已软删；会话仍保留 monitorId */
+  /** Linked topic soft-deleted; session still keeps monitorId */
   deleted?: boolean;
 };
 
@@ -67,9 +67,9 @@ export type HengSession = {
   monitorPreview: HengMonitorPreview | null;
   messages: HengMessage[];
   lastError: string;
-  /** 本轮是否仍在服务端执行（SSE 断线后可据此续看） */
+  /** Whether this round still runs on server (resume after SSE disconnect) */
   turnRunning?: boolean;
-  /** organize_baseline 进行中的步骤 */
+  /** In-progress step for organize_baseline */
   baselineProgress?: string[];
   createdAt: string | null;
   updatedAt: string | null;

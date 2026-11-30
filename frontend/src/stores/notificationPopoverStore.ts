@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 type NotificationPopoverState = {
   open: boolean;
-  /** 打开后优先选中 / 跟进该通知 */
+  /** After open, prefer selecting / following that notification */
   pendingId: string | null;
   setOpen: (open: boolean) => void;
   toggle: () => void;

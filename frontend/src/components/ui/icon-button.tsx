@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {}
 
-/** 图标/关闭等方形触控区域 */
+/** Square tap target for icons/close */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { className, type = 'button', ...props },
   ref,

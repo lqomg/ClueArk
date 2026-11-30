@@ -7,14 +7,14 @@ import type {
   OfficialCatalogItem,
 } from '@/types/models';
 
-/** `query` 须含前导 `?`，如 `?recentHours=2160`；返回每条含内嵌 metrics 与 createStatus */
+/** `query` must include leading `?`, e.g. `?recentHours=2160`; each item embeds metrics and createStatus */
 export async function listMonitors(query = ''): Promise<MonitorWithListMetrics[]> {
   const q = query || '?recentHours=2160';
   const { data } = await http.get<MonitorWithListMetrics[]>(`/monitors${q.startsWith('?') ? q : `?${q}`}`);
   return data;
 }
 
-/** 登录用户可见的官方专题目录（含是否已订阅） */
+/** Official topic catalog for signed-in users (includes subscribed flag) */
 export async function listOfficialCatalog(): Promise<OfficialCatalogItem[]> {
   const { data } = await http.get<OfficialCatalogItem[]>('/monitors/official');
   return data;

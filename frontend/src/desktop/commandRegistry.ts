@@ -9,9 +9,9 @@ export type AppCommand = {
   id: AppCommandId;
   /** i18n key */
   labelKey: string;
-  /** 展示用快捷键文案，如 ⌘K / Ctrl+K */
+  /** Shortcut label for display, e.g. ⌘K / Ctrl+K */
   shortcutLabel?: string;
-  /** 匹配用：小写字母键，配合 ctrl/meta */
+  /** Match chord: lowercase key with ctrl/meta */
   chord?: { key: string; mod?: boolean; shift?: boolean };
   run: () => void;
 };

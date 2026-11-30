@@ -38,7 +38,7 @@ type PushSendResult = {
 export class PushNotificationService {
   private readonly logger: LoggerService;
   private fcmReady = false;
-  /** 单用户多设备发送并发上限，避免异常用户压力尖峰 */
+  /** Concurrency cap for multi-device send per user to avoid pressure spikes from abnormal users */
   private readonly sendConcurrency = 5;
 
   constructor(
@@ -386,7 +386,7 @@ export class PushNotificationService {
         try {
           await this.devicesService.markTokenInvalid(target._id, errText.slice(0, 200));
         } catch {
-          /* 标记失败不影响主流程 */
+          /* Mark failure does not affect the main flow */
         }
       }
       return {

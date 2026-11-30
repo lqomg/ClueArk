@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import { sniffAvatarExt, avatarMimeForExt, type AvatarExt } from '../sources/source-avatar.util';
 
-/** 证据配图上限（大于头像；过大 og 图跳过转存，仍可用原链） */
+/** Evidence image size cap (larger than avatars; huge og images skip rehost, keep original URL). */
 export const EVIDENCE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export type EvidenceImageExt = Exclude<AvatarExt, 'ico'>;
@@ -18,7 +18,7 @@ export function evidenceImageMimeForExt(ext: EvidenceImageExt): string {
   return avatarMimeForExt(ext);
 }
 
-/** 内容寻址：同图同 key，幂等去重 */
+/** Content-addressed: same image same key, idempotent dedupe. */
 export function buildEvidenceImageKey(buffer: Buffer, ext: EvidenceImageExt): string {
   const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 32);
   return `evidence-images/${hash}.${ext}`;
@@ -30,7 +30,7 @@ export function isValidEvidenceImageKey(key: string): boolean {
   return KEY_RE.test(key);
 }
 
-/** 读路径：有 key 且存储可用则用公开 URL，否则回落原链 */
+/** Read path: public URL when key + storage available, else original link. */
 export function resolveEvidenceDisplayImageUrl(
   imageKey: unknown,
   imageUrl: unknown,
@@ -48,8 +48,8 @@ export function resolveEvidenceDisplayImageUrl(
 }
 
 /**
- * 进展卡片可展示的配图：排除视频、头像/名片小图等噪声。
- * R2 key 已转存的视为可信，不按原链启发式过滤。
+ * Development card display images: exclude video, avatar/card thumbnails, etc.
+ * Rehosted R2 keys are trusted; do not heuristic-filter by original URL.
  */
 export function isDisplayableEvidenceImageUrl(url: string, opts?: { fromStorage?: boolean }): boolean {
   const u = String(url ?? '').trim();
@@ -57,7 +57,7 @@ export function isDisplayableEvidenceImageUrl(url: string, opts?: { fromStorage?
   if (opts?.fromStorage) return true;
   if (/\.(mp4|m3u8|webm|mov)(\?|#|$)/i.test(u)) return false;
   if (/video\.twimg\.com|amplify_video|tweet_video/i.test(u)) return false;
-  // X/社交头像、名片缩略图：塞进时间线会又丑又空
+  // X/social avatars, card thumbnails: ugly noise on timeline
   if (/\/profile_images\//i.test(u)) return false;
   if (/pbs\.twimg\.com\/profile_images/i.test(u)) return false;
   if (/_normal\.(jpg|jpeg|png|webp)/i.test(u)) return false;

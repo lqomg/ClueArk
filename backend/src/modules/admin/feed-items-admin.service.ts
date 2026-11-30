@@ -47,7 +47,7 @@ export class FeedItemsAdminService {
       filter.sourceId = new Types.ObjectId(query.sourceId);
     }
     if (query.pipelineStatus === 'pending') {
-      // 入库默认不写 pipelineStatus；「未嵌入」= null / 缺字段 / 字面 pending
+      // Ingest omits pipelineStatus by default; pending embed = null / missing / literal pending
       filter.$or = [
         { pipelineStatus: 'pending' },
         { pipelineStatus: null },

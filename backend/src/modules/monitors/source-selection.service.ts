@@ -23,13 +23,13 @@ export type SourceSelectionIntent = {
   sourceRoles: string[];
   updateCadences: string[];
   audiences: string[];
-  /** 监控 owner 的界面语言：用于对信源语言/地域做加权（不过滤，跨语种话题仍可召回外文源） */
+  /** Monitor owner UI locale: weights source language/geo (no filter; cross-lingual topics may still recall foreign sources) */
   userLocale?: SupportedLocale;
 };
 
 /**
- * 泛标签：几乎每个大类信源都会带，单独命中不构成「与该话题相关」的证据。
- * 不参与结构化召回的 $in，打分时权重压到普通标签的 2/9。
+ * Generic tags: most broad sources carry them; a lone hit is not evidence of topic relevance.
+ * Excluded from structured recall $in; scoring weight is 2/9 of normal tags.
  */
 const GENERIC_SOURCE_TAGS = new Set<string>(
   [
@@ -46,7 +46,7 @@ function isGenericTag(tag: string): boolean {
   return GENERIC_SOURCE_TAGS.has(tag.trim().toLowerCase());
 }
 
-/** 运营绑源建议用的召回上限（不再走平台设置） */
+/** Recall cap for ops bind-source suggestions (not from platform settings) */
 const SOURCE_SEMANTIC_CANDIDATE_LIMIT = 300;
 const SOURCE_STRUCTURED_CANDIDATE_LIMIT = 300;
 const SOURCE_SEMANTIC_THRESHOLD = 0.28;
@@ -57,7 +57,7 @@ const SOURCE_BEHAVIOR_MIN_HITS = 3;
 const SOURCE_BEHAVIOR_MIN_AVG_SCORE = 0.42;
 const SOURCE_BEHAVIOR_CANDIDATE_LIMIT = 100;
 
-/** 用户界面语言 → 优先的内容语言 / 地域市场（与 source-profile-taxonomy 的 slug 对齐） */
+/** User UI locale → preferred content languages / geo markets (aligned with source-profile-taxonomy slugs) */
 const LOCALE_PREFERENCE: Record<SupportedLocale, { languages: string[]; geoMarkets: string[] }> = {
   'zh-CN': { languages: ['zh-CN', 'zh-TW'], geoMarkets: ['cn', 'hk-mo', 'tw'] },
   en: { languages: ['en'], geoMarkets: ['us', 'uk', 'eu', 'au-nz', 'global'] },
@@ -84,30 +84,30 @@ export type SourceCandidateForLlm = {
     audience: string;
     sourceRole: string;
   };
-  /** 软行为：近期与该监控向量高相关的（去重后）命中条目数 */
+  /** Soft behavior: deduped recent hits highly related to monitor vector */
   recentTopicHits?: number;
-  /** 软行为：上述命中条目的平均余弦分（0～1） */
+  /** Soft behavior: average cosine of those hits (0–1) */
   recentTopicAvgScore?: number;
-  /** 软行为：命中条目的样例标题（供 LLM 判断，可能仅品类相近） */
+  /** Soft behavior: sample hit titles for LLM (may be category-only similarity) */
   sampleMatchedTitles?: string[];
-  /** 硬行为：样例/命中标题硬撞监控 entities 的条数；>0 才可强绑或阻断 Google 兜底 */
+  /** Hard behavior: hits whose titles hard-match monitor entities; >0 required for force-bind or blocking Google fallback */
   recentTopicEntityHits?: number;
-  /** 硬行为：标题含实体名的样例 */
+  /** Hard behavior: sample titles containing entity names */
   entityMatchedTitles?: string[];
 };
 
-/** 单信源的行为证据聚合（按 clusterId 去重后统计） */
+/** Per-source behavioral evidence aggregate (stats after clusterId dedup) */
 export type SourceBehaviorEvidence = {
   hitCount: number;
   avgScore: number;
   sampleTitles: string[];
-  /** 标题硬撞 entities 的命中数（不含泛关键词，避免「电影」等误伤） */
+  /** Title hard-match entity hit count (excludes generic keywords to avoid false positives like "movie") */
   hardHitCount: number;
   hardSampleTitles: string[];
 };
 
 export type CollectBehaviorCandidatesOpts = {
-  /** 硬行为只撞 entities，不把 keywords 算进去 */
+  /** Hard behavior matches entities only, not keywords */
   entities?: string[] | null;
 };
 
@@ -176,9 +176,9 @@ export class SourceSelectionService {
   }
 
   /**
-   * 结构化召回只用「能说明与话题相关」的维度：具体标签、垂类、行业、角色、名称/摘要文本命中。
-   * 地域 / 语言 / 内容类型 / 更新频率 / 受众单独命中过泛（如 geo=cn 会召回全部中文源），
-   * 不再作为召回条件，仅在 scoreDoc 里参与加权。
+   * Structured recall uses dimensions that imply topic relevance: specific tags, verticals, industries, roles, name/summary text hits.
+   * Geo / language / content type / cadence / audience alone are too broad (e.g. geo=cn recalls all Chinese sources),
+   * so they are scoring-only in scoreDoc, not recall filters.
    */
   private buildStructuredFilter(intent: SourceSelectionIntent): Record<string, unknown> | null {
     const or: Record<string, unknown>[] = [];
@@ -226,12 +226,12 @@ export class SourceSelectionService {
     const desiredCadences = new Set(uniqueStrings(intent.updateCadences).map(normalizeToken));
     const desiredAudiences = new Set(uniqueStrings(intent.audiences).map(normalizeToken));
 
-    // 用户界面语言偏好：加权而非过滤；话题自带 languages 时两者取并集
+    // User UI locale preference: weight not filter; union with topic languages when present
     const pref = intent.userLocale ? LOCALE_PREFERENCE[intent.userLocale] : null;
     const preferredLanguages = new Set(pref?.languages.map(normalizeToken) ?? []);
     const preferredGeo = new Set(pref?.geoMarkets.map(normalizeToken) ?? []);
     const acceptableLanguages = new Set([...desiredLanguages, ...preferredLanguages]);
-    // 信源明确声明了语言，却与话题语言和用户语言都不沾边 → 软惩罚（跨语种话题仍可由语义/行为分抬回）
+    // Source declares language but matches neither topic nor user languages → soft penalty (cross-lingual topics may recover via semantic/behavior)
     const languageMismatch =
       profile.languages.length > 0 &&
       acceptableLanguages.size > 0 &&
@@ -258,7 +258,7 @@ export class SourceSelectionService {
       (desiredRoles.has(normalizeToken(profile.sourceRole)) ? 8 : 0) +
       textHits * 2;
 
-    // 有行为：行为主导分（召回向）；无行为：语义 + 结构化，供回退段区分。
+    // With behavior: behavior-led score (recall-oriented); without: semantic + structured for fallback segment
     const score = behavior
       ? behavior.avgScore * 120 +
         behavior.hitCount * 8 +
@@ -302,8 +302,8 @@ export class SourceSelectionService {
   }
 
   /**
-   * 召回向 diversify：放宽 kind/role 上限，减少同垂类真相关源被裁掉。
-   * @param relaxed true = 回退段用更松配额
+   * Recall-oriented diversify: relax kind/role caps so same-vertical relevant sources are not over-trimmed.
+   * @param relaxed true = looser quotas for fallback segment
    */
   private diversify(
     candidates: SourceCandidateForLlm[],
@@ -340,9 +340,9 @@ export class SourceSelectionService {
   }
 
   /**
-   * Catalog 两段组装（召回向）：
-   * 1) 行为源优先入模，配额约 45%（有多少进多少，不超过配额）；
-   * 2) 剩余槽位先填无行为的语义/结构化源，仍有空则继续塞剩余行为源（少漏）。
+   * Catalog two-phase assembly (recall-oriented):
+   * 1) Behavior sources first, ~45% quota (fill up to quota);
+   * 2) Remaining slots: semantic/structured without behavior, then leftover behavior sources if room (fewer misses).
    */
   private assembleCatalog(
     candidates: SourceCandidateForLlm[],
@@ -389,7 +389,7 @@ export class SourceSelectionService {
       }
     }
 
-    // 召回：槽位未满时继续纳入剩余行为源
+    // Recall: if slots remain, add remaining behavior sources
     if (selected.length < limit) {
       for (const item of withBehavior) {
         if (seen.has(item.id)) continue;
@@ -403,8 +403,8 @@ export class SourceSelectionService {
   }
 
   /**
-   * 按追踪模式重排候选：activity 优先主体/实体硬撞与社交账号，避免仅按「报道相关度」灌满媒体源。
-   * state_change / threshold 保持 selectCandidates 的行为优先顺序。
+   * Re-rank candidates by track mode: activity prefers subject/entity hard hits and social accounts, not media-only by coverage relevance.
+   * state_change / threshold keep selectCandidates behavior-first order.
    */
   rankForTrackMode(
     candidates: SourceCandidateForLlm[],
@@ -439,10 +439,10 @@ export class SourceSelectionService {
   }
 
   /**
-   * 行为证据召回：用监控向量在全库时间窗内检索真实高相关条目，
-   * 按 clusterId 去重后按 sourceId 聚合命中数/均分，过精度门槛后返回。
-   * 软行为 = 向量近邻；硬行为 = 命中标题硬撞 entities（用于强绑 / 阻断 Google 兜底）。
-   * 供衡 recommend_sources 与运营绑源建议复用；不触碰 item.ready 热路径。
+   * Behavioral evidence recall: search corpus in time window with monitor vector,
+   * dedupe by clusterId, aggregate per sourceId hits/avg, return above precision threshold.
+   * Soft behavior = vector neighbors; hard behavior = title hard-match entities (force-bind / block Google fallback).
+   * Shared by Heng recommend_sources and ops bind suggestions; not on item.ready hot path.
    */
   async collectBehaviorCandidates(
     monitorVector: number[] | undefined,
@@ -480,7 +480,7 @@ export class SourceSelectionService {
     }
     if (!hits.length) return out;
 
-    // 1) 按 clusterId 去重（每簇留最高分），避免爆款多镜像放大命中数
+    // 1) Dedupe by clusterId (best score per cluster) to avoid viral mirrors inflating hits
     const bestByCluster = new Map<string, ScoredFeedHit>();
     const deduped: ScoredFeedHit[] = [];
     for (const hit of hits) {
@@ -494,7 +494,7 @@ export class SourceSelectionService {
     }
     for (const hit of bestByCluster.values()) deduped.push(hit);
 
-    // 2) 按 sourceId 聚合命中数、分数、样例标题；并统计实体硬撞
+    // 2) Aggregate per sourceId: hits, scores, sample titles; count entity hard matches
     const agg = new Map<
       string,
       { scores: number[]; titles: string[]; hardHitCount: number; hardTitles: string[] }
@@ -518,7 +518,7 @@ export class SourceSelectionService {
       agg.set(sourceId, cur);
     }
 
-    // 3) Catalog 弱门槛（低于 force-bind）：略放宽命中数/均分，少漏已有相关报道的源
+    // 3) Catalog weaker bar (below force-bind): slightly relax hit count/avg to retain sources with existing relevant coverage
     const catalogMinHits = Math.max(1, SOURCE_BEHAVIOR_MIN_HITS - 1);
     const catalogMinAvg = Math.max(0, SOURCE_BEHAVIOR_MIN_AVG_SCORE - 0.05);
     const rows: Array<{ sourceId: string } & SourceBehaviorEvidence> = [];
@@ -552,7 +552,7 @@ export class SourceSelectionService {
   async selectCandidates(params: {
     intent: SourceSelectionIntent;
     queryVector: number[];
-    /** 监控话题向量：用于「行为证据」召回（可选，缺省则退化为纯 profile 选源） */
+    /** Monitor topic vector for behavioral evidence recall (optional; default pure profile selection) */
     monitorVector?: number[];
     limit: number;
   }): Promise<SourceCandidateForLlm[]> {
@@ -576,7 +576,7 @@ export class SourceSelectionService {
       for (const row of structured) ids.add(String(row._id));
     }
 
-    // 行为候选：并入 semantic ∪ structured 候选集（传入 entities 以区分软/硬行为）
+    // Behavior candidates: merge into semantic ∪ structured set (entities distinguish soft/hard behavior)
     const behaviorById = await this.collectBehaviorCandidates(params.monitorVector, [], {
       entities: params.intent.entities,
     });

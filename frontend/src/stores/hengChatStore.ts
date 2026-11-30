@@ -22,7 +22,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** SSE 断线后轮询直到服务端本轮结束 */
+/** Poll after SSE disconnect until server round completes */
 async function waitForTurnSettle(sessionId: string): Promise<HengSession> {
   const deadline = Date.now() + TURN_POLL_MAX_MS;
   let last = await getHengSession(sessionId);
@@ -40,24 +40,24 @@ type HengLiveTurn = {
   activities: HengActivity[];
   text: string;
   questions: HengQuestion[];
-  /** 本轮发送时刻（客户端），过程条读秒用 */
+  /** Client send time for this round; progress bar elapsed seconds */
   startedAt: number;
 };
 
 type HengChatState = {
   session: HengSession | null;
-  /** 专题详情进衡时的本地标题兜底；接口缺 preview 时仍可画标签/示例 */
+  /** Local title fallback when opening Heng from topic detail; labels/examples without API preview */
   linkedTopic: HengLinkedTopicContext | null;
   live: HengLiveTurn | null;
   draft: string;
   busy: boolean;
   restoring: boolean;
   error: string | null;
-  /** 会话增删后递增，驱动侧栏列表重拉 */
+  /** Increment after session add/remove to refresh sidebar lists */
   sessionListEpoch: number;
 
   setDraft: (draft: string) => void;
-  /** 从专题打开会话：写入本地标题，再 hydrate 服务端 session */
+  /** Open session from topic: write local title, then hydrate server session */
   openLinkedSession: (opts: {
     session: HengSession;
     linked: HengLinkedTopicContext;
@@ -65,13 +65,13 @@ type HengChatState = {
   }) => void;
   resetSession: () => void;
   startNewChat: () => void;
-  /** 删除会话后：若正打开该会话则清空本地态 */
+  /** After delete: clear local state if that session is open */
   afterSessionDeleted: (sessionId: string) => void;
   bumpSessionList: () => void;
   loadSession: (sessionId: string) => Promise<void>;
-  /** 基线整理中时刷新专题预览，不改写已有对话消息 */
+  /** While organizing baseline, refresh topic preview without rewriting chat messages */
   refreshOpenSession: () => Promise<void>;
-  /** 整理进行中时把已完成的步骤写进当前活动 */
+  /** While organizing, write completed steps into current activity */
   pollBaselineProgress: () => Promise<void>;
   sendMessage: (fallbackError: string, textOverride?: string) => Promise<void>;
 };
@@ -159,7 +159,7 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
   loadSession: async (sessionId) => {
     if (get().busy) return;
     const current = get().session;
-    // 专题页已 hydrate：保留本地标题，后台软刷补齐接口 preview
+    // Topic page hydrated: keep local title, soft-refresh API preview in background
     if (current?.id === sessionId) {
       try {
         const next = await getHengSession(sessionId);
@@ -267,7 +267,7 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
         },
       });
     } catch {
-      // 进度轮询失败时保留当前步骤
+      // Keep current step when progress poll fails
     }
   },
 
@@ -298,12 +298,12 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
         session: hydrated,
         linkedTopic: linked,
       });
-      // 会话里首次出现专题时刷侧栏（例如刷新页后补齐 preview）
+      // Refresh sidebar when topic first appears in session (e.g. after reload to fill preview)
       if (!prev?.id && merged?.id && !merged.deleted) {
         useMonitorWorkspaceStore.getState().bumpTopicList();
       }
     } catch {
-      // 轮询失败时保留当前整理中状态
+      // Keep current organizing state when poll fails
     }
   },
 
@@ -408,7 +408,7 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
         if (event.type === 'activity') {
           activities = upsertActivity(activities, event.activity);
           publish();
-          // upsert_monitor 成功即刷专题侧栏，不必等整轮结束
+          // Refresh topic sidebar on upsert_monitor success; do not wait for full round
           if (
             event.activity.tool === 'upsert_monitor' &&
             event.activity.phase === 'done' &&
@@ -433,12 +433,12 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
       });
     } catch (cause) {
       if (timer != null) clearTimeout(timer);
-      // SSE 被掐断：服务端多半仍在跑；续看结果，勿立刻报网络错误
+      // SSE cut off: server likely still running; poll for result, do not surface network error yet
       try {
         publish();
         const settled = await waitForTurnSettle(current.id);
         if (get().session?.id !== current.id) return;
-        // 请求未入站：会话消息数未增加
+        // Request never landed: session message count unchanged
         if (settled.messages.length <= messageCountBefore) {
           set({
             session: hydrateSession(current, get().linkedTopic),
@@ -485,7 +485,7 @@ export const useHengChatStore = create<HengChatState>((set, get) => ({
       return;
     }
 
-    // 流正常结束但没有 done：再拉一次会话兜底
+    // Stream ended without done: fetch session once as fallback
     try {
       const settled = await waitForTurnSettle(current.id);
       if (get().session?.id !== current.id) return;

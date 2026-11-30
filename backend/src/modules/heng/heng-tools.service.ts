@@ -68,7 +68,7 @@ export type HengToolContext = {
   sessionId: string;
   monitorId: string | null;
   setMonitorId: (id: string) => void;
-  /** 用户界面语言：选源加权与文案语言一致 */
+  /** UI locale: source weighting and copy language aligned */
   locale?: SupportedLocale;
 };
 
@@ -187,8 +187,8 @@ export class HengToolsService {
   }
 
   /**
-   * @param includeCreate 建/改专题工具（upsert/bind/…）；寒暄且无关联专题时可关。
-   * @param allowAskUser 问询工具；随建题流程开启。
+   * @param includeCreate Create/edit monitor tools (upsert/bind/…); disable for greetings without a linked monitor.
+   * @param allowAskUser ask_user tool; enable with the create-monitor flow.
    */
   buildTools(
     ctx: HengToolContext,
@@ -216,7 +216,7 @@ export class HengToolsService {
     ];
   }
 
-  /** 本会话关联专题元信息（属主或已订阅官方；注入 transcript）。 */
+  /** Linked monitor metadata this session (owned or subscribed official; injected in transcript). */
   async buildLinkedMonitorSystemNote(
     userId: string,
     monitorId: string | null | undefined,
@@ -233,8 +233,8 @@ export class HengToolsService {
   }
 
   /**
-   * 衡可读：属主自建，或已订阅的官方专题。
-   * writable=true 仅属主（可 upsert/bind）；订阅官方为只读问进展。
+   * Heng read access: owned monitors or subscribed official monitors.
+   * writable=true for owners (upsert/bind); official subscriptions are read-only for developments.
    */
   private async loadAccessibleMonitorDetail(
     userId: string,
@@ -482,7 +482,7 @@ export class HengToolsService {
     return loadHengRuntimeConfig();
   }
 
-  /** 会话绑定的专题须存在且未软删，才允许改写类工具。 */
+  /** Writable tools require a bound monitor that exists and is not soft-deleted. */
   private async requireActiveMonitor(ctx: HengToolContext): Promise<ActiveMonitorResult> {
     if (!ctx.monitorId || !Types.ObjectId.isValid(ctx.monitorId)) {
       return { ok: false, error: 'monitor_required' };
@@ -501,8 +501,8 @@ export class HengToolsService {
   }
 
   private askUserTool() {
-    // Zod 故意偏松（无 maxLength / 严 enum）：严格 schema 易触发 Agents SDK InvalidToolInput，
-    // 真正约束放在 normalizeHengQuestions（裁剪/纠偏），避免模型误报「问询不可用」。
+    // Zod intentionally loose (no maxLength/strict enum): strict schema triggers InvalidToolInput,
+    // Real constraints in normalizeHengQuestions (clip/fix) to avoid false ask_user unavailable.
     return tool({
       name: 'ask_user',
       description:
@@ -695,9 +695,9 @@ export class HengToolsService {
         exclude: z.array(z.string()).max(8).optional(),
         trackMode: z.enum(MONITOR_TRACK_MODES).optional(),
         notifyPolicy: z.enum(MONITOR_NOTIFY_POLICIES).optional(),
-        /** 显式指定要更新的属主专题；传入后会话对齐到该专题 */
+        /** Explicit owned monitor to update; session aligns to it when provided */
         monitorId: z.string().min(1).max(64).optional(),
-        /** 关联专题已删且用户明确要求再建时为 true，将新建专题并改绑会话 */
+        /** true when linked monitor was deleted and user asked to recreate: create monitor and rebind session */
         recreate: z.boolean().optional(),
       }),
       execute: async (input) => {
@@ -969,8 +969,8 @@ export class HengToolsService {
   }
 
   /**
-   * 绑源后若模型漏调 organize_baseline，在本轮结束前补跑一次。
-   * 已不是 pending 时不跑，避免和工具重复打模型。
+   * If organize_baseline was skipped after bind-source, run once before end of turn.
+   * Skip when no longer pending to avoid duplicate model calls.
    */
   async ensureCreationBaseline(
     userId: string,
@@ -1130,7 +1130,7 @@ export class HengToolsService {
       name: 'bind_sources',
       description:
         '把已启用信源绑定到当前监控并激活。默认 mode=merge：与已有绑定做并集，分批 bind 不会冲掉先前列；仅当要丢掉已绑源时用 mode=replace 并传入最终全量 sourceIds。sourceId 须来自 recommend_sources 或已验收成功的 suggest_source。有足够相关候选时争取 10～20 个，质量优先；外寻后仍不够就只绑相关源（可少于 10）并在收尾说明。禁止用跑题源凑数，但相关的 TechCrunch/通讯社等媒体可作参考源。硬源不足时不要直接调用本工具凑数，应先 web_search（含 RSS/feed 语义）+ suggest_source。若有被追踪主体本人/官方一手账号或官方主源（尤其 activity 模式），必须通过 primarySourceIds 显式指定为主源（可含先前已绑源以升级角色）；切勿把 Commentary/Repost/Archive、sitemap、帮助中心/FAQ 等放进 primarySourceIds。返回 bound 与 sourceCoverageStatus；weak/no_sources 时收尾必须说明覆盖偏弱。绑完必须立刻调用 organize_baseline，不要等后台补嵌入。',
-      // Zod schema 只能走 agents 的 strict 分支；缺省时易落入 NonStrict 并报缺 strict
+      // Zod schema must use agents strict branch; missing defaults hit NonStrict / missing strict
       strict: true,
       parameters: z.object({
         sourceIds: z.array(z.string()).min(1).max(25),

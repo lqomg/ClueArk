@@ -38,19 +38,19 @@ export class AdminOfficialMonitorsController {
     return this.officialMonitors.list();
   }
 
-  /** 一键补译标题/描述（不落库，供 promote/编辑表单） */
+  /** One-click translate title/description (no persist; for promote/edit forms) */
   @Post('preview-i18n')
   previewI18n(@Body() dto: AdminPreviewOfficialI18nDto) {
     return this.officialMonitors.previewI18n(dto);
   }
 
-  /** 存量补译：给全部官方专题补全缺失语言文案并落库 */
+  /** Backfill: fill missing locale copy for all official monitors and persist */
   @Post('backfill-i18n')
   backfillI18n() {
     return this.officialMonitors.backfillI18n();
   }
 
-  /** 上传自定义封面到 R2（不落库；随后 patch coverImageUrl） */
+  /** Upload custom cover to R2 (no persist; then patch coverImageUrl) */
   @Post('cover')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -67,13 +67,13 @@ export class AdminOfficialMonitorsController {
     return this.covers.uploadCoverBuffer(file.buffer);
   }
 
-  /** 从全站已有监控设为官方（推荐） */
+  /** Promote existing site monitor to official (recommended) */
   @Post('promote')
   promote(@Body() dto: AdminPromoteOfficialMonitorDto) {
     return this.officialMonitors.promote(dto);
   }
 
-  /** 按数组顺序重排官方目录展示顺序 */
+  /** Reorder official catalog display order per array */
   @Post('reorder')
   reorder(@Body() dto: AdminReorderOfficialMonitorsDto) {
     return this.officialMonitors.reorder(dto.orderedIds);

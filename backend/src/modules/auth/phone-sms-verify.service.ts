@@ -67,7 +67,7 @@ export class PhoneSmsVerifyService {
       CountryCode: '86',
       Interval: String(cfg.intervalSeconds),
       ValidTime: String(cfg.validSeconds),
-      // 阿里云默认 CodeLength=4；产品侧邮箱 OTP / 客户端文案均为 6 位，显式对齐。
+      // Alibaba default CodeLength=4; product email OTP and client copy use 6 digits—align explicitly.
       CodeLength: String(cfg.codeLength),
       CodeType: String(cfg.codeType),
       ReturnVerifyCode: 'false',

@@ -8,12 +8,12 @@ import type { AlertNotificationMode } from './schemas/monitor-alert.schema';
 const DAY_PRECISION_PRE_MONITOR_MARGIN_MS = 36 * 3600_000;
 
 /**
- * 解析告警通知模式。
- * - 请求已是 historical_backfill → 保持
- * - 条目入库时间早于监控创建时间 → 降为 historical_backfill（冷启动/reindex catch-up 不得推送）
- * - 冷启动未完成（pending / catching_up）期间，发布时间早于监控创建时间的旧稿 → 降为 historical_backfill（交由基线统一成稿，不乱推；day 精度留 36h 跨时区同日余量）
- * - publishedAt 早于 now − 72h → 降为 historical_backfill（搜索兜底把旧闻当新入库）
- * - 否则沿用请求模式（缺省 realtime；监控就绪后允许 72h 内延迟上网的公告正常提醒）
+ * Resolve alert notification mode.
+ * - Request is already historical_backfill → keep
+ * - Item ingested before monitor was created → downgrade to historical_backfill (cold start / reindex catch-up must not push)
+ * - During incomplete cold start (pending / catching_up), old drafts published before monitor creation → historical_backfill (unified baseline drafting, no stray pushes; day precision allows 36h cross-timezone same-day margin)
+ * - publishedAt before now − 72h → historical_backfill (search fallback treats old news as newly ingested)
+ * - Otherwise use request mode (default realtime; after monitor is ready, allow normal alerts for announcements that went online within 72h)
  */
 export function resolveEffectiveAlertNotificationMode(params: {
   requestedMode?: AlertNotificationMode | null;

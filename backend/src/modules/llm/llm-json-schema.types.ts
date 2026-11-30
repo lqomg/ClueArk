@@ -1,6 +1,6 @@
 import type { LlmTaskKind } from './llm-task.types';
 
-/** 与路由任务或专用输出契约对应的 schema 键 */
+/** Schema key for routed task or dedicated output contract */
 export type LlmJsonSchemaKey =
   | LlmTaskKind
   | 'feedItemTranslationBatch'
@@ -14,6 +14,6 @@ export type LlmResponseJsonSchema = {
 };
 
 export type LlmCompletionOptions = {
-  /** 默认与 task 相同；同一路由任务可有不同输出形状 */
+  /** Defaults to task; same routed task may have different output shapes */
   schemaKey?: LlmJsonSchemaKey;
 };

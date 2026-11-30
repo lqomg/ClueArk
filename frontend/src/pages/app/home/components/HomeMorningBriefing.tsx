@@ -79,7 +79,7 @@ export function HomeMorningBriefing({
   const sinceMs = Date.parse(windowStart ?? '') || nowMs - recentHours * 3600_000;
   const windowMs = Math.max(1, nowMs - sinceMs);
   const axisTz = data.timeZone || timeZone;
-  // 有动静时不展示统计总览句（即使旧后端仍下发 overview）
+  // Hide stats overview line when there is activity (even if legacy overview sent)
   const lead = topics.length > 0 || pulses.length > 0 ? '' : overview;
 
   const legendTopics = topics.slice(0, 6);

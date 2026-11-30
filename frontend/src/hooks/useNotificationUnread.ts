@@ -16,7 +16,7 @@ export function useNotificationUnread(pollMs = 60_000) {
   useEffect(() => {
     void refresh();
     if (!token) return;
-    // WebSocket 实时事件触发即时刷新；轮询作为兜底（断线时仍能更新）
+    // WebSocket events refresh immediately; polling as fallback when disconnected
     const unsubscribe = notificationRuntime.subscribe(() => void refresh());
     let t: ReturnType<typeof setInterval> | null = null;
     if (pollMs > 0) {

@@ -4,7 +4,7 @@ export type SameClaimCatalogCard = {
   id: string;
   title: string;
   summary?: string;
-  /** 进展主时间戳（ms）；与 probeAtMs 一起做时间窗过滤 */
+  /** Development primary timestamp (ms); used with probeAtMs for time-window filtering */
   timelineAtMs?: number;
 };
 
@@ -16,11 +16,11 @@ export type SameClaimAttachHit = {
 };
 
 /**
- * 条目标题（或成稿标题）相对进展目录的同主张近重。
- * 用于热路径：跨簇时强制倾向挂旧卡，避免同事实新开。
+ * Item title (or draft title) same-claim near-duplicate against the development catalog.
+ * Hot path: across clusters, force tendency to attach the old card and avoid opening a new card for the same fact.
  *
- * 若提供 windowHours：条目与候选卡都必须有有效时间戳，且 |Δt| ≤ 窗；
- * 否则不强制挂（交给后续 LLM / 新开），避免跨周模板标题误合。
+ * When windowHours is set: item and candidate cards need valid timestamps and |Δt| ≤ window;
+ * otherwise no forced attach (defer to LLM / new card) to avoid false merges on cross-week template titles.
  */
 export function findSameClaimAttachTarget(
   claimTitle: string,
@@ -28,12 +28,12 @@ export function findSameClaimAttachTarget(
   opts: {
     minSharedTokens: number;
     minTitleJaccard: number;
-    /** coverageMin = shared / min(|A|,|B|)；与 jaccard 二选一达标即可 */
+    /** coverageMin = shared / min(|A|,|B|); meeting either jaccard or coverageMin is sufficient */
     minCoverage?: number;
     excludeTerms?: string[];
-    /** 时间邻近窗（小时）；未设或 ≤0 则不做时间过滤（仅测试/离线特例） */
+    /** Temporal proximity window (hours); unset or ≤0 disables time filtering (test / offline only) */
     windowHours?: number;
-    /** 当前条目 publishedAt（ms） */
+    /** Current item publishedAt (ms) */
     probeAtMs?: number;
   },
 ): SameClaimAttachHit | null {

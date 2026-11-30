@@ -43,9 +43,9 @@ export class MonitorPipelineService {
   }
 
   /**
-   * 仅补跑尚未成功 embed 的条目。
-   * 不含 `embedded`：embed 成功后 dedupe 已释放，再入队 process_new_item 会重复 embed/item_ready。
-   * 监控 reindex 历史匹配走 intel rematchHistoricalItemsForMonitor，不依赖本 filter。
+   * Only re-run items that have not embedded successfully.
+   * Excludes `embedded`: after embed, dedupe is cleared; re-enqueueing process_new_item would repeat embed/item_ready.
+   * Monitor reindex historical matching uses intel rematchHistoricalItemsForMonitor, not this filter.
    */
   private needsEmbedItemFilter(cutoff: Date, sourceIds?: Types.ObjectId[]): Record<string, unknown> {
     const base: Record<string, unknown> = {
@@ -102,7 +102,7 @@ export class MonitorPipelineService {
     return items.length;
   }
 
-  /** 采集层：向量化 + 聚类 + Qdrant upsert，完成后发布 item.ready */
+  /** Ingest layer: embed + cluster + Qdrant upsert, then emit item.ready */
   async embedItem(
     feedItemId: string,
     sourceId: string,
@@ -334,8 +334,8 @@ export class MonitorPipelineService {
             }
           }
           const it = items[i]!;
-          // 监控 reindex catch-up 属于历史补齐：下游 item.ready 必须 historical_backfill，
-          // 否则 create→ready 竞态会把旧稿当 realtime 推送。
+          // Monitor reindex catch-up is historical; downstream item.ready must set historical_backfill,
+          // else create→ready race pushes stale items as realtime.
           await this.scheduler.enqueueProcessNewItem(String(it._id), String(it.sourceId), {
             trigger: 'pipeline',
             notificationMode: 'historical_backfill',

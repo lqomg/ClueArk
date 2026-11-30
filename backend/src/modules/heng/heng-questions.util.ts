@@ -67,9 +67,9 @@ function coerceSelection(value: unknown): 'single' | 'multi' | '' {
 }
 
 /**
- * 宽松规范化：裁剪超长字段、纠正 selection，而不是因 LLM 小偏差整题丢弃。
- * 单选/多选组合与顺序由 Agent 自行决定，最多保留 3 题，并保证题 id 唯一。
- */
+   * Lenient normalization: trim long fields, fix selection instead of dropping whole questions on minor LLM drift.
+   * Agent chooses single/multi and order; keep at most 3 questions with unique ids.
+   */
 export function normalizeHengQuestions(input: unknown): HengQuestion[] {
   const rows = Array.isArray(input) ? input : [];
   const questions: HengQuestion[] = [];

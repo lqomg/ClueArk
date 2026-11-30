@@ -1,9 +1,9 @@
 import { normalizeLocale } from '@/lib/localeStorage';
 
 /**
- * 客户端下载链接（官网下载区的唯一数据源）。
- * 发版脚本 scripts/app-release/publish.mjs 按 key 名回填新版本地址，
- * 请勿改动 key 名、引号与冒号格式。
+ * Client download links (sole source for marketing download section).
+ * Release script scripts/app-release/publish.mjs fills URLs by key name,
+ * Do not change key names, quotes, or colon format.
  */
 export const DOWNLOAD_LINKS = {
   ios: "https://apps.apple.com/app/id6787583552",
@@ -17,9 +17,9 @@ export const DOWNLOAD_LINKS = {
 const DEFAULT_PUBLIC_WEB_ORIGIN = 'https://clueark.com';
 
 /**
- * App Store 落点：苹果网页版按访客 IP 强制 storefront，
- * 裸链接 /app/id… 从国内 IP 会被甩到 /cn/iphone/today，须显式带区：
- * 中文 → /cn/ 商店页；iOS 设备 → itms-apps 深链直开 App Store；其余用裸链由苹果按 IP 分流。
+ * App Store landing: Apple web forces storefront by visitor IP,
+ * Bare /app/id… from China IP redirects to /cn/iphone/today; set region explicitly:
+ * Chinese → /cn/ store; iOS → itms-apps deep link; else bare URL by Apple IP routing.
  */
 export function resolveAppStoreHref(language: string): string {
   const base = DOWNLOAD_LINKS.ios;
@@ -32,7 +32,7 @@ export function resolveAppStoreHref(language: string): string {
   return base;
 }
 
-/** 手机扫码落点：官网发现页下载区（绝对 URL，避免局域网 origin 扫不开） */
+/** Mobile QR target: marketing discover downloads (absolute URL) */
 export function getMobileDownloadPageUrl(): string {
   const raw = (import.meta.env.VITE_PUBLIC_WEB_ORIGIN || DEFAULT_PUBLIC_WEB_ORIGIN).trim();
   const origin = raw.replace(/\/+$/, '') || DEFAULT_PUBLIC_WEB_ORIGIN;

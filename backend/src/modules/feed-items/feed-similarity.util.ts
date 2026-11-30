@@ -1,4 +1,4 @@
-/** 向量余弦相似度，用于聚类与监控时间线等（维度须一致） */
+/** Vector cosine similarity for clustering, monitor timelines, etc. (dimensions must match). */
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (!a?.length || !b?.length || a.length !== b.length) return 0;
   let dot = 0;

@@ -8,7 +8,7 @@ const monitorA = '507f1f77bcf86cd7994390aa';
 const monitorB = '507f1f77bcf86cd7994390bb';
 const monitorC = '507f1f77bcf86cd7994390cc';
 
-/** 固定落在 90 天历史窗内，避免用例随日历漂移被 stale_out_of_window 跳过 */
+/** Fixed within the 90-day history window so test cases are not skipped as stale_out_of_window as the calendar drifts */
 const RECENT_ITEM_AT = new Date(Date.now() - 7 * 24 * 3600_000);
 
 function monitorDoc(id: string) {
@@ -222,7 +222,7 @@ describe('AlertEvaluateService two-step editor', () => {
       id,
       title: opts.title ?? `title-${id}`,
       summary: opts.summary ?? `summary-${id}`,
-      // 与 RECENT_ITEM_AT 同窗，避免同主张 72h 时间窗把近重用例误杀
+      // Same window as RECENT_ITEM_AT to avoid falsely killing near-duplicate test cases under a 72h window on the same claim
       timelineAt: opts.timelineAt ?? RECENT_ITEM_AT.toISOString(),
       mergeScopeKey: opts.mergeScopeKey ?? `scope-${id}`,
     };

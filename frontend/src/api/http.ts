@@ -88,7 +88,7 @@ http.interceptors.response.use(
   (error: AxiosError<Record<string, unknown>>) => {
     const res = error.response;
     const status = res?.status ?? 0;
-    // 仅当请求携带 token（会话过期）时清会话并跳登录；访客请求 401 只抛错
+    // Clear session and redirect on 401 only when request had token (expired session); guest 401 throws only
     const hadAuthToken = Boolean(error.config?.headers?.get?.('Authorization'));
     if (status === 401 && hadAuthToken) {
       useAuthStore.getState().clear();

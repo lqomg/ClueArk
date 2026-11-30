@@ -40,7 +40,7 @@ export function MyTopicsPage() {
     };
   }, [items]);
 
-  // 仅首次：自建为空且有订阅时，默认落到「我订阅的」
+  // First visit only: when owned empty but has subs, default to "My subscriptions"
   useEffect(() => {
     if (items === null || didAutoTab.current) return;
     didAutoTab.current = true;

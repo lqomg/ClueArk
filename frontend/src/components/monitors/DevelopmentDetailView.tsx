@@ -19,7 +19,7 @@ type Props = {
   development: MonitorDevelopment;
   timeZone: string;
   focusFeedItemId?: string | null;
-  /** reading：正文。evidence：这一条的原文。 */
+  /** reading: body. evidence: source article for this item. */
   part?: 'reading' | 'evidence';
 };
 
@@ -102,7 +102,7 @@ export function DevelopmentDetailView({
         <p className="max-w-[68ch] text-[16px] leading-7 text-neutral-800">{development.summary}</p>
       ) : null}
 
-      {/* 证据图放正文下方，矮条 contain，避免抢标题/正文 */}
+      {/* Evidence images below body, short contain strip */}
       <DevelopmentEvidenceImages
         images={development.evidenceImages ?? []}
         layout="stack"

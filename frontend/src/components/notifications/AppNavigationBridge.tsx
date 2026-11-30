@@ -5,7 +5,7 @@ import {
   unregisterNotificationNavigate,
 } from '@/notifications/notificationNavigation';
 
-/** 向非 React 模块（通知运行时、Tauri 桥）注册 react-router navigate */
+/** Register react-router navigate for non-React modules (notification runtime, Tauri bridge) */
 export function AppNavigationBridge() {
   const navigate = useNavigate();
   useEffect(() => {

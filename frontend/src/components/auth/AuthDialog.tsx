@@ -17,7 +17,7 @@ export function AuthDialog({ intent, onClose, onComplete }: Props) {
   const setSession = useAuthStore((state) => state.setSession);
   const [mode, setMode] = useState<AuthLoginMode | null>(null);
 
-  // 仅在 intent 变化时播种模式；勿依赖 onClose（父组件未 memo 时会反复重置）
+  // Seed mode only when intent changes; do not depend on onClose (unmemoized parent resets repeatedly)
   useEffect(() => {
     if (!intent) {
       setMode(null);

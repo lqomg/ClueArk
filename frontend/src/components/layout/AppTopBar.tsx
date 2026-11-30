@@ -76,7 +76,7 @@ export function AppTopBarProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * 将当前页顶部操作区注册到全局 TopBar。deps 须覆盖 render 中读取的状态，避免栏内展示过期。
+ * Register page top actions on global TopBar; deps must cover state read in render.
  */
 export function useAppTopBar(render: () => ReactNode, deps: DependencyList) {
   const ctx = useContext(AppTopBarContext);
@@ -89,6 +89,6 @@ export function useAppTopBar(render: () => ReactNode, deps: DependencyList) {
   useLayoutEffect(() => {
     setSlot(renderRef.current());
     return () => setSlot(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 由调用方通过 deps 控制更新时机
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Caller controls update timing via deps
   }, deps);
 }

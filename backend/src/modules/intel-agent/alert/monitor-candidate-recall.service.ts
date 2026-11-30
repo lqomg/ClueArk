@@ -18,8 +18,8 @@ export class MonitorCandidateRecallService {
   ) {}
 
   /**
-   * 热路径 / 冷启动评估：只召回绑定了该信源的监控。
-   * 匹配不以语义分面跨源扩散。
+   * Hot path / cold start evaluation: recall only monitors bound to this source.
+   * Matching does not spread across semantic facets to other sources.
    */
   async recall(params: {
     sourceId: string;
@@ -31,9 +31,9 @@ export class MonitorCandidateRecallService {
       .map((id) => new Types.ObjectId(id));
     const idFilter = requestedIds.length ? { _id: { $in: requestedIds } } : {};
     /**
-     * 热路径：只召回 ready 监控。
-     * 冷启动/指定 monitorIds（bootstrap baseline）：允许 processing，
-     * 否则 sync 评估时 createStatus 尚未 mark ready → 全员 not_evaluated。
+     * Hot path: recall ready monitors only.
+     * Cold start / specified monitorIds (bootstrap baseline): allow processing,
+     * otherwise sync evaluation before createStatus is marked ready → everyone not_evaluated.
      */
     const docs = await this.monitorModel
       .find({

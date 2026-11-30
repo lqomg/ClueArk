@@ -2,5 +2,5 @@ import { SetMetadata } from '@nestjs/common';
 
 export const SKIP_TRANSFORM_KEY = 'skipTransform';
 
-/** 跳过统一 JSON 信封（用于返回 text/html 等原始响应） */
+/** Skip unified JSON envelope (raw text/html responses) */
 export const SkipTransform = () => SetMetadata(SKIP_TRANSFORM_KEY, true);

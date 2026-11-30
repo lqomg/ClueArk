@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { AuthDialog } from '@/components/auth/AuthDialog';
 import { useGuestAuthDialogStore } from '@/stores/guestAuthDialogStore';
 
-/** 访客触发登录：就地弹层，登录成功后执行回调，不跳转、不刷新 */
+/** Guest login: in-place dialog, run callback on success, no redirect or full reload */
 export function GuestAuthDialogHost() {
   const intent = useGuestAuthDialogStore((s) => s.intent);
   const closeGuestAuth = useGuestAuthDialogStore((s) => s.closeGuestAuth);

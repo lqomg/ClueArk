@@ -14,22 +14,22 @@ export type WorkerSchedulerTicks = {
 
 export type WorkerSchedulerCrons = {
   reconcile: string;
-  /** 覆盖健康扫描 cron（空转标 weak / 入队 repair） */
+  /** Coverage health scan cron (idle → weak / enqueue repair) */
   coverageHealth: string;
 };
 
-/** Worker 运行时配置（Cron、tick、队列并发） */
+/** Worker runtime config (cron, tick, queue concurrency) */
 export type WorkerSettings = {
   queues: WorkerQueueConcurrency;
   ticks: WorkerSchedulerTicks;
   crons: WorkerSchedulerCrons;
-  /** 覆盖健康 Cron 总开关；false 时 tick 直接跳过 */
+  /** Coverage health cron master switch; false skips tick */
   coverageHealthEnabled: boolean;
 };
 
 /**
- * 平台单例调参（Mongo system_settings.settings，key=platform）。
- * LLM / Twidata / 衡联网密钥与路由一律走环境变量，不在此落库。
+ * Platform singleton settings (Mongo system_settings.settings, key=platform).
+ * LLM / Twidata / Heng web keys and routing stay in env—not stored here.
  */
 export type PlatformSettings = {
   cluster: {
@@ -41,9 +41,9 @@ export type PlatformSettings = {
   monitor: {
     defaultRecentHours: number;
     timelineCandidateCap: number;
-    /** 绑源激活 / reindex / rematch 时回填 pipeline 的历史小时数 */
+    /** Historical hours backfilled on bind-source / reindex / rematch */
     backfillHours: number;
-    /** 衡新建专题写入的默认 minCosine（0～1） */
+    /** Default minCosine (0–1) for Heng-created monitors */
     defaultMinCosine: number;
   };
   sourcePoll: {

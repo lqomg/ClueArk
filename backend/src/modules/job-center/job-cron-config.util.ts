@@ -2,11 +2,11 @@ import { CronJob } from 'cron';
 
 export const DEFAULT_SOURCE_POLL_TICK_SEC = 60;
 export const DEFAULT_CRAWL_SOCIAL_TICK_SEC = 60;
-/** 对账任务：补漏 embedding，默认每小时整点 */
+/** Reconcile job: backfill missing embeddings; default top of hour */
 export const DEFAULT_FEED_RECONCILE_CRON = '0 * * * *';
-/** 覆盖健康扫描：空转专题标 weak / 入队 repair，默认每 6 小时 */
+/** Coverage health scan: mark idle weak / enqueue repair; default every 6h */
 export const DEFAULT_COVERAGE_HEALTH_CRON = '0 */6 * * *';
-/** 每轮入队默认上限（与手动 enrich-pending 默认一致） */
+/** Default enqueue cap per round (matches manual enrich-pending default) */
 export const DEFAULT_FEED_ENRICH_CATCHUP_BATCH_LIMIT = 100;
 
 export function clampSchedulerTickSec(raw: unknown, fallback: number): number {
@@ -15,7 +15,7 @@ export function clampSchedulerTickSec(raw: unknown, fallback: number): number {
   return Math.min(300, Math.max(5, Math.floor(n)));
 }
 
-/** 6 段 cron（含秒），用于信源 / 爬虫到期扫描 tick */
+/** 6-field cron (with seconds) for source / crawler due scan tick */
 export function schedulerTickCronExpression(tickSec: number): string {
   return `*/${tickSec} * * * * *`;
 }

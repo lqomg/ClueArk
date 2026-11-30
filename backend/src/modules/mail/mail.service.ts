@@ -5,7 +5,7 @@ import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { LoggerService } from '../logger/logger.service';
 
-/** 解析 MAIL_FROM，支持 `名称<addr@dom>` 或纯邮箱 */
+/** Parse MAIL_FROM: `Name<addr@dom>` or bare email */
 export function formatMailFromHeader(raw: string, fallbackAddress: string): string {
   const s = raw.trim();
   if (!s) return fallbackAddress;
@@ -18,7 +18,7 @@ export function formatMailFromHeader(raw: string, fallbackAddress: string): stri
   return s;
 }
 
-/** 验证码邮件场景（用于模板与日志） */
+/** OTP email scene (templates and logs) */
 export type OtpMailScene = 'register' | 'login_otp' | 'password_reset';
 
 function escHtml(s: string): string {
@@ -152,7 +152,7 @@ export class MailService implements OnModuleInit {
     return this.transporter;
   }
 
-  /** 纯文本邮件（内部或简单通知用） */
+  /** Plain-text mail (internal or simple notices) */
   async sendPlain(
     to: string,
     subject: string,
@@ -177,8 +177,8 @@ export class MailService implements OnModuleInit {
   }
 
   /**
-   * 发送带 HTML 模板的验证码邮件；同时带 text /plain 便于客户端降级。
-   * 成功后会打日志（含 scene 与验证码，便于联调；生产若介意可改为仅 debug）。
+   * Send HTML-template OTP email with text/plain for client fallback.
+   * Logs scene and code on success for integration; use debug-only in production if sensitive.
    */
   async sendOtpEmail(params: {
     to: string;
@@ -207,7 +207,7 @@ export class MailService implements OnModuleInit {
     );
   }
 
-  /** 轻量进展提醒邮件（Pro 专题邮件通道） */
+  /** Lightweight development alert email (Pro monitor channel) */
   async sendAlertEmail(params: {
     to: string;
     lang: string;

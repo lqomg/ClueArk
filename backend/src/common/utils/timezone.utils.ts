@@ -5,10 +5,10 @@ import timezone = require('dayjs/plugin/timezone');
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-/** 产品默认展示/日历分桶时区（与 User schema 默认一致） */
+/** Product default display/calendar bucket timezone (matches User schema default) */
 export const FALLBACK_APP_TIME_ZONE = 'Asia/Shanghai';
 
-/** 新用户注册：设备上报 → 系统默认 → 硬编码兜底 */
+/** New user signup: device → system default → hardcoded fallback */
 export function resolveUserTimeZoneForSignup(
   clientTimeZone?: string | null,
   systemDefaultTimezone?: string | null,
@@ -20,7 +20,7 @@ export function resolveUserTimeZoneForSignup(
   return FALLBACK_APP_TIME_ZONE;
 }
 
-/** IANA 标识校验（与 Node Intl 行为一致，不依赖 dayjs 内置区表差异） */
+/** Validate IANA ids (matches Node Intl; not dayjs tz table differences) */
 export function isValidIanaTimeZone(tz: string): boolean {
   const s = tz?.trim();
   if (!s || s.length > 120) return false;
@@ -32,21 +32,21 @@ export function isValidIanaTimeZone(tz: string): boolean {
   }
 }
 
-/** 某瞬时在该 IANA 时区下的日历日键 yyyy-MM-dd */
+/** Calendar day key yyyy-MM-dd for an instant in the IANA timezone */
 export function dateKeyInTimeZone(instant: Date, tz: string): string {
   return dayjs(instant).tz(tz).format('YYYY-MM-DD');
 }
 
 /**
- * 用户当地日历日 00:00:00.000 对应的 UTC 瞬时。
- * 用于「今日早报」窗口起点；非法时区由调用方先归一。
+ * UTC instant of local calendar day 00:00:00.000 for the user.
+ * Morning briefing window start; normalize invalid timezones upstream.
  */
 export function startOfLocalDayUtc(instant: Date, tz: string): Date {
   const zone = isValidIanaTimeZone(tz) ? tz.trim() : FALLBACK_APP_TIME_ZONE;
   return dayjs(instant).tz(zone).startOf('day').utc().toDate();
 }
 
-/** 近 7 个日历日（含今天在 timeZone 下的日期），从旧到新 */
+/** Last 7 calendar days in timeZone (including today), oldest first */
 export function sevenDayTrendDateKeys(now: Date, tz: string): string[] {
   const today = dayjs(now).tz(tz);
   const keys: string[] = [];

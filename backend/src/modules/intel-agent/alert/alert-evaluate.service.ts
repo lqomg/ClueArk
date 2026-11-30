@@ -86,17 +86,17 @@ export type EvaluateAlertParams = {
   sourceId: string;
   clusterId: string;
   notificationMode?: AlertNotificationMode;
-  /** 仅评估指定监控（bootstrap）；缺省=所有绑定该信源的 ready 监控 */
+  /** Evaluate only the specified monitor(s) (bootstrap); default = all ready monitors bound to this source */
   monitorIds?: string[];
-  /** 冷启动近重折叠组成员（含代表）；wake 时并入进展证据 */
+  /** Cold-start near-duplicate fold group members (including representative); merged into development evidence on wake */
   extraEvidenceItemIds?: string[];
   extraClusterIds?: string[];
   /**
-   * item.ready 热路径可传入已加载条目（建议已 populate sourceId.displayName），
-   * 避免 evaluate 内二次 findById。
+   * item.ready hot path may pass a preloaded item (prefer populate sourceId.displayName),
+   * to avoid a second findById inside evaluate.
    */
   feedItem?: FeedItemDocument;
-  /** item.ready 热路径可传入已取出的条目向量，避免二次 Qdrant retrieve */
+  /** item.ready hot path may pass a pre-fetched item vector to avoid a second Qdrant retrieve */
   itemVec?: number[];
 };
 
@@ -124,7 +124,7 @@ export class AlertEvaluateService {
   }
 
   /**
-   * BoundSource 监控集 → Admission → 身份 LLM（可跳过）→ 增量门禁（仅已挂卡）→ authorDevelopment → Alert / drop。
+   * BoundSource monitor set → Admission → identity LLM (skippable) → incremental gate (attached cards only) → authorDevelopment → Alert / drop.
    */
   async evaluateItem(params: EvaluateAlertParams): Promise<{
     matched: number;
@@ -631,7 +631,7 @@ export class AlertEvaluateService {
       }
     }
 
-    // 向量挂卡 shadow：只打日志，不改 decidedAttachId
+    // Vector attach shadow: log only; do not change decidedAttachId
     await this.logAttachVectorShadow({
       monitorId: params.monitorId,
       feedItemId: params.feedItemId,
@@ -737,7 +737,7 @@ export class AlertEvaluateService {
 
       if (delta.mergeMode === 'drop' && delta.hasNewVerifiableFact === true) {
         const detachedFrom = decidedAttachId;
-        // 摘挂前留下旧卡主张，供 Author create 防重写
+        // Keep the old card claim before detach for Author create anti-rewrite
         deltaDetachHandoff = {
           reason: delta.reason,
           detachedFrom: {
@@ -793,7 +793,7 @@ export class AlertEvaluateService {
         });
         return { dropped: 1, alertsCreated: 0 };
       } else if (delta.mergeMode === 'evidence_only') {
-        // criteria 已在 delta 入参；选 evidence_only = 确认挂证据并 wake，短路跳过 author
+        // criteria already in delta input; evidence_only = confirm attach evidence and wake, short-circuit skip author
         authoredFromDelta = {
           action: 'wake',
           importance: 'medium',
@@ -817,7 +817,7 @@ export class AlertEvaluateService {
       }
     }
 
-    // 成稿语言跟专题 owner（个人=创建者；官方=官方账号），订阅者读路径/扇出另译
+    // Draft language follows the monitor owner (personal = creator; official = official account); subscriber read path / fanout translated separately
     const ownerLocale = await this.userPreferences.getLocaleOrDefault(params.userId);
     const authored =
       authoredFromDelta ??
@@ -888,7 +888,7 @@ export class AlertEvaluateService {
       return { dropped: 1, alertsCreated: 0 };
     }
 
-    // create 成稿后：若主张与目录某卡同相，强制挂旧卡（防背景升格成新卡）
+    // After create draft: if the claim matches a catalog card phase, force attach the old card (prevent background promotion to a new card)
     let wakeTitle = authored.title;
     let wakeSummary = authored.summary;
     let wakeWhy = authored.whyItMatters;
@@ -1204,8 +1204,8 @@ export class AlertEvaluateService {
   }
 
   /**
-   * 向量挂卡 shadow：对比本条与目录主证据余弦，按 prefer/gray/none 打日志。
-   * 不修改 decidedAttachId；失败静默跳过。
+   * Vector attach shadow: compare this item with catalog primary evidence cosine; log prefer / gray / none.
+   * Does not modify decidedAttachId; failures are silently skipped.
    */
   private async logAttachVectorShadow(params: {
     monitorId: string;

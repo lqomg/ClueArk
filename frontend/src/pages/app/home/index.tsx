@@ -51,7 +51,7 @@ export function HomePage() {
   const requestSeq = useRef(0);
 
   const boot = readHomeFeedSession();
-  /** 登录用户每次挂载首页都按今日脉冲重算默认 Tab；访客不解析。 */
+  /** Signed-in: recompute default tab from today pulse each mount; guests skip. */
   const defaultTabResolved = useRef(!token);
   const userPickedTab = useRef(false);
   const tabRef = useRef<HomeFeedTab>(token ? (boot?.tab ?? 'briefing') : 'recommended');
@@ -253,7 +253,7 @@ export function HomePage() {
       skipNextLoad.current = false;
       return;
     }
-    // 登录用户先经今日简报解析默认 Tab，再落到关注/精选/今日
+    // Signed-in: briefing picks default tab, then subscribed/recommended/today
     if (token && !defaultTabResolved.current && !userPickedTab.current) {
       const soft = briefingRef.current.loaded;
       void loadBriefing(soft ? { soft: true } : undefined);

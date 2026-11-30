@@ -34,13 +34,13 @@ import { PhoneSmsVerifyService } from './phone-sms-verify.service';
 
 const OTP_TTL_MS = 15 * 60_000;
 const OTP_RESEND_MS = 60_000;
-/** 同一邮箱验证码累计校验失败次数上限；达到后作废其全部有效验证码 */
+/** Max cumulative verification failures per email; voids all active codes when reached */
 const MAX_OTP_ATTEMPTS = 5;
 
 const APPLE_ISSUER = 'https://appleid.apple.com';
 const APPLE_JWKS = jose.createRemoteJWKSet(new URL(`${APPLE_ISSUER}/auth/keys`));
 
-/** 三类一次性验证码文档共有的字段，用于通用的原子消费逻辑 */
+/** Shared fields on one-time code documents for atomic consume logic */
 interface OtpCodeFields {
   email: string;
   code: string;
@@ -73,9 +73,9 @@ export class AuthService {
   }
 
   /**
-   * 原子校验并消费一次性验证码（防并发重复使用）。
-   * 校验失败时对该邮箱所有有效验证码累加失败次数，达到上限即作废，防止暴力破解。
-   * @returns 命中并成功消费返回 true，否则 false。
+   * Atomically validate and consume a one-time verification code (prevents concurrent reuse).
+   * On failure, increment attempts for all active codes for that email; void all when the cap is reached to block brute force.
+   * @returns true when matched and consumed; otherwise false.
    */
   private async consumeOtpCode<T extends OtpCodeFields>(
     model: Model<T>,
@@ -138,7 +138,7 @@ export class AuthService {
   async validateUser(account: string, password: string): Promise<UserDocument | null> {
     const trimmed = account.trim();
     if (!trimmed) return null;
-    // 仅支持邮箱登录（用户名无唯一约束，禁止用作登录凭据）
+    // Email-only login (username not unique; must not be used as credential)
     const user = await this.usersService.findByEmail(trimmed);
     if (!user) {
       return null;
@@ -159,7 +159,7 @@ export class AuthService {
   }
 
   /**
-   * 签发用户会话 JWT。模拟登录须 touchLastSeen=false，且不得写入 passwordChangedAt。
+   * Issue user session JWT. Impersonation requires touchLastSeen=false and must not set passwordChangedAt.
    */
   issueTokenResponse(
     user: UserDocument,
@@ -209,8 +209,8 @@ export class AuthService {
     };
   }
 
-  /** 邮箱 + 密码，一步签发 JWT */
-  /** Google idToken 登录：校验后按 googleSub / 邮箱查找或创建用户 */
+  /** Email + password, single-step JWT */
+  /** Google idToken login: verify, then find or create user by googleSub / email */
   async loginWithGoogle(idToken: string, clientTimeZone?: string) {
     const payload = await this.verifyGoogleIdToken(idToken);
     const email = payload.email?.trim().toLowerCase();
@@ -292,7 +292,7 @@ export class AuthService {
   }
 
   /**
-   * Apple identityToken 登录：按 appleSub 查找；新用户需 email（token 或首次授权客户端兜底）。
+   * Apple identityToken login: lookup by appleSub; new users need email (from token or first-authorization client fallback).
    */
   async loginWithApple(dto: AppleLoginDto, clientTimeZone?: string) {
     const payload = await this.verifyAppleIdentityToken(dto.identityToken);
@@ -402,7 +402,7 @@ export class AuthService {
     return this.login(user);
   }
 
-  /** 向已注册邮箱发送「验证码登录」用 OTP */
+  /** Send OTP for passwordless login to a registered email */
   async sendLoginOtpCode(email: string): Promise<{ ok: true }> {
     const normalized = email.trim().toLowerCase();
     const user = await this.usersService.findByEmail(normalized);
@@ -434,7 +434,7 @@ export class AuthService {
     return { ok: true };
   }
 
-  /** 邮箱 + 6 位验证码登录（无密码） */
+  /** Email + 6-digit OTP login (no password) */
   async loginWithOtp(email: string, code: string) {
     const normalized = email.trim().toLowerCase();
     const ok = await this.consumeOtpCode(this.loginOtpCodeModel, normalized, code);
@@ -450,7 +450,7 @@ export class AuthService {
 
   async sendRegisterCode(email: string): Promise<{ ok: true }> {
     const normalized = email.trim().toLowerCase();
-    // 邮箱已注册：明确告知前端（返回 409），由前端提示「已注册，请去登录」，不再发码。
+    // Email registered: return 409 so UI says already registered; do not send code.
     const exists = await this.usersService.findByEmail(normalized);
     if (exists) {
       throw new ConflictException('email_already_exists');
@@ -485,8 +485,8 @@ export class AuthService {
       throw new BadRequestException('password_mismatch');
     }
     const normalized = dto.email.trim().toLowerCase();
-    // 先校验验证码：无论邮箱是否已注册，验证码错误均返回相同错误，避免枚举。
-    // 已注册邮箱不会收到验证码，故此处必然失败；存在性最终由 create() 兜底校验。
+    // Validate OTP first: same error for wrong code whether registered or not (anti-enumeration).
+    // Registered emails do not receive codes here—must fail; create() is final existence check.
     const regOk = await this.consumeOtpCode(this.registerCodeModel, normalized, dto.code);
     if (!regOk) {
       throw new BadRequestException('invalid_or_expired_code');
@@ -508,7 +508,7 @@ export class AuthService {
     if (!user) {
       return { ok: true };
     }
-    // 管理员禁止自助重置：与「邮箱不存在」同形返回，避免枚举 admin，也不发信。
+    // Admins blocked from self-reset: same shape as unknown email; no mail.
     const role = String((toPlainObject(user) as { role?: string }).role ?? '');
     if (role === USER_ROLE.Admin) {
       this.logger.warn(`password_reset_blocked_admin email=${normalized}`);
@@ -558,8 +558,8 @@ export class AuthService {
   }
 
   /**
-   * 账号注销：邮箱 + 密码验证后，删除用户及其关联数据（监控、通知、快照等）。
-   * 用于 Google Play 合规要求，无需登录态即可通过官网页面操作。
+   * Account deletion: after email + password verification, delete user and related data (monitors, notifications, snapshots, etc.).
+   * Google Play compliance; no auth required via marketing page.
    */
   async deleteAccount(dto: DeleteAccountDto): Promise<{ ok: true }> {
     const normalized = dto.email.trim().toLowerCase();
@@ -586,8 +586,8 @@ export class AuthService {
   }
 
   /**
-   * 登录态账号注销（App Store / 应用内删除账号）。
-   * 不依赖密码，支持仅 OAuth 登录、未设置密码的用户。
+   * Authenticated account deletion (App Store / in-app delete).
+   * No password required; supports OAuth-only users without a password.
    */
   async deleteAccountByUserId(userId: string): Promise<{ ok: true }> {
     const user = await this.usersService.findByIdForAuth(userId);

@@ -4,9 +4,9 @@ import { LoggerService } from '../logger/logger.service';
 import type { ObjectStorage } from './object-storage.types';
 
 /**
- * Cloudflare R2（S3 兼容）对象存储。
- * env：R2_ENDPOINT / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET / R2_PUBLIC_BASE_URL
- * 未配置完整时 isEnabled() = false，写操作抛 503，不阻止应用启动。
+ * Cloudflare R2 (S3-compatible) object storage.
+ * env: R2_ENDPOINT / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET / R2_PUBLIC_BASE_URL
+ * When incomplete, isEnabled() = false; writes return 503 without blocking app boot.
  */
 @Injectable()
 export class R2ObjectStorageService implements ObjectStorage {
@@ -55,7 +55,7 @@ export class R2ObjectStorageService implements ObjectStorage {
         Key: key,
         Body: buffer,
         ContentType: contentType,
-        // 内容哈希 key：对象不可变，可长缓存
+        // Content-hash key: immutable object, long cache OK
         CacheControl: 'public, max-age=31536000, immutable',
       }),
     );

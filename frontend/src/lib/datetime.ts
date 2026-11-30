@@ -8,7 +8,7 @@ dayjs.extend(timezone);
 
 export const FALLBACK_USER_TIMEZONE = 'Asia/Shanghai';
 
-/** 常用 IANA 时区（个人中心下拉）；亦可手动输入其它合法 IANA 标识 */
+/** Common IANA time zones (profile dropdown); other valid IANA IDs may be entered manually */
 export const COMMON_IANA_TIME_ZONES = [
   'Asia/Shanghai',
   'Asia/Hong_Kong',
@@ -39,7 +39,7 @@ export function normalizeUserTimeZone(tz: string | null | undefined): string {
   }
 }
 
-/** 浏览器/设备 IANA 时区，无效时回退产品默认 */
+/** Browser/device IANA time zone; falls back to product default when invalid */
 export function getDeviceTimeZone(): string {
   try {
     if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
@@ -51,7 +51,7 @@ export function getDeviceTimeZone(): string {
   return FALLBACK_USER_TIMEZONE;
 }
 
-/** 时区 UTC 偏移标签（如 UTC+8） */
+/** UTC offset label for time zone (e.g. UTC+8) */
 export function getUtcOffsetLabel(tz?: string): string {
   const timeZone = normalizeUserTimeZone(tz);
   try {
@@ -86,7 +86,7 @@ export function formatUserLocalTime(now: Date, tz?: string): string {
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
-/** 精确到日的日历日期（用户时区） */
+/** Calendar date at day precision (user time zone) */
 export function formatDayDate(iso: string, timeZone?: string): string {
   const d = dayjs(iso).tz(normalizeUserTimeZone(timeZone));
   if (!d.isValid()) return '—';
@@ -94,10 +94,10 @@ export function formatDayDate(iso: string, timeZone?: string): string {
 }
 
 /**
- * 相对「现在」的简短文案。
- * - &lt;24h：分钟 / 小时
- * - 1～3 天：N 天前（不再出现「35 小时前」）
- * - 更早：具体日期 YYYY-MM-DD（用户时区，缺省回退产品默认时区）
+ * Short relative-to-now copy.
+ * - &lt;24h: minutes / hours
+ * - 1–3 days: N days ago (avoid awkward "35 hours ago")
+ * - Earlier: absolute YYYY-MM-DD (user TZ, default product TZ)
  */
 export function relTimeIso(iso: string | null, timeZone?: string): string {
   if (!iso) return '—';
@@ -118,7 +118,7 @@ export function relTimeIso(iso: string | null, timeZone?: string): string {
 }
 
 /**
- * 最新关键线索等：在用户日历下区分今天 / 昨天 / 周内星期几，否则短绝对时间。
+ * Latest key clues etc.: today / yesterday / weekday within week on user calendar, else short absolute time.
  */
 export function formatClueMetaTime(iso: string, timeZone: string): string {
   const event = dayjs(iso).tz(timeZone);
@@ -150,7 +150,7 @@ export function formatClueMetaTime(iso: string, timeZone: string): string {
 
 export type TimePrecision = 'instant' | 'day';
 
-/** 会话气泡旁轻量时间：今天仅 HH:mm，更早带月日 */
+/** Lightweight time beside chat bubbles: HH:mm today, month/day when earlier */
 export function formatChatMessageTime(
   iso: string | null | undefined,
   timeZone: string,
@@ -165,7 +165,7 @@ export function formatChatMessageTime(
   return `${event.format('YYYY/M/D')} ${hm}`;
 }
 
-/** 卡片顶行：短绝对时间（用户时区）；day 精度只显示日期 */
+/** Card header: short absolute time (user TZ); day precision shows date only */
 export function feedCardAbsoluteShort(
   iso: string,
   timeZone: string,
@@ -177,7 +177,7 @@ export function feedCardAbsoluteShort(
   return d.format('M/D HH:mm');
 }
 
-/** 通知列表：今天相对 / 昨天 HH:mm / 更早 MM-DD HH:mm（用户时区） */
+/** Notification list: relative today / yesterday HH:mm / earlier MM-DD HH:mm (user TZ) */
 export function formatNotificationListTime(
   iso: string | null,
   timeZone: string,
@@ -216,12 +216,12 @@ export function formatNotificationListTime(
   return { display: absolute, absolute };
 }
 
-/** 与 App 一致：24h 内相对；更早短绝对，避免「1天前 · 始于 1天前」 */
+/** Align with app: relative within 24h; short absolute after, avoid redundant "1d ago · started 1d ago" */
 export const DEVELOPMENT_LIST_REL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 进展列表时间（首页卡 / 专题时间线共用）：
- * 24h 内相对；≥24h 为用户时区短绝对（M/D HH:mm）；day 精度只显示日期。
+ * Development list time (home cards / topic timeline):
+ * relative within 24h; ≥24h short absolute in user TZ (M/D HH:mm); day precision date only.
  */
 export function formatDevelopmentListTime(
   iso: string | null | undefined,
@@ -275,7 +275,7 @@ export function formatTimelineStampParts(
   return { datePart: d.format('M/D'), timePart: d.format('HH:mm') };
 }
 
-/** 列表/管理页：短日期时间（用户时区）；day 精度只显示日期 */
+/** List/admin pages: short date-time (user TZ); day precision shows date only */
 export function formatShortDateTime(
   iso: string | null | undefined,
   timeZone: string,

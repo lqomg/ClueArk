@@ -1,7 +1,7 @@
 /**
- * 按监控 owner locale 补写存量进展 title/summary/locale。
+ * Backfill development title/summary/locale from monitor owner locale.
  *
- * 在 backend 容器内执行（需已 build）：
+ * Run in backend container (built):
  *   node dist/scripts/backfill-development-locale.js [--dry-run] [--limit=N] [--delay-ms=300]
  */
 import { NestFactory } from '@nestjs/core';

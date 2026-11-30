@@ -1,15 +1,15 @@
 /**
- * 设备平台枚举：与 client 上报一致；后端做白名单校验，避免任意字符串入库。
+ * Device platform enum: matches client reports; backend whitelists to block arbitrary strings.
  */
 export const DEVICE_PLATFORMS = ['ios', 'android', 'macos', 'windows', 'web'] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 
 /**
- * 投递通道：
- * - fcm：Android 走 Firebase Admin SDK
- * - apns：iOS 直连 Apple APNs（不经过 Google FCM）
- * - desktop_ws：桌面端走 WebSocket 实时推送
- * - web_ws：Web 端走 WebSocket 实时推送（后续接入）
+ * Delivery channels:
+ * - fcm: Android via Firebase Admin SDK
+ * - apns: iOS direct Apple APNs (not Google FCM)
+ * - desktop_ws: desktop WebSocket push
+ * - web_ws: web WebSocket push (future)
  */
 export const DEVICE_CHANNELS = ['fcm', 'apns', 'desktop_ws', 'web_ws'] as const;
 export type DeviceChannel = (typeof DEVICE_CHANNELS)[number];
@@ -23,7 +23,7 @@ export function isDeviceChannel(v: unknown): v is DeviceChannel {
 }
 
 /**
- * WebSocket room 命名约定：服务端只允许 socket 加入自己的 user room。
+ * WebSocket room naming: server only allows a socket to join its own user room.
  */
 export function userNotificationRoom(userId: string): string {
   return `user:${userId}`;

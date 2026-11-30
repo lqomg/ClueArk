@@ -1,8 +1,8 @@
-/** 信源轮询间隔硬编码护栏（秒）；不再暴露到平台设置 */
+/** Source poll interval hard guardrails (seconds); not exposed in platform settings. */
 export const SOURCE_POLL_MIN_SEC = 60;
 export const SOURCE_POLL_MAX_SEC = 86400;
 
-/** 将信源轮询间隔限制在 [min, max]，无效时用 def（秒） */
+/** Clamp source poll interval to [min, max]; use def (seconds) when invalid. */
 export function clampPollIntervalSec(
   raw: number | undefined,
   min = SOURCE_POLL_MIN_SEC,

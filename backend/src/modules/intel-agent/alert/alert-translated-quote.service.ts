@@ -7,8 +7,8 @@ import { AlertsService } from './alerts.service';
 import type { MonitorAlertDocument } from './schemas/monitor-alert.schema';
 
 /**
- * 实时通知前确保 alert.translatedQuote 为 owner 用户语言。
- * 已像目标语言则直接复用 quote；翻译失败降级原文，不阻断通知。
+ * Before realtime notification, ensure alert.translatedQuote is in the owner user's language.
+ * Reuse quote if it already looks like the target language; on translation failure degrade to the original text without blocking notification.
  */
 @Injectable()
 export class AlertTranslatedQuoteService {

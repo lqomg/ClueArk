@@ -84,7 +84,7 @@ export class HengAgentService {
     linkedMonitorTitle?: string;
     history: Array<{ role: 'user' | 'assistant'; text: string }>;
     userText: string;
-    /** 用户界面语言；缺省回落产品默认（en） */
+    /** UI locale; default product locale (en) */
     locale?: SupportedLocale | string | null;
   }): AsyncGenerator<HengStreamEvent, { assistantText: string; monitorId: string | null }> {
     const provider = await this.resolveProvider();
@@ -107,7 +107,7 @@ export class HengAgentService {
     const linkedActive = Boolean(
       input.monitorId && Types.ObjectId.isValid(input.monitorId) && !input.linkedMonitorDeleted,
     );
-    // 目录/详情工具始终可用（「我有哪些专题」）；建题工具在有意图或已挂专题时开启
+    // Catalog/detail tools always on; create tools when intent or linked monitor
     const agent = new Agent({
       name: 'Heng',
       instructions: buildHengSystemPrompt(locale),

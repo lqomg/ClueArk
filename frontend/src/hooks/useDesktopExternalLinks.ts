@@ -3,7 +3,7 @@ import { isTauri } from '@/lib/platform';
 import { openExternalUrl, shouldInterceptExternalLink } from '@/lib/openExternalUrl';
 
 /**
- * Tauri WebView 不处理 target="_blank" 外链；在 capture 阶段拦截并交给系统浏览器。
+ * Tauri WebView ignores target="_blank" externals; capture phase intercept and open in system browser.
  */
 export function useDesktopExternalLinks(): void {
   useEffect(() => {
@@ -22,7 +22,7 @@ export function useDesktopExternalLinks(): void {
       const href = shouldInterceptExternalLink(anchor);
       if (!href) return;
 
-      // 仅取消默认导航；保留目标 onClick（如报告未读 markSeen）
+      // preventDefault only; keep target onClick (e.g. report unread markSeen)
       event.preventDefault();
       void openExternalUrl(href);
     };

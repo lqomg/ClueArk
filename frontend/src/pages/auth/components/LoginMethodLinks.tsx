@@ -16,7 +16,7 @@ export function LoginMethodLinks({
   onSwitch: (mode: LoginMode) => void;
   extra?: ReactNode;
   tone?: AuthFormTone;
-  /** 与默认登录方式对齐：中文大陆才把「返回登录」指回手机号 */
+  /** Match default login: link "back to login" to phone only for Chinese mainland */
   preferPhoneDefault?: boolean;
 }) {
   const { t } = useTranslation();

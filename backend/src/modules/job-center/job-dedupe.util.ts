@@ -61,13 +61,13 @@ export function buildDedupeKey(input: EnqueueInput): string | null {
         ? [...new Set(loc.developmentIds.map((id) => String(id).trim()).filter(Boolean))].sort()
         : [];
       const sourceHash = String(loc.sourceHash ?? '').trim().slice(0, 32);
-      // 单条：带 sourceHash，正文改写后可绕过仍在跑的旧任务去重
+      // Single: with sourceHash; body rewrite bypasses in-flight job dedupe
       if (ids.length === 1 && locale) {
         return sourceHash
           ? `localize:${ids[0]}:${locale}:${sourceHash}`
           : `localize:${ids[0]}:${locale}`;
       }
-      // 多条：纳入 id 集合，避免同 monitor+locale 的不同批次互相挡住
+      // Multi: include id set so batches for same monitor+locale do not block each other
       if (ids.length > 1 && locale && monitorId) {
         return `localize:${monitorId}:${locale}:ids:${ids.join(',')}`;
       }

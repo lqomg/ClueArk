@@ -9,7 +9,7 @@ export type PublishedAtWithPrecision = {
   precision: TimePrecision;
 };
 
-/** 日历日键 → UTC 午夜瞬时（禁止用宿主本地零点冒充） */
+/** Calendar date key → UTC midnight instant (never fake with host local midnight). */
 export function utcMidnightFromYmd(year: number, month1: number, day: number): Date | null {
   if (!Number.isFinite(year) || !Number.isFinite(month1) || !Number.isFinite(day)) return null;
   if (year < 1970 || year > 2100) return null;
@@ -22,7 +22,7 @@ export function utcMidnightFromYmd(year: number, month1: number, day: number): D
   return d;
 }
 
-/** 仅容忍采集端与信源之间的轻微时钟偏差；超过则视为「未来发布时间」，改用抓取时刻 */
+/** Allow slight clock skew between collector and source; beyond that treat as future published time → fetch time. */
 const DEFAULT_FUTURE_GRACE_MS = 120_000;
 const REL_RE = /^(\d{1,6})\s*(秒|分钟|分|小时|时|天|日|周|月|年)\s*(前|内)$/;
 const TODAY_YESTERDAY_RE = /^(今天|昨日|昨天|前天)\s*(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/;
@@ -43,7 +43,7 @@ function safeDateFromMs(ms: number): Date | null {
 }
 
 function parseTimestampLike(n: number): Date | null {
-  // 10 位秒级 / 13 位毫秒级；再小的数字多半不是时间戳
+  // 10-digit seconds / 13-digit ms; smaller numbers are usually not timestamps
   if (!Number.isFinite(n) || n <= 0) return null;
   if (n >= 1e12) return safeDateFromMs(n);
   if (n >= 1e9) return safeDateFromMs(n * 1000);
@@ -56,7 +56,7 @@ function unitToMs(unit: string): number {
   if (unit === '小时' || unit === '时') return 3_600_000;
   if (unit === '天' || unit === '日') return 86_400_000;
   if (unit === '周') return 604_800_000;
-  // 月/年：按近似值（用于相对时间展示，精确到分钟够用）
+  // month/year: approximate duration (relative-time display; minute precision is enough)
   if (unit === '月') return 2_592_000_000; // 30d
   if (unit === '年') return 31_536_000_000; // 365d
   return 0;
@@ -113,8 +113,8 @@ function buildLocalDate(year: number, month1: number, day: number, hh = 0, mm = 
 }
 
 /**
- * 解析发布时间并标注精度。
- * 仅有年月日（无时分秒）→ day + UTC 午夜；含钟点 / 相对时间 / 时间戳 → instant。
+ * Parse published time and tag precision.
+ * Y-M-D only (no clock) → day + UTC midnight; clock / relative / timestamp → instant.
  */
 export function normalizePublishedAtWithPrecision(
   raw: unknown,
@@ -136,18 +136,18 @@ export function normalizePublishedAtWithPrecision(
   const t = raw.trim();
   if (!t) return null;
 
-  // 常见“刚刚/刚才/刚发布”
+  // Common "just now" Chinese phrases
   if (t === '刚刚' || t === '刚才' || t === '刚发布') return { date: now, precision: 'instant' };
   if (EN_JUST_NOW_RE.test(t)) return { date: now, precision: 'instant' };
 
-  // 纯数字：大概率是时间戳（秒/毫秒）
+  // Digits only: likely timestamp (seconds/ms)
   if (DIGITS_RE.test(t)) {
     const n = Number(t);
     const d = parseTimestampLike(n);
     return d ? { date: d, precision: 'instant' } : null;
   }
 
-  // 相对时间：1分钟前 / 10分钟内 / 2小时前
+  // Relative time: 1 minute ago / within 10 minutes / 2 hours ago (Chinese)
   const rel = t.match(REL_RE);
   if (rel) {
     const n = Number(rel[1]);
@@ -170,7 +170,7 @@ export function normalizePublishedAtWithPrecision(
     return d ? { date: d, precision: 'instant' } : null;
   }
 
-  // 今天/昨天/前天 + HH:mm(:ss) — 必有小时
+  // today/yesterday/day-before + HH:mm(:ss) — must have hour (Chinese)
   const ty = t.match(TODAY_YESTERDAY_RE);
   if (ty) {
     const base = ty[1];
@@ -199,7 +199,7 @@ export function normalizePublishedAtWithPrecision(
     return d ? { date: d, precision: 'instant' } : null;
   }
 
-  // 中文/数字日期：YYYY-MM-DD HH:mm(:ss) 或 4月29日 12:30（默认当前年）
+  // Chinese/numeric date: YYYY-MM-DD HH:mm(:ss) or month-day with clock (default current year)
   const md = t.match(CH_MD_RE);
   if (md) {
     const year = md[1] ? Number(md[1]) : now.getFullYear();
@@ -239,15 +239,15 @@ export function normalizePublishedAtWithPrecision(
     return d ? { date: d, precision: 'instant' } : null;
   }
 
-  // ISO 仅日期：2026-10-28
+  // ISO date only: 2026-10-28
   if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
     const d = new Date(`${t}T00:00:00.000Z`);
     if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== t) return null;
     return { date: d, precision: 'day' };
   }
 
-  // 兜底：Date.parse（ISO/RFC/浏览器常见格式）
-  // 若解析结果为 UTC 午夜且原文无时区钟点痕迹，仍标 instant（保守：有 T 或空格+时钟才 instant）
+  // Fallback: Date.parse (ISO/RFC/common browser formats)
+  // If UTC midnight and no clock in source, still instant unless day-only (conservative: T or space+clock → instant)
   const d = new Date(t);
   if (Number.isNaN(d.getTime())) return null;
   const looksDayOnlyIso =
@@ -285,7 +285,7 @@ export function capFuturePublishedAtWithPrecision(
   return parsed;
 }
 
-/** 若 `publishedAt` 晚于 `now + graceMs`，则视为不可信的未来时间，回落为抓取时刻 `now` */
+/** If `publishedAt` is after `now + graceMs`, treat as untrusted future time and fall back to fetch time `now`. */
 export function capFuturePublishedAt(
   publishedAt: Date | null,
   now: Date,
@@ -299,17 +299,17 @@ export function maxAllowedPublishedAt(now: Date, graceMs = DEFAULT_FUTURE_GRACE_
   return new Date(now.getTime() + graceMs);
 }
 
-/** 无有效解析结果时使用 fallback（抓取时刻）。 */
+/** Use fallback (fetch time) when parsing yields nothing valid. */
 export function coalescePublishedAtOrFallback(parsed: Date | null, fallback: Date): Date {
   if (parsed != null && !Number.isNaN(parsed.getTime())) return parsed;
   return fallback;
 }
 
 /**
- * Web list 条目发布时间：禁止用抓取时刻冒充。
- * - 无有效 publishedAt → null（调用方跳过入库）
- * - 晚于 now+grace 的「未来日」（常见于政策截止日列被误当 publishedAt）→ null，
- *   禁止像 RSS 那样压成抓取时刻，否则旧截止表会变成「今日进展」
+ * Web list item published time: never fake with fetch time.
+ * - No valid publishedAt → null (caller skips ingest)
+ * - Future day after now+grace (policy deadline column mis-mapped) → null;
+ *   do not clamp to fetch like RSS or old deadlines appear as today's development.
  */
 export function resolveWebListPublishedAt(
   itemPublishedAt: Date | null | undefined,

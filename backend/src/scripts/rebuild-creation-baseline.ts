@@ -1,7 +1,7 @@
 /**
- * 清掉指定监控的创建基线进展（mergeScopeKey=bl:*），再跑 CreationBaselineService.build。
+ * Delete creation baseline developments for monitors (mergeScopeKey=bl:*), then run CreationBaselineService.build.
  *
- * 在 backend 容器内执行（需已 build）：
+ * Run in backend container (built):
  *   node dist/scripts/rebuild-creation-baseline.js <monitorId> [monitorId...]
  *   node dist/scripts/rebuild-creation-baseline.js --locale=en <monitorId>
  */

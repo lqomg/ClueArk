@@ -69,7 +69,7 @@ describe('DevelopmentsReadLocalizationService', () => {
                   it.id,
                   {
                     id: it.id,
-                    // 足够长，避免触发 translation-completeness 极短拒收
+                    // Long enough to avoid translation-completeness ultra-short rejection
                     title: `译-${it.id.slice(-4)}：完整标题用于本地化单测`,
                     summary: `摘要-${it.id.slice(-4)}：这是一条足够完整的中文摘要，用于通过译文完整性校验并写入缓存。`,
                   },

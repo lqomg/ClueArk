@@ -15,7 +15,7 @@ const STEP_I18N: Record<(typeof MONITOR_CREATE_STEPS)[number], string> = {
   bootstrap: 'monitors.createProgress.stepBootstrap',
 };
 
-/** 详情页创建管线进行中的内联进度条 */
+/** Inline progress on detail page during create pipeline */
 export function MonitorCreateLoadingBanner({
   createStep,
   createStatus,

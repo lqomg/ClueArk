@@ -89,7 +89,7 @@ describe('heng.prompts', () => {
     expect(en).not.toContain('通常 8～20 字');
     expect(en).not.toContain('title="特朗普最新表态与政策喊话"');
 
-    // ja/ko 共用英文样例骨架，但仍注入目标语言标签
+    // ja/ko share English few-shot skeleton with target language tag
     expect(ja).toContain("title=\"Trump's latest statements and policy talk\"");
     expect(ja).toContain('entirely in 日语');
     expect(ja).toContain('All user-visible replies must be in 日语');

@@ -1,92 +1,92 @@
 import { FEED_ITEM_HISTORY_HOURS } from '../../feed-items/item-age.util';
 
-/** 冷启动工程常量（不进 system_settings / 运营表单） */
+/** Cold-start engineering constants (not in system_settings / ops forms). */
 export const COLD_START = {
-  /** 证据时间窗（小时），与条目入库硬切共用 FEED_ITEM_HISTORY_HOURS（90 天） */
+  /** Evidence time window (hours); same hard cut as item ingest via FEED_ITEM_HISTORY_HOURS (90d). */
   historyHours: FEED_ITEM_HISTORY_HOURS,
   /**
-   * 召回宇宙硬顶（语义 + 关键词 + primary + 近窗 合并去重后、簇折前）。
-   * 不再等于「只评这么多」——评估预算见 sync/asyncEvaluateCap。
+   * Hard cap on recall universe (semantic + keyword + primary + recent window, deduped, pre-cluster-fold).
+   * Not equal to "only evaluate this many" — see sync/asyncEvaluateCap for eval budget.
    */
   universeCap: 400,
   /**
-   * 全窗关键词/实体硬命中召回上限（最老/最新各一半，见 splitDualEndRecallCap）。
+   * Full-window keyword/entity hard-hit recall cap (half oldest / half newest; see splitDualEndRecallCap).
    */
   keywordRecallCap: 150,
-  /** 近窗强制通道：最近多少小时内的关键词硬命中 */
+  /** Recent-window forced channel: keyword hard hits within this many hours */
   recentWindowHours: 720,
-  /** 近窗强制通道条数上限（截断宇宙时优先保留） */
+  /** Recent-window forced channel item cap (kept first when truncating universe) */
   recentRecallCap: 100,
   /** Qdrant score_threshold = max(0, minCosine - gap) */
   evidenceScoreGap: 0.05,
-  /** 等 reindex / 向量就绪轮询间隔（秒） */
+  /** Poll interval (sec) while waiting for reindex / vectors */
   pollIntervalSec: 5,
-  /** 等 reindex 最长秒数 */
+  /** Max seconds waiting for reindex */
   pollMaxSec: 180,
-  /** 证据池向量就绪最少条数 */
+  /** Min items with ready vectors in evidence pool */
   minVectorReady: 20,
-  /** 等待向量就绪最长秒数 */
+  /** Max seconds waiting for vectors */
   vectorWaitMaxSec: 90,
-  /** primary 近况保底条数（并入宇宙，不单独占评估配额以外的特殊通道） */
+  /** Primary recent seed cap (merged into universe; no extra eval quota channel) */
   primarySeedCap: 12,
   /**
-   * 同步骨架：簇折后按时间升序，先评这么多簇代表（阻塞 create ready）。
-   * 即「最早的一批基线进展」评估预算 M′。
+   * Sync skeleton: after cluster fold, evaluate this many cluster reps in time order (blocks create ready).
+   * Budget M′ for the earliest baseline developments.
    */
   syncEvaluateCap: 30,
-  /** 异步补全：同步之后最多再评这么多事件代表 */
+  /** Async completion: max additional event reps after sync */
   asyncEvaluateCap: 170,
-  /** 每个 baseline_backfill job 处理条数，剩余续跑 */
+  /** Items per baseline_backfill job; remainder continues */
   asyncBatchSize: 20,
   /**
-   * 跨簇近重：两条代表 |ΔpublishedAt| ≤ 该窗（小时）才可合并为同一事件。
-   * 通用时间邻近，不绑定主题。
+   * Cross-cluster near-dup: two reps merge to one event only if |ΔpublishedAt| ≤ window (hours).
+   * Generic temporal proximity, not topic-bound.
    */
   nearDupWindowHours: 72,
   /**
-   * 离线 consolidate 跨簇近重：条目向量余弦下限。
-   * 热路径挂卡不再使用该阈值（不再 0.78 force）。
+   * Offline consolidate cross-cluster near-dup: min item-vector cosine.
+   * Hot-path attach no longer uses this threshold (no 0.78 force).
    */
   nearDupMinCosine: 0.78,
-  /** 离线 consolidate：标题近重 Jaccard 下限（去掉监控实体与停用词后） */
+  /** Offline consolidate: title near-dup min Jaccard (after monitor entities + stopwords removed) */
   titleNearDupMinJaccard: 0.45,
-  /** 标题近重至少共享几个实词 */
+  /** Title near-dup: min shared content tokens */
   titleNearDupMinSharedTokens: 2,
   /**
-   * 热路径同主张强制挂旧卡（跨簇）：标题近重口径，
-   * 命中则跳过 attach LLM 空字符串新开。
-   * 须与条目 publishedAt / 卡 timelineAt 落在 sameClaimWindowHours 内，
-   * 避免 FOMC 跨场次模板标题误挂。
+   * Hot-path same-claim force attach (cross-cluster): title near-dup rule;
+   * on hit, skip attach LLM and empty-string new card.
+   * Item publishedAt / card timelineAt must fall in sameClaimWindowHours
+   * to avoid wrong attach on cross-session template titles (e.g. FOMC).
    */
   sameClaimMinTitleJaccard: 0.45,
   sameClaimMinSharedTokens: 3,
   sameClaimMinCoverage: 0.5,
-  /** 热路径同主张强制挂：时间邻近窗（小时），与 softMergeWindowHours 对齐 */
+  /** Hot-path same-claim force attach: time window (hours); aligned with softMergeWindowHours */
   sameClaimWindowHours: 72,
-  /** 离线 consolidate：时间邻近窗（小时） */
+  /** Offline consolidate: temporal proximity window (hours) */
   softMergeWindowHours: 72,
   /**
-   * 离线灰区召回余弦下限。热路径挂卡不再用余弦排序或截断候选。
+   * Offline gray-zone recall min cosine. Hot-path attach no longer sorts/truncates candidates by cosine.
    */
   softMergeRecallMinCosine: 0.65,
-  /** 热路径编辑目录：按 timelineAt 新→旧硬顶 */
+  /** Hot-path editor catalog: hard cap by timelineAt newest→oldest */
   developmentCatalogCap: 120,
-  /** 热路径精读：目录中最近若干张全文（另加同簇卡） */
+  /** Hot-path deep read: recent N cards in full from catalog (plus same-cluster cards) */
   developmentFocusRecent: 20,
-  /** 目录一行摘要从 summary 截断的字数 */
+  /** Catalog one-line blurb max chars from summary */
   developmentCatalogBlurbMax: 80,
-  /** attach 写作：卡上旧证据简报硬顶（不含本条新稿） */
+  /** Attach writing: hard cap on card evidence brief (excludes this new item) */
   cardEvidenceBriefCap: 12,
-  /** 简报 title 截断 */
+  /** Brief title truncate */
   cardEvidenceTitleMax: 400,
-  /** 简报 quote 从条目 summary 截断 */
+  /** Brief quote truncate from item summary */
   cardEvidenceQuoteMax: 1000,
-  /** 进展卡实质更新节拍硬顶（最新 N 条） */
+  /** Development substantive update beat hard cap (latest N) */
   developmentUpdateCap: 20,
-  /** 冷启动结束后整窗 consolidate 最多扫描进展数 */
+  /** Post-cold-start full-window consolidate max developments scanned */
   consolidateCap: 120,
-  /** 运营离线保洁扫描上限（覆盖本监控已有裂卡） */
+  /** Ops offline cleanup scan cap (covers existing splits on this monitor) */
   consolidateAdminCap: 300,
-  /** 灰区离线挂卡最多评估的未合对 */
+  /** Gray-zone offline attach max unevaluated pairs */
   consolidateGrayZonePairCap: 40,
 } as const;

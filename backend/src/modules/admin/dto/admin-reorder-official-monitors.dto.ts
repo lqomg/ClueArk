@@ -1,7 +1,7 @@
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsMongoId } from 'class-validator';
 
 export class AdminReorderOfficialMonitorsDto {
-  /** 按展示顺序排列的官方监控 ID（越前越靠前） */
+  /** Official monitor ids in display order (earlier = higher) */
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)

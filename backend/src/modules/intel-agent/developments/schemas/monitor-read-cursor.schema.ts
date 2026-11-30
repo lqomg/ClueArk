@@ -9,11 +9,11 @@ export class MonitorReadCursor {
   @Prop({ type: Types.ObjectId, ref: 'Monitor', required: true, index: true })
   monitorId: Types.ObjectId;
 
-  /** 用户上次读完该专题进展时间线的时间（UTC） */
+  /** When the user last finished reading the monitor development timeline (UTC) */
   @Prop({ type: Date, required: true })
   lastReadAt: Date;
 
-  /** 首页巡视时间（跨专题）；缺省时用 lastReadAt */
+  /** Home patrol time (cross-monitor); defaults to lastReadAt */
   @Prop({ type: Date, default: null })
   lastHomeVisitAt: Date | null;
 

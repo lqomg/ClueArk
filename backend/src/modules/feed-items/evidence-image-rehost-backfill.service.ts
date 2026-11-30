@@ -12,7 +12,7 @@ import { isDisplayableEvidenceImageUrl } from './evidence-image-key.util';
 
 export type EvidenceImageRehostBackfillOptions = {
   dryRun?: boolean;
-  /** 最多处理多少条候选（0=不限制） */
+  /** Max candidates to process (0 = unlimited). */
   limit?: number;
   delayMs?: number;
 };

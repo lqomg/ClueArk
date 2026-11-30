@@ -5,9 +5,9 @@ import {
   LLM_TASK_KINDS,
 } from './llm-task.types';
 
-/** 主供应商固定 slug（OpenAI 兼容 Chat） */
+/** Primary provider fixed slug (OpenAI-compatible Chat) */
 export const LLM_PRIMARY_SLUG = 'primary';
-/** 可选兜底供应商 */
+/** Optional fallback provider */
 export const LLM_FALLBACK_SLUG = 'fallback';
 
 export type EnvLlmProvider = {
@@ -23,10 +23,10 @@ export type EnvLlmProvider = {
   maxTokens: number | null;
 };
 
-/** 任务路由：共用 primary→fallback 凭证链；可按任务覆盖 model / thinking */
+/** Task routing: shared primary→fallback credential chain; per-task model/thinking overrides */
 export type EnvLlmTaskRoute = {
   thinking: LlmTaskThinking;
-  /** 非空则覆盖供应商 defaultModel */
+  /** When set, overrides provider defaultModel */
   model: string | null;
 };
 
@@ -88,7 +88,7 @@ function envFloat(env: EnvSource, key: string, fallback: number, min: number, ma
   return Math.min(max, Math.max(min, n));
 }
 
-/** camelCase 任务名 → LLM_TASK_FEED_ITEM_TRANSLATION */
+/** camelCase job name → LLM_TASK_FEED_ITEM_TRANSLATION */
 function taskEnvPrefix(task: LlmTaskKind): string {
   const snake = task
     .replace(/([A-Z])/g, '_$1')
@@ -122,7 +122,7 @@ function buildProvider(
   };
 }
 
-/** 从 env 装载可用的 Chat 供应商（primary 必填才视为 LLM 可用；fallback 可选） */
+/** Load usable Chat providers from env (LLM available only if primary set; fallback optional) */
 export function loadEnvLlmProviders(env: EnvSource = process.env): EnvLlmProvider[] {
   const out: EnvLlmProvider[] = [];
   const primary = buildProvider(env, LLM_PRIMARY_SLUG, 'Primary', 'LLM');
@@ -142,7 +142,7 @@ export function loadEnvLlmProviderMap(
   return map;
 }
 
-/** 任务始终走 primary → fallback（仅包含已配置的） */
+/** Tasks always use primary → fallback (configured providers only) */
 export function resolveEnvProviderSlugsForTask(env: EnvSource = process.env): string[] {
   const map = loadEnvLlmProviderMap(env);
   const slugs: string[] = [];

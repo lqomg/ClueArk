@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/http';
 import type { AdminSource, AdminSourceListResponse, ResolvedSocialUser } from '@/shared/types';
 
-/** 运营后台「全量信源」单次拉取上限（信源库规模约定 < 1 万） */
+/** Admin console full-source list fetch cap (source catalog expected < 10k) */
 export const SOURCE_LIST_ALL_PAGE_SIZE = 10000;
 
 export async function listSourcesPage(params: {
@@ -31,7 +31,7 @@ export async function listSourcesPage(params: {
   return data;
 }
 
-/** 下拉等需要全量 id/名称时，单次拉取 */
+/** Single fetch when dropdowns need all ids/names */
 export async function listAllSources(includeDisabled = true): Promise<AdminSource[]> {
   const res = await listSourcesPage({
     page: 1,
@@ -119,7 +119,7 @@ export type ReindexSourceProfilesResponse = {
   hasMore: boolean;
 };
 
-/** 批量重建 source_profiles 向量；前端按 hasMore 续跑 */
+/** Batch rebuild source_profiles embeddings; client continues while hasMore */
 export async function reindexSourceProfileEmbeddings(
   body: ReindexSourceProfilesBody = {},
 ): Promise<ReindexSourceProfilesResponse> {

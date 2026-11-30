@@ -151,7 +151,7 @@ export class AuthController {
     return this.authService.resetPasswordWithCode(dto.email, dto.code, dto.newPassword);
   }
 
-  /** 运营一次性兑换码 → 短期用户 JWT（不触达 lastSeen / 不挤掉用户会话） */
+  /** Ops one-time exchange code → short-lived user JWT (no lastSeen / no evicting user session) */
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('impersonate/exchange')
@@ -160,8 +160,8 @@ export class AuthController {
   }
 
   /**
-   * 账号注销接口（Google Play 合规要求）。
-   * 用户通过官网页面输入邮箱和密码即可删除账号。
+   * Account deletion API (Google Play compliance).
+   * Users delete via marketing page with email and password.
    */
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })
@@ -171,8 +171,8 @@ export class AuthController {
   }
 
   /**
-   * 应用内账号注销（App Store 5.1.1(v)）。
-   * 需登录态；删除当前用户及其关联数据。
+   * In-app account deletion (App Store 5.1.1(v)).
+   * Requires auth; deletes the current user and related data.
    */
   @UseGuards(JwtAuthGuard, ForbidImpersonationGuard, ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })

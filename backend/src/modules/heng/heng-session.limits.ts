@@ -1,19 +1,19 @@
 /**
- * 衡会话嵌入文档字段上限。
- * schema maxlength 与写入侧 clip 必须共用这里的常量，避免「裁完仍超限」写库失败。
+ * Heng session embedded document field limits.
+ * Schema maxlength and write-side clip must share these constants to avoid save failures after clip.
  */
 
-/** ask_user 题干 */
+/** ask_user prompt text */
 export const HENG_QUESTION_ID_MAX = 64;
 export const HENG_QUESTION_PROMPT_MAX = 200;
 export const HENG_QUESTION_HINT_MAX = 280;
 
-/** ask_user 选项（英文完整短句需要比旧 40/80 宽得多） */
+/** ask_user options (full English short sentences need much wider limits than old 40/80) */
 export const HENG_OPTION_ID_MAX = 64;
 export const HENG_OPTION_LABEL_MAX = 120;
 export const HENG_OPTION_DETAIL_MAX = 280;
 
-/** 活动卡等（与既有 schema 对齐，集中引用） */
+/** Activity cards etc. (aligned with schema; central constants) */
 export const HENG_ACTIVITY_ID_MAX = 80;
 export const HENG_ACTIVITY_TOOL_MAX = 40;
 export const HENG_ACTIVITY_QUERY_MAX = 300;

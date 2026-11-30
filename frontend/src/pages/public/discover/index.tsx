@@ -15,7 +15,7 @@ import { ToastHost } from '@/components/ui/Toast';
 import { isTauri } from '@/lib/platform';
 import { isPublicLandingPath } from '@/lib/publicLandingPath';
 
-/** SPA 首屏/路由切换不会自动滚到 hash；字体与布局稳定后再滚，并短重试。 */
+/** SPA does not auto-scroll to hash; scroll after layout stable with short retries. */
 function useScrollToHash() {
   const { hash, pathname } = useLocation();
 
@@ -40,7 +40,7 @@ function useScrollToHash() {
       }
     };
 
-    // 等一帧再滚，避免 React 刚挂载时浏览器已滚顶被盖住
+    // Wait one frame before scroll; avoid mount scroll-to-top hiding hash
     const raf = window.requestAnimationFrame(() => {
       window.setTimeout(tryScroll, 0);
     });
@@ -66,7 +66,7 @@ export function PublicDiscoveryPage() {
   const openLogin = useCallback((intent: PublicAuthIntent) => setAuthIntent(intent), []);
   const closeAuth = useCallback(() => setAuthIntent(null), []);
 
-  /** 兼容 /login → /?auth=login&from=…、/register → ?auth=register，与未登录访问 /app 的跳转 */
+  /** Legacy /login → ?auth=login, /register → ?auth=register, unauthenticated /app redirects */
   useEffect(() => {
     if (token) return;
     const auth = searchParams.get('auth');
@@ -123,7 +123,7 @@ export function PublicDiscoveryPage() {
     openLogin({ type: 'create', prompt: '', label: t('public.startCreate') });
   }
 
-  /** 示例卡片：等同搜索框提交该示例文案 */
+  /** Example card: same as submitting example text in search */
   function handleExample(prompt: string) {
     const text = prompt.trim();
     if (!text) return;
@@ -136,7 +136,7 @@ export function PublicDiscoveryPage() {
 
   async function handleAuthComplete(_data: AuthTokenResponse, intent: PublicAuthIntent) {
     setAuthIntent(null);
-    // 登录/注册成功后一律进工作台；勿依赖副作用或官网语言同步抢导航
+    // After login/register always go workspace; do not let locale sync steal navigation
     if (intent.type === 'create') {
       navigate(
         intent.prompt ? `/app/home?intent=${encodeURIComponent(intent.prompt)}` : '/app/home',
@@ -151,8 +151,8 @@ export function PublicDiscoveryPage() {
     );
   }
 
-  // 桌面端是产品壳：已登录且登录弹层已关闭时进工作台。
-  // 弹层仍开着时不要因 setSession 抢 Navigate，否则会拆掉邮箱登录表单；失败/401 再弹回时又落到默认手机号。
+  // Desktop product shell: go workspace when signed in and auth dialog closed.
+  // Do not Navigate on setSession while dialog open or email form unmounts; 401 may revert to phone default.
   if (isTauri() && token && !authIntent && isPublicLandingPath(location.pathname)) {
     return <Navigate to="/app/home" replace />;
   }

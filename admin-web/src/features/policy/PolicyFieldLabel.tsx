@@ -3,9 +3,9 @@ import { Tooltip } from 'antd';
 import { getPolicyLabel, getPolicyTooltip } from '@/shared/constants/policy-labels';
 
 type Props = {
-  /** 平台设置字段 key，如 policy.lookbackDays */
+  /** Platform settings field key, e.g. policy.lookbackDays */
   labelKey: string;
-  /** 默认使用 `${labelKey}Tooltip` */
+  /** Defaults to `${labelKey}Tooltip` */
   tooltipKey?: string;
 };
 

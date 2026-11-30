@@ -25,7 +25,7 @@ export class AdminNotificationsController {
     return this.pushReplay.replayFromNotification(id);
   }
 
-  /** 重放 WebSocket/SSE 实时投递（桌面 desktop_ws、Web），不触发 FCM。 */
+  /** Replay WebSocket/SSE realtime delivery (desktop_ws, web); does not trigger FCM. */
   @Post(':id/replay-realtime')
   replayRealtime(@Param('id') id: string) {
     return this.notifications.replayRealtimeDelivery(id);

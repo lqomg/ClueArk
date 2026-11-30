@@ -34,33 +34,33 @@ export type MonitorPublic = {
   entities: string[];
   sourceIds: string[];
   sourceBindings: NormalizedMonitorSourceBinding[];
-  /** 时间线最低余弦相似度（0～1），存库默认 0.45 */
+  /** Timeline minimum cosine similarity (0–1); DB default 0.45 */
   minCosine: number;
-  /** 终审配置（LLM author） */
+  /** Final-judge config (LLM author) */
   judge: MonitorJudgeSettings;
-  /** 创建时评判提示词默认快照 */
+  /** Create-time criteria prompt default snapshot */
   criteriaPromptDefault: string;
-  /** 遗留产品类型 slug（衡创建不再写入；旧文档可能仍有值） */
+  /** Legacy product-type slug (Heng create no longer writes; old docs may still have it) */
   monitorType: string;
   semanticFacets: MonitorSemanticFacet[];
-  /** 官方共享监控 */
+  /** Official shared monitor */
   isOfficial: boolean;
-  /** 当前浏览者是否为专题属主（访客/非属主为 false） */
+  /** Whether viewer owns the monitor (false for guest/non-owner) */
   isOwner: boolean;
   publicCategory: PublicMonitorCategory;
-  /** 是否暂停（官方） */
+  /** Paused (official monitors) */
   pausedAt: string | null;
-  /** 订阅者视角：订阅时刻（ISO）；自有监控为 null */
+  /** Subscriber view: subscribed at (ISO); null for owned monitor */
   subscribedAt?: string | null;
-  /** 订阅者视角：是否静音 */
+  /** Subscriber view: muted */
   subscriptionMuted?: boolean | null;
-  /** 自建：是否发即时邮件（Pro） */
+  /** Owned: instant email on development (Pro) */
   emailOnDevelopmentUpdate?: boolean;
-  /** 订阅者视角：进展更新时是否系统推送 */
+  /** Subscriber view: system push on development updates */
   subscriptionPushOnDevelopmentUpdate?: boolean | null;
-  /** 订阅者视角：是否发即时邮件（Pro） */
+  /** Subscriber view: instant email (Pro) */
   subscriptionEmailOnDevelopmentUpdate?: boolean | null;
-  /** 衡生成的专题封面公开 URL */
+  /** Heng-generated monitor cover public URL */
   coverImageUrl: string;
   trackMode: MonitorTrackMode;
   notifyPolicy: MonitorNotifyPolicy;
@@ -69,7 +69,7 @@ export type MonitorPublic = {
   productStatus: MonitorProductStatus;
 };
 
-/** 非属主读路径：清空私有研判配置与提醒开关，避免分享链泄露主人偏好。 */
+/** Non-owner read path: clear private judge config and notification toggles so share links do not leak owner prefs. */
 export function redactMonitorForNonOwner(pub: MonitorPublic): MonitorPublic {
   return {
     ...pub,

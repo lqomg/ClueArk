@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE?: string;
-  /** 用户产品 Web 根地址；未设则使用后端返回的 webUrl */
+  /** User-facing product web base URL; falls back to API webUrl when unset */
   readonly VITE_USER_WEB_ORIGIN?: string;
 }
 

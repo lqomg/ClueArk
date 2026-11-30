@@ -1,7 +1,7 @@
 /**
- * 将「进展证据」中已有 imageUrl、尚未转存 R2（无 imageKey）的条目补转存。
+ * Rehost development evidence rows that have imageUrl but no R2 imageKey yet.
  *
- * 在 backend/worker 容器内执行（需已 build）：
+ * Run in backend/worker container (built):
  *   node dist/scripts/backfill-evidence-image-rehost.js [--dry-run] [--limit=N] [--delay-ms=250]
  */
 import { NestFactory } from '@nestjs/core';

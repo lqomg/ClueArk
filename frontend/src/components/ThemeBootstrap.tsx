@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useThemeStore } from '@/stores/themeStore';
 import { getSystemScheme } from '@/lib/themeStorage';
 
-/** 监听系统浅色/深色变化；已解析主题由 themeStore 写入 document。 */
+/** Watch system light/dark; themeStore writes resolved theme to document. */
 export function ThemeBootstrap() {
   const syncSystemScheme = useThemeStore((s) => s.syncSystemScheme);
 

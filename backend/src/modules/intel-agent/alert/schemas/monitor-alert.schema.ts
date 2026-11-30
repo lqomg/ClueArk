@@ -52,7 +52,7 @@ export class MonitorAlert {
   @Prop({ type: Types.ObjectId, ref: 'FeedItem', default: null, index: true })
   clusterId: Types.ObjectId | null;
 
-  /** 证据原文摘录；禁止 LLM 改写事实 */
+  /** Original evidence excerpt; LLM must not rewrite facts */
   @Prop({ required: true, trim: true, maxlength: 4000 })
   quote: string;
 
@@ -62,7 +62,7 @@ export class MonitorAlert {
   @Prop({ default: '', trim: true, maxlength: 4000 })
   translatedQuote: string;
 
-  /** 关联进展（wake 路径）；通知优先用进展文案而非 quote */
+  /** Linked development (wake path); notifications prefer development copy over quote */
   @Prop({ type: Types.ObjectId, ref: 'MonitorDevelopment', default: null, index: true })
   developmentId: Types.ObjectId | null;
 
@@ -79,13 +79,13 @@ export class MonitorAlert {
   authorScreenName: string;
 
   /**
-   * 兼容审计字段：当前主路径多为 llm_wake / keyword_hit。
-   * 紧急度请用 urgencyScore（v4：展示档由新建/增量 × importance 编码；信源角色不参与切档）。
+   * Compatibility audit field: current main path is mostly llm_wake / keyword_hit.
+   * Use urgencyScore for urgency (v4: display tier encoded from new/delta × importance; source role does not cut tiers).
    */
   @Prop({ type: String, enum: ALERT_REASON_CODES, required: true, index: true })
   reasonCode: AlertReasonCode;
 
-  /** 可解释紧急度 0..1；旧文档为 null */
+  /** Explainable urgency 0..1; null on legacy documents */
   @Prop({ type: Number, default: null, min: 0, max: 1, index: true })
   urgencyScore: number | null;
 
@@ -95,7 +95,7 @@ export class MonitorAlert {
   @Prop({ type: UrgencyBreakdownSchema, default: null })
   urgencyBreakdown: UrgencyBreakdown | null;
 
-  /** 如 monitorId:clusterId 或 monitorId:feedItemId */
+  /** e.g. monitorId:clusterId or monitorId:feedItemId */
   @Prop({ required: true, trim: true, maxlength: 128 })
   dedupeKey: string;
 
@@ -116,7 +116,7 @@ export class MonitorAlert {
   @Prop({ type: Date, required: true, index: true })
   publishedAt: Date;
 
-  /** 对应 monitor_gate_decisions 文档，便于从告警跳转审计 */
+  /** Corresponding monitor_gate_decisions document for alert → audit navigation */
   @Prop({ type: Types.ObjectId, ref: 'MonitorGateDecision', default: null, index: true })
   decisionId: Types.ObjectId | null;
 }

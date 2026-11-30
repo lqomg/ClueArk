@@ -53,7 +53,7 @@ function applyPublicSeo(locale: SeoPublicLocale, title: string, description: str
   upsertLink('alternate', publicHomeUrl('en'), 'x-default');
 }
 
-/** 产品区：避免被索引 */
+/** Product area: avoid indexing */
 function applyNoIndex() {
   upsertMeta('name', 'robots', 'noindex, nofollow');
 }
@@ -66,8 +66,8 @@ function clearNoIndex() {
 }
 
 /**
- * 公开首页按路径同步 title/canonical/hreflang；
- * `/app` 等产品路径打 noindex（配合 nginx X-Robots-Tag）。
+ * Sync title/canonical/hreflang on public home by path;
+ * noindex on `/app` etc. (with nginx X-Robots-Tag).
  */
 export function DocumentSeo() {
   const { t, i18n } = useTranslation();
@@ -82,12 +82,12 @@ export function DocumentSeo() {
 
     const fromPath = localeFromPublicPath(pathname);
     if (fromPath && isSeoPublicLocale(fromPath)) {
-      // /discover 与首页同内容，canonical 归并到语种首页
+      // /discover same as home; canonical to locale home
       applyPublicSeo(fromPath, t('public.seoTitle'), t('public.seoDescription'));
       return;
     }
 
-    // 其它公开页：至少对齐 html lang
+    // Other public pages: align html lang at minimum
     document.documentElement.lang = normalizeLocale(i18n.language);
     upsertLink('canonical', `${siteOrigin()}${pathname === '/' ? '/' : pathname}`);
   }, [pathname, t, i18n.language]);

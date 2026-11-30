@@ -1,4 +1,4 @@
-/** 与 App 一致：同一 seed → 同一头像序号。 */
+/** Same as app: same seed → same avatar index. */
 export function hashAvatarSeed(seed: string): number {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
@@ -13,7 +13,7 @@ export function avatarIndexForSeed(seed: string, count: number): number {
   return hashAvatarSeed(seed || 'guest') % count;
 }
 
-/** 优先 userId，保证改昵称不换脸。 */
+/** Prefer userId so nickname changes do not change avatar. */
 export function userAvatarSeed(user: {
   id?: string | null;
   email?: string | null;

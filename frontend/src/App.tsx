@@ -68,7 +68,7 @@ function GuestOnly({ children }: { children: React.ReactElement }) {
   return children;
 }
 
-/** 旧 /login 全页入口：统一到公开首页弹层 */
+/** Legacy full-page /login entry: unified to public home auth dialog */
 function LoginRedirect() {
   const location = useLocation();
   const token = useAuthStore((s) => s.token);

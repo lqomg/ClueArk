@@ -13,9 +13,9 @@ function clamp01(n: number): number {
 }
 
 /**
- * 热路径进展质量分：不再默认卡死 0.5。
- * - confidence：源角色 + 证据量 + 重要度
- * - novelty：新建 > 文案增量 > 仅挂证据
+ * Hot-path development quality score: no longer default-clamped to 0.5.
+ * - confidence: source role + evidence volume + importance
+ * - novelty: new card > copy delta > evidence-only attach
  */
 export function computeDevelopmentQualityScores(input: {
   attached: boolean;

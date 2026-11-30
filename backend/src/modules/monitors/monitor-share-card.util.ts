@@ -9,7 +9,7 @@ export type MonitorShareCardMeta = {
   id: string;
   title: string;
   description: string;
-  /** 落地正文用（可长于 og:description） */
+  /** Landing body copy (may be longer than og:description) */
   bodyDescription: string;
   coverImageUrl: string | null;
   isOfficial: boolean;
@@ -25,7 +25,7 @@ export type DevelopmentShareCardMeta = {
   id: string;
   title: string;
   summary: string;
-  /** 落地正文用摘要 */
+  /** Landing body summary */
   bodySummary: string;
   whyItMatters: string;
   monitorId: string;

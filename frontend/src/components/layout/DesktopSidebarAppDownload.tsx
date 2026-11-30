@@ -107,7 +107,7 @@ function QrBlock({ src, size }: { src: string | null; size: number }) {
   );
 }
 
-/** 侧栏底部：扫码 / 链接下载移动端 */
+/** Sidebar footer: QR / link to mobile download */
 export function DesktopSidebarAppDownload({ collapsed }: Props) {
   const { t } = useTranslation();
   const qrSrc = useDownloadQrDataUrl();

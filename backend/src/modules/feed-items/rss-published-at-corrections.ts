@@ -1,15 +1,15 @@
 /**
- * 部分 RSS 的 pubDate/isoDate 把「本地钟表时间」误标为 GMT/UTC，
- * 标准解析会得到错误绝对时间。此处按 feed 根域名做可配置偏移修正。
+ * Some RSS pubDate/isoDate label local wall time as GMT/UTC; standard parsing yields wrong instant.
+ * Configurable offset correction per feed root hostname.
  *
- * 新增信源：在本数组追加一项即可（hostSuffix + offsetMs + reason）。
+ * New source: append an entry here (hostSuffix + offsetMs + reason).
  */
 export type RssPublishedAtFeedRule = {
-  /** 与 `new URL(feedUrl).hostname` 全小写比较：完全相等或为其子域（*.suffix） */
+  /** Compared to `new URL(feedUrl).hostname` lowercased: exact match or subdomain (*.suffix). */
   hostSuffix: string;
-  /** 在 rss-parser 解析得到的 Date 上增加的量（毫秒）。InfoQ 误标 GMT 用 -8h。 */
+  /** Milliseconds added to rss-parser Date. InfoQ mislabeled GMT uses -8h. */
   offsetMs: number;
-  /** 供维护者阅读，不参与逻辑 */
+  /** Maintainer-readable note; not used in logic. */
   reason: string;
 };
 
@@ -37,7 +37,7 @@ function hostMatchesRule(hostname: string, hostSuffix: string): boolean {
   return h === s || h.endsWith(`.${s}`);
 }
 
-/** 按 feed URL 的 hostname 应用首条匹配规则；无匹配则原样返回 */
+/** Apply first matching rule for feed URL hostname; unchanged if no match. */
 export function applyRssPublishedAtFeedCorrection(feedUrl: string, publishedAt: Date | null): Date | null {
   if (publishedAt == null || Number.isNaN(publishedAt.getTime())) return publishedAt;
   const host = hostnameFromFeedUrl(feedUrl);

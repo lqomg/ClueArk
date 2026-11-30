@@ -13,10 +13,10 @@ import {
   sniffEvidenceImageExt,
 } from './evidence-image-key.util';
 
-/** 软拦截站（如 NPR）在 5s 内常超时；验证脚本用 12s + 浏览器 UA 可稳定拿到 og:image */
+/** Soft-block sites (e.g. NPR) often timeout at 5s; verification scripts use 12s + browser UA for stable og:image. */
 const FETCH_MS = 12_000;
 const MAX_BYTES = 2 * 1024 * 1024;
-/** 单次 extract：首次失败后再试 1 次（共 2 次） */
+/** Single extract: one retry after first failure (2 attempts total). */
 const MAX_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 400;
 const OG_RE = /<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["'][^>]*>/i;

@@ -40,7 +40,7 @@ export class AdminSourcesController {
     return this.sourcesService.resolveSocialUser(dto.platform, dto.screenName);
   }
 
-  /** 批量重建 source_profiles 向量（创建监控语义选源用）；按批调用直至 hasMore=false */
+  /** Batch rebuild source_profiles embeddings (monitor semantic source pick); call until hasMore=false */
   @Post('reindex-profile-embeddings')
   reindexProfileEmbeddings(@Body() dto: ReindexSourceProfilesDto) {
     return this.sourcesService.adminReindexSourceProfilesBatch(dto);

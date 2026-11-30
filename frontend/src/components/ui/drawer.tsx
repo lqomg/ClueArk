@@ -11,17 +11,17 @@ export type DrawerProps = {
   title: string;
   description?: string;
   children: ReactNode;
-  /** 底部固定操作区（取消/提交等） */
+  /** Bottom fixed actions (cancel/submit) */
   footer?: ReactNode;
-  /** 标题栏右侧（关闭按钮左侧），如分享 */
+  /** Header right (left of close), e.g. share */
   headerRight?: ReactNode;
-  /** 面板最大宽度，默认 max-w-xl */
+  /** Panel max width, default max-w-xl */
   panelClassName?: string;
 };
 
 /**
- * 右侧滑出抽屉：遮罩点击、Esc、右上角关闭。
- * 打开时锁定 body 滚动。
+ * Right drawer: overlay click, Esc, top-right close.
+ * Lock body scroll when open.
  */
 export function Drawer({ open, onClose, title, description, children, footer, headerRight, panelClassName }: DrawerProps) {
   const { t } = useTranslation();

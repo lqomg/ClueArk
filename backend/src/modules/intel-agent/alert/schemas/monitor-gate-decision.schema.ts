@@ -54,19 +54,19 @@ export class GateDecisionLlmMeta {
   @Prop({ type: Boolean, default: false })
   failed: boolean;
 
-  /** LLM 判定是否落在 topicScope；缺失为 null */
+  /** LLM judged whether in topicScope; null when missing */
   @Prop({ type: Boolean, default: null })
   inScope: boolean | null;
 
-  /** 因 out_of_scope 将 wake 强制降为 drop */
+  /** wake forced downgraded to drop due to out_of_scope */
   @Prop({ type: Boolean, default: false })
   scopeForced: boolean;
 
-  /** Precision Tribunal：是否事态变化；缺失为 null */
+  /** Precision Tribunal: whether state changed; null when missing */
   @Prop({ type: Boolean, default: null })
   isStateChange: boolean | null;
 
-  /** hard 模式下因 not_state_change 将 wake 强制降为 drop */
+  /** In hard mode, wake forced downgraded to drop due to not_state_change */
   @Prop({ type: Boolean, default: false })
   stateChangeForced: boolean;
 }
@@ -105,7 +105,7 @@ export class MonitorGateDecision {
   @Prop({ type: GateDecisionLlmMetaSchema, default: null })
   llm: GateDecisionLlmMeta | null;
 
-  /** Recall Governor 强制进入复议（跳过 semantic 终局 drop） */
+  /** Recall Governor forced into review (skip semantic final drop) */
   @Prop({ type: Boolean, default: false, index: true })
   recallForced: boolean;
 
@@ -137,7 +137,7 @@ export class MonitorGateDecision {
   @Prop({ type: String, enum: ['admitted', 'missed', null], default: null })
   admissionOutcome: 'admitted' | 'missed' | null;
 
-  /** TTL 锚点：与 createdAt 同步写入，90 天后自动过期 */
+  /** TTL anchor: written with createdAt; auto-expires after 90 days */
   @Prop({ type: Date, required: true })
   expireAt: Date;
 }
@@ -149,5 +149,5 @@ MonitorGateDecisionSchema.index(
   { monitorId: 1, feedItemId: 1, notificationMode: 1 },
   { unique: true },
 );
-/** 90 天 TTL */
+/** 90-day TTL */
 MonitorGateDecisionSchema.index({ expireAt: 1 }, { expireAfterSeconds: 0 });

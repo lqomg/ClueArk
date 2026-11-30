@@ -7,8 +7,8 @@ export type CreationHistoryIntelSkipReason =
   | 'already_baseline_evidence';
 
 /**
- * 创建基线拥有历史成稿权：激活后的降级 historical / 已进基线证据的条目不再二次写卡。
- * 显式 requested=historical_backfill（改 scope / 加绑源 reindex catch-up）仍放行。
+ * Create baseline owns historical drafting rights: after activation, downgraded historical / baseline-evidence items are not written to cards again.
+ * Explicit requested=historical_backfill (scope change / rebind reindex catch-up) is still allowed.
  */
 export function resolveCreationHistoryIntelSkip(params: {
   requestedMode?: AlertNotificationMode | null;
@@ -24,13 +24,13 @@ export function resolveCreationHistoryIntelSkip(params: {
 
   const requested =
     params.requestedMode === 'historical_backfill' ? 'historical_backfill' : 'realtime';
-  // 显式历史补跑（改 scope / 加绑源 reindex catch-up）放行
+  // Explicit historical backfill (scope change / rebind reindex catch-up) allowed
   if (requested === 'historical_backfill') {
     return { skip: false };
   }
 
   const baselineStatus = String(params.baselineStatus ?? '').trim();
-  // 基线整理/首次社交追赶中：拦住会被写成 historical 的旧稿，避免与基线抢写；纯 realtime 新稿仍放行
+  // During baseline consolidate / first social catch-up: block old drafts that would become historical to avoid racing baseline; pure realtime new drafts still allowed
   if (
     (baselineStatus === 'pending' || baselineStatus === 'catching_up') &&
     params.effectiveMode === 'historical_backfill'

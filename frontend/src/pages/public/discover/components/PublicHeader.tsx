@@ -61,7 +61,7 @@ export function PublicHeader({ loggedIn, onCreate }: Props) {
           )}
         </div>
       </div>
-      {/* 小屏：横向锚点条，替代被隐藏的桌面导航 */}
+      {/* Small screens: horizontal anchor bar instead of hidden desktop nav */}
       <nav
         className="-mx-0 flex gap-1 overflow-x-auto border-t border-neutral-100 px-4 py-1.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
         aria-label={t('public.navLabel')}

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 type MonitorWorkspaceState = {
-  /** 专题增删后递增，驱动侧栏等列表重拉 */
+  /** Increment after topic add/remove to refresh sidebar lists */
   topicListEpoch: number;
   bumpTopicList: () => void;
 };

@@ -6,7 +6,7 @@ export const JOB_TYPE_CATEGORY_KEYS = ['ingest', 'intel', 'ops'] as const;
 
 export type JobTypeCategory = (typeof JOB_TYPE_CATEGORY_KEYS)[number];
 
-/** 运营后台任务类型分组（与架构「采集 / 情报 / 补偿 / 运营」对齐） */
+/** Admin console job type groups (matches ingest / intel / compensation / ops) */
 export const JOB_TYPES_BY_CATEGORY: Record<JobTypeCategory, readonly JobType[]> = {
   ingest: ['source_poll', 'crawl_social', 'process_new_item', 'reindex_feed_embeddings'],
   intel: [

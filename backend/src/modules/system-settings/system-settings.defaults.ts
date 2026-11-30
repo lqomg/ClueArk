@@ -83,7 +83,7 @@ function mergeTimezone(raw: unknown, fallback: string): string {
   return t.length >= 3 && t.length <= 64 ? t : fallback;
 }
 
-/** 将部分更新或库内文档规范为有效 PlatformSettings（未知顶层字段直接丢弃） */
+/** Normalize partial/DB docs to valid PlatformSettings (drop unknown top-level keys) */
 export function normalizePlatformSettings(
   partial: Partial<PlatformSettings> | null | undefined,
 ): PlatformSettings {

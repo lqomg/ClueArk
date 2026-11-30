@@ -1,5 +1,5 @@
 /**
- * 弱主源启发式：帮助中心 / FAQ / 客服页等几乎无增量，不应作为 primary。
+ * Weak-primary heuristic: help center / FAQ / support pages add little signal; not valid as primary.
  */
 
 const WEAK_PRIMARY_PATTERN =

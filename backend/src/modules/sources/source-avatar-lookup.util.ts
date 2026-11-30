@@ -21,11 +21,11 @@ export type FeedItemSourceMeta = {
   displayName: string;
   avatarUrl: string | null;
   title: string;
-  /** 仅 http(s)；其它协议在读路径丢弃 */
+  /** http(s) only; other schemes dropped on read path. */
   link: string;
-  /** 原始外链配图 */
+  /** Original external image URL */
   imageUrl: string;
-  /** R2 object key（未转存为空） */
+  /** R2 object key (empty if not rehosted) */
   imageKey: string;
 };
 
@@ -41,7 +41,7 @@ function httpLink(raw: unknown): string {
   }
 }
 
-/** 批量：sourceId → 公开头像 URL（无头像或无效 id 不写入） */
+/** Batch: sourceId → public avatar URL (skip missing avatar or invalid id). */
 export async function loadSourceAvatarUrlByIds(
   sourceModel: Model<unknown>,
   resolveAvatarUrl: (key: string | null) => string | null,
@@ -71,7 +71,7 @@ export async function loadSourceAvatarUrlByIds(
   return out;
 }
 
-/** 批量：feedItemId → 所属信源头像 URL */
+/** Batch: feedItemId → owning source avatar URL. */
 export async function loadSourceAvatarUrlByFeedItemIds(
   feedItemModel: Model<unknown>,
   sourceModel: Model<unknown>,
@@ -92,7 +92,7 @@ export async function loadSourceAvatarUrlByFeedItemIds(
 }
 
 /**
- * 批量：feedItemId → 信源展示名 + 头像 URL（读路径补全，避免列表 N+1）。
+ * Batch: feedItemId → source display name + avatar URL (read-path enrichment, avoid list N+1).
  */
 export async function loadSourceMetaByFeedItemIds(
   feedItemModel: Model<unknown>,

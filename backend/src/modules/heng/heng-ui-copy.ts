@@ -16,7 +16,7 @@ const UNTITLED: CopyMap = {
   ko: '제목 없음',
 };
 
-/** 注入模型 transcript 的删除专题注记；语言与用户界面 locale 对齐，降低口吻污染。 */
+/** Deleted-monitor note in transcript; matches UI locale to reduce tone bleed. */
 export function hengDeletedMonitorSystemNote(
   locale: SupportedLocale,
   opts: { title: string; monitorId: string },
@@ -33,9 +33,9 @@ export function hengDeletedMonitorSystemNote(
 }
 
 /**
- * 注入模型 transcript：本会话已关联且未删的专题元信息。
- * `block` 为 formatHengMonitorDetailBlock 产出的字段块。
- * access: owned=可改写；subscribed_official=只读问进展。
+ * Inject into model transcript: linked, non-deleted monitor metadata for this session.
+ * `block` is the field block from formatHengMonitorDetailBlock.
+ * access: owned=writable; subscribed_official=read-only developments.
  */
 export function hengLinkedMonitorSystemNote(
   locale: SupportedLocale,

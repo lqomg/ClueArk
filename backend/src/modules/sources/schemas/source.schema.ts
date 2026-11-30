@@ -34,7 +34,7 @@ export class SourceRss {
 }
 export const SourceRssSchema = SchemaFactory.createForClass(SourceRss);
 
-/** 普通网页信源：列表页 / sitemap / 单页。 */
+/** Plain web source: list page / sitemap / single page. */
 @Schema({ _id: false })
 export class SourceWeb {
   @Prop({ required: true, trim: true, maxlength: 2048 })
@@ -78,7 +78,7 @@ export class SourceWeb {
 }
 export const SourceWebSchema = SchemaFactory.createForClass(SourceWeb);
 
-/** 给检索与 LLM 选源使用的统一信源画像 */
+/** Unified source profile for retrieval and LLM source selection. */
 @Schema({ _id: false })
 export class SourceProfile {
   @Prop({ default: '', trim: true, maxlength: 2000 })
@@ -128,13 +128,13 @@ export class SourceProfile {
 }
 export const SourceProfileSchema = SchemaFactory.createForClass(SourceProfile);
 
-/** 衡/扩源选出溯源（审计：由哪个专题发现；启用后仍保留） */
+/** Heng/expand pick provenance (audit: which monitor discovered; kept after enable). */
 @Schema({ _id: false })
 export class SourceExpandOrigin {
   @Prop({ required: true, trim: true, maxlength: 24 })
   monitorId: string;
 
-  /** 扩源任务溯源：ObjectId 或 `heng-suggest:${monitorId}` 等前缀形式 */
+  /** Expand job provenance: ObjectId or prefixed forms like `heng-suggest:${monitorId}` */
   @Prop({ trim: true, maxlength: 80 })
   expandJobId?: string;
 
@@ -143,13 +143,13 @@ export class SourceExpandOrigin {
 }
 export const SourceExpandOriginSchema = SchemaFactory.createForClass(SourceExpandOrigin);
 
-/** 社交账号信源（X 等） */
+/** Social account source (X, etc.). */
 @Schema({ _id: false })
 export class SourceSocial {
   @Prop({ type: String, enum: SOCIAL_PLATFORMS, required: true })
   platform: SocialPlatform;
 
-  /** 平台用户 ID（X snowflake） */
+  /** Platform user ID (X snowflake). */
   @Prop({ required: true, trim: true, maxlength: 32 })
   userId: string;
 
@@ -159,11 +159,11 @@ export class SourceSocial {
   @Prop({ trim: true, maxlength: 2048 })
   profileUrl?: string;
 
-  /** 平台公开简介，原始资料；AI 选源说明放在 sourceProfile */
+  /** Platform public bio, raw material; AI selection narrative lives in sourceProfile. */
   @Prop({ default: '', trim: true, maxlength: 2000 })
   bio: string;
 
-  /** 增量水位：已入库的最新帖子 ID */
+  /** Incremental watermark: latest ingested post ID. */
   @Prop({ trim: true, maxlength: 32, default: null })
   lastSeenPostId: string | null;
 
@@ -179,8 +179,8 @@ export class SourceSocial {
 export const SourceSocialSchema = SchemaFactory.createForClass(SourceSocial);
 
 /**
- * 全站统一信源。
- * 信源池由系统内置种子与管理员后台维护的信源共同组成，不做来源归属区分。
+ * Site-wide unified source.
+ * Pool combines built-in seeds and admin-maintained sources; no origin attribution split.
  */
 @Schema({ timestamps: true })
 export class Source {
@@ -208,7 +208,7 @@ export class Source {
   @Prop({ default: '', trim: true, maxlength: 2000 })
   note: string;
 
-  /** R2 对象 key（如 source-avatars/<sha256-32>.png）；公开 URL 由 API 序列化时拼接 */
+  /** R2 object key (e.g. source-avatars/<sha256-32>.png); public URL joined at API serialization. */
   @Prop({ trim: true, maxlength: 200, default: null })
   avatarKey: string | null;
 
@@ -221,11 +221,11 @@ export class Source {
   @Prop({ default: 0 })
   sortOrder: number;
 
-  /** 被多少监控引用（引用计数）；ingest 向量化不依赖此字段，LLM 富化扫库仍用 >0 */
+  /** Monitor reference count; ingest embedding ignores this; LLM enrichment scan still uses >0. */
   @Prop({ default: 0, index: true })
   monitoredByCount: number;
 
-  /** 轮询间隔（秒）；RSS 调度器使用 */
+  /** Poll interval (seconds); used by RSS scheduler. */
   @Prop({ default: null })
   pollIntervalSec: number | null;
 
@@ -241,7 +241,7 @@ export class Source {
 
 export const SourceSchema = SchemaFactory.createForClass(Source);
 
-// partial 仅用 deletedAt:null（勿用 $exists:false：$or 形态在部分 Mongo 版本建索引会失败）
+// partial index only deletedAt:null (avoid $exists:false — $or form fails index build on some Mongo versions)
 SourceSchema.index(
   { fingerprint: 1 },
   { unique: true, partialFilterExpression: { deletedAt: null } },

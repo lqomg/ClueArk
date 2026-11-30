@@ -28,7 +28,7 @@ export type DevelopmentsTitleRewriteOptions = {
   dryRun?: boolean;
   limit?: number;
   delayMs?: number;
-  /** 仅处理这些进展 id（跳过扫描启发式） */
+  /** Process only these development ids (skip scan heuristics) */
   ids?: string[];
 };
 

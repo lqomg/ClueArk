@@ -1,6 +1,6 @@
 import type { HengMonitorPreview, HengSession } from '@/api/heng';
 
-/** 从专题详情进衡时本地带上的轻量上下文（不单靠接口 monitorPreview） */
+/** Lightweight context when entering Heng from topic detail (not only API monitorPreview) */
 export type HengLinkedTopicContext = {
   id: string;
   title: string;
@@ -38,7 +38,7 @@ export function linkedTopicToPreview(
   };
 }
 
-/** 接口 preview 优先；缺省用本地专题上下文补齐标题/封面 */
+/** API preview first; fill title/cover from local topic context when missing */
 export function mergeHengMonitorPreview(
   session: HengSession | null | undefined,
   linked: HengLinkedTopicContext | null | undefined,

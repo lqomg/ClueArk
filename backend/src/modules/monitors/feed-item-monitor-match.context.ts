@@ -164,7 +164,7 @@ export function toMatchContextPayload(
   return out;
 }
 
-/** LLM user JSON 中的 matchContext 字段 */
+/** matchContext field in LLM user JSON */
 export function toLlmMatchContextPayload(
   ctx: FeedItemMonitorMatchContext | FeedItemMonitorMatchContextPayload,
 ): Record<string, unknown> {

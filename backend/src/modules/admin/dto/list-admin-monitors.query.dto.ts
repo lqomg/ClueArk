@@ -35,7 +35,7 @@ export class ListAdminMonitorsQueryDto {
   @IsString()
   ownerEmail?: string;
 
-  /** 按 createStatus 过滤 */
+  /** Filter by createStatus */
   @IsOptional()
   @IsIn([...CREATE_STATUSES])
   createStatus?: (typeof CREATE_STATUSES)[number];

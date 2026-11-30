@@ -87,7 +87,7 @@ export type HomeFeedResponse = {
   items: HomeFeedItem[];
   unreadCount: number;
   readableMonitorCount: number;
-  /** 关注 Tab 近窗无进展且已有可读专题时的值守报备；其余为 null */
+  /** Follow tab: duty report when the recent window has no developments but readable monitors exist; otherwise null */
   dutyReport: HomeFeedDutyReport | null;
   nextCursor: string | null;
   hasMore: boolean;
@@ -107,7 +107,7 @@ function clampLimit(raw: number | undefined): number {
   return Math.min(HOME_FEED_PAGE_LIMIT_MAX, Math.max(1, Math.floor(n)));
 }
 
-/** 首页游标排序键：与专题时间线一致，取活动戳与主戳的较晚者 */
+/** Home cursor sort key: same as monitor timeline — later of activity stamp vs primary stamp */
 export function homeFeedActivityAtIso(item: {
   lastMeaningfulAt?: string | null;
   occurredAt?: string | null;
@@ -207,7 +207,7 @@ export class HomeFeedController {
     private readonly morningBriefingService: MorningBriefingService,
   ) {}
 
-  /** 首页不阻塞 LLM：缓存未命中则按浏览者语言异步补预热（仅登录用户） */
+  /** Home must not block on LLM: on cache miss async warmup by viewer locale (logged-in users only) */
   private enqueueHomeFeedLocalizeMisses(
     items: DevelopmentListItem[],
     locale: string,
@@ -245,7 +245,7 @@ export class HomeFeedController {
     return resolveViewerTimeZone(headers, app.defaultTimezone);
   }
 
-  /** 首页早报：用户当地日历日跨专题巡视面（非 home-feed 分页流） */
+  /** Home morning report: user's local calendar day cross-monitor patrol surface (not the home-feed paginated stream) */
   @Get('morning-briefing')
   async morningBriefing(
     @CurrentUser() user: JwtValidatedUser | null,
@@ -280,7 +280,7 @@ export class HomeFeedController {
     const generatedAt = new Date().toISOString();
     const tLean = Date.now();
 
-    // 访客：关注 Tab 空列表；精选走官方流且不入队本地化 / 不读写游标
+    // Guest: empty Follow tab list; curated official stream without localization enqueue / cursor read-write
     if (!userId) {
       if (tab === 'subscribed') {
         return {
@@ -415,7 +415,7 @@ export class HomeFeedController {
     const nextCursor =
       hasMore && last ? encodeHomeFeedCursor(homeFeedActivityAtIso(last), last.id) : null;
 
-    // 仅首屏记录巡视，避免翻页不断刷新未读锚点
+    // Record patrol only on the first screen to avoid refreshing the unread anchor on every page turn
     if (!cursor) {
       void this.readCursors.markHomeVisit(userId, monitorIds).catch((err) => {
         const msg = err instanceof Error ? err.message : String(err);
@@ -467,7 +467,7 @@ export class HomeFeedController {
     const tOfficial = Date.now();
     const official = await this.monitors.listOfficialReadyMetaForViewer(userId, locale);
     const officialMs = Date.now() - tOfficial;
-    // 精选=发现流：排除已订阅/可读专题，避免与「关注」重复；访客全部 subscribed=false
+    // Curated = discovery stream: exclude subscribed/readable monitors to avoid duplicating Follow; guests all subscribed=false
     const discovery = official.filter((m) => !m.subscribed);
     const topicById = new Map(
       discovery.map((m) => [m.id, { title: m.title, coverImageUrl: m.coverImageUrl }]),

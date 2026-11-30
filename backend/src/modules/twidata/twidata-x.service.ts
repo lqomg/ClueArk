@@ -36,8 +36,8 @@ export class TwidataXService {
   }
 
   /**
-   * 增量优先用 search + since_id（空结果不扣点）。
-   * 无 sinceId 时拉 Latest 页；可翻页至 maxItems。
+   * Incremental fetch prefers search + since_id (empty results do not consume quota).
+   * Without sinceId, pull Latest pages up to maxItems.
    */
   async fetchUserTweets(input: {
     screenName: string;
@@ -69,14 +69,14 @@ export class TwidataXService {
         if (out.length >= input.maxItems) break;
       }
       const next = typeof data.next_cursor === 'string' ? data.next_cursor.trim() : '';
-      if (!next || since) break; // 增量一页通常够；首扫才翻页
+      if (!next || since) break; // One incremental page is usually enough; paginate on first scan
       cursor = next;
     }
 
     return out;
   }
 
-  /** search 对影子封禁账号可能恒空时的回退：用户时间线 */
+  /** Fallback when search is always empty for shadow-banned accounts: user timeline */
   async fetchUserTimeline(input: {
     userId: string;
     maxItems: number;

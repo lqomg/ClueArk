@@ -2,7 +2,7 @@ import { Document, Types } from 'mongoose';
 
 type PopulatedRef = Types.ObjectId | { _id?: Types.ObjectId | string } | string | null | undefined;
 
-/** populate 后 ref 可能是子文档；统一解析为 id 字符串 */
+/** After populate, ref may be a subdocument; normalize to id string */
 export function resolveRefIdString(ref: PopulatedRef, fallback = ''): string {
   if (ref == null) return fallback;
   if (typeof ref === 'string') {
@@ -16,7 +16,7 @@ export function resolveRefIdString(ref: PopulatedRef, fallback = ''): string {
   return fallback;
 }
 
-/** populate 后 ref 可能是子文档；查询 binding / $elemMatch 须用 ObjectId */
+/** After populate, ref may be a subdocument; use ObjectId in binding / $elemMatch queries */
 export function resolveRefObjectId(ref: PopulatedRef, fallbackId = ''): Types.ObjectId {
   if (ref && typeof ref === 'object' && '_id' in ref && ref._id) {
     return ref._id instanceof Types.ObjectId ? ref._id : new Types.ObjectId(String(ref._id));
@@ -31,16 +31,16 @@ export function resolveRefObjectId(ref: PopulatedRef, fallbackId = ''): Types.Ob
 }
 
 /**
- * 将 Mongoose Document 转换为普通对象
- * @param doc Mongoose Document 或普通对象
- * @returns 普通 JavaScript 对象
+ * Convert a Mongoose Document to a plain object
+ * @param doc Mongoose Document or plain object
+ * @returns Plain JavaScript object
  */
 export function toPlainObject<T>(doc: T | (Document & T)): T & {_id: string} {
   if (!doc) {
     return doc as T & {_id: string};
   }
   
-  // 检查是否是 Mongoose Document
+  // Check whether value is a Mongoose Document
   if (typeof (doc as any).toObject === 'function') {
     return (doc as any).toObject() as T & {_id: string};
   }
@@ -49,10 +49,10 @@ export function toPlainObject<T>(doc: T | (Document & T)): T & {_id: string} {
 }
 
 /**
- * 将 Mongoose Document 转换为普通对象并排除指定字段
- * @param doc Mongoose Document 或普通对象
- * @param excludeFields 要排除的字段名数组
- * @returns 排除指定字段后的普通对象
+ * Convert a Mongoose Document to a plain object omitting fields
+ * @param doc Mongoose Document or plain object
+ * @param excludeFields Field names to omit
+ * @returns Plain object without excluded fields
  */
 export function toPlainObjectWithoutFields<T extends Record<string, any>>(
   doc: T | (Document & T),

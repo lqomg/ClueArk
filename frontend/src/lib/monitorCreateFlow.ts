@@ -1,6 +1,6 @@
-/** 与后端 MonitorCreateStep 对齐（不含 done） */
+/** Aligned with backend MonitorCreateStep (excludes done) */
 
-/** 拿到 monitorId 后超过此时长仍未过 describe，则显示「稍后再看」 */
+/** After monitorId, if still before describe past this delay, show "check back later" */
 export const MONITOR_CREATE_LEAVE_ACTIONS_DELAY_MS = 8000;
 
 export const MONITOR_CREATE_STEPS = [
@@ -21,7 +21,7 @@ export type MonitorBaselineStatus = 'pending' | 'catching_up' | 'ready' | 'empty
 
 export type MonitorListLifecycle = 'creating' | 'ready' | 'failed';
 
-/** 进展空态文案：优先读冷启动 baselineStatus */
+/** Development empty-state copy: prefer cold-start baselineStatus */
 export type DevelopmentEmptyI18nKey =
   | 'monitors.baseline.pending'
   | 'monitors.baseline.empty'
@@ -52,18 +52,18 @@ export function developmentEmptyHintI18nKey(
   return 'monitors.developments.emptyHint';
 }
 
-/** 冷启动仍在按时间补齐历史进展（首批不是最新全貌） */
+/** Cold start still backfilling historical developments (first batch is not the full latest picture) */
 export function isBaselineCatchingUp(baselineStatus?: string | null): boolean {
   return baselineStatus === 'pending' || baselineStatus === 'catching_up' || baselineStatus === 'limited';
 }
 
-/** 标题/描述生成完成后的重阶段（索引、回填、bootstrap 等） */
+/** Heavy post-describe phase (indexing, backfill, bootstrap, etc.) */
 export function isPastDescribeStep(step: MonitorCreateStepId | string): boolean {
   if (step === 'done') return true;
   return monitorCreateStepIndex(step) > monitorCreateStepIndex('describe');
 }
 
-/** 监控列表/卡片上的生命周期态（与后端 createStatus 对齐） */
+/** Monitor list/card lifecycle (aligned with backend createStatus) */
 export function getMonitorListLifecycle(m: {
   createStatus?: string | null;
 }): MonitorListLifecycle {
@@ -98,7 +98,7 @@ export async function pollUntil<T>(
   return last;
 }
 
-/** 研判页是否因创建/bootstrap 未完成而阻塞主内容 */
+/** Whether intel page blocks main content until create/bootstrap finishes */
 export function isMonitorIntelBlocking(opts: {
   createStatus?: string | null;
   intelligenceReady?: boolean | null;
@@ -108,7 +108,7 @@ export function isMonitorIntelBlocking(opts: {
   return false;
 }
 
-/** 研判页是否仍需高频轮询（创建中 / 情报未就绪） */
+/** Whether intel page still needs aggressive polling (creating / intel not ready) */
 export function shouldPollMonitorIntel(opts: {
   createStatus?: string | null;
   intelligenceReady?: boolean | null;
@@ -120,7 +120,7 @@ const MONITOR_CREATE_ERROR_KEYS: Record<string, 'monitors.topicNotMeaningful' | 
   topic_not_meaningful: 'monitors.topicNotMeaningful',
 };
 
-/** 将后端 createError 码映射为前端 i18n 键 */
+/** Map backend createError codes to frontend i18n keys */
 export function mapMonitorCreateError(code: string | null | undefined): string {
   if (!code) return 'monitors.createFailed';
   const mapped = MONITOR_CREATE_ERROR_KEYS[code];

@@ -1,10 +1,10 @@
 import { Types } from 'mongoose';
 import { resolveEvidenceDisplayImageUrl } from './evidence-image-key.util';
 
-/** 将 source.avatarKey 解析为公开 URL；未配置对象存储时返回 null */
+/** Resolve source.avatarKey to public URL; null when object storage is not configured. */
 export type ResolveAvatarUrl = (key: string | null) => string | null;
 
-/** 将 evidence imageKey 解析为公开 URL；未配置对象存储时返回 null */
+/** Resolve evidence imageKey to public URL; null when object storage is not configured. */
 export type ResolveEvidenceImagePublicUrl = ((key: string) => string) | null;
 
 function publishedAtToIso(doc: Record<string, unknown>): string {
@@ -70,7 +70,7 @@ export function serializeFeedItem(
     title: doc.title as string,
     link: doc.link as string,
     summary: (doc.summary as string) ?? '',
-    /** 展示用：R2 公开链优先，否则原 imageUrl */
+    /** Display: prefer R2 public URL, else original imageUrl. */
     imageUrl,
     publishedAt: publishedAtToIso(doc),
     timePrecision: doc.timePrecision === 'day' ? 'day' : 'instant',

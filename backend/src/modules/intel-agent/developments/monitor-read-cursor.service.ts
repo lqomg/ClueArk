@@ -75,7 +75,7 @@ export class MonitorReadCursorService {
       .exec();
   }
 
-  /** 首页巡视：更新所有可读专题的 lastHomeVisitAt（不抬 lastReadAt） */
+  /** Home patrol: update lastHomeVisitAt for all readable monitors (do not bump lastReadAt) */
   async markHomeVisit(userId: string, monitorIds: string[], at = new Date()): Promise<void> {
     if (!Types.ObjectId.isValid(userId) || !monitorIds.length) return;
     const ops = monitorIds

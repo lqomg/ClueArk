@@ -1,4 +1,4 @@
-/** 3:2 封面画布（px） */
+/** 3:2 cover canvas (px) */
 export const MONITOR_COVER_WIDTH = 1200;
 export const MONITOR_COVER_HEIGHT = 800;
 

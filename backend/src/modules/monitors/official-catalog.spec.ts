@@ -186,18 +186,18 @@ describe('MonitorsService.listOfficialCatalog', () => {
     });
     expect(sort).toHaveBeenCalledWith({ displayOrder: 1, createdAt: -1 });
 
-    // 二次调用应命中 1h 缓存，不再打 Mongo find
+    // Second call should hit 1h cache, no Mongo find
     monitorModel.find.mockClear();
     const cached = await service.listOfficialCatalog(userId);
     expect(cached).toHaveLength(2);
     expect(monitorModel.find).not.toHaveBeenCalled();
 
-    // 不同访客时区仍命中同一 locale 桶
+    // Different visitor timezones still hit same locale bucket
     monitorModel.find.mockClear();
     await service.listOfficialCatalog(null, 'zh-CN');
     expect(monitorModel.find).not.toHaveBeenCalled();
 
-    // 访客：跳过订阅查询
+    // Guest: skip subscription query
     subscriptions.listByUser.mockClear();
     const guestRows = await service.listOfficialCatalog(null, 'zh-CN');
     expect(guestRows.every((r) => r.subscribed === false)).toBe(true);

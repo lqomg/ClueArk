@@ -29,25 +29,25 @@ export function sourceRoleLabel(key: string): string {
   return i18n.t(`monitor.sourceRole.${key}`, { defaultValue: key });
 }
 
-/** @deprecated 使用 alertReasonCodeLabel */
+/** @deprecated Use alertReasonCodeLabel */
 export const ALERT_REASON_CODE_LABELS: Record<string, string> = new Proxy(
   {},
   { get: (_t, prop: string) => alertReasonCodeLabel(prop) },
 );
 
-/** @deprecated 使用 gateReasonCodeLabel */
+/** @deprecated Use gateReasonCodeLabel */
 export const GATE_REASON_CODE_LABELS: Record<string, string> = new Proxy(
   {},
   { get: (_t, prop: string) => i18n.t(`monitor.gateReason.${prop}`, { defaultValue: prop }) },
 );
 
-/** @deprecated 使用 simPresetLabel */
+/** @deprecated Use simPresetLabel */
 export const SIM_PRESET_LABELS: Record<string, string> = new Proxy(
   {},
   { get: (_t, prop: string) => simPresetLabel(prop) },
 );
 
-/** @deprecated 使用 sourceRoleLabel */
+/** @deprecated Use sourceRoleLabel */
 export const SOURCE_ROLE_LABELS: Record<string, string> = new Proxy(
   {},
   { get: (_t, prop: string) => sourceRoleLabel(prop) },

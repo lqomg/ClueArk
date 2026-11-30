@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 
 const PAD_SUFFIX = '00000000';
 
-/** MongoDB ObjectId（24 hex）→ Qdrant 可接受的 UUID 点 ID（确定性映射）。 */
+/** MongoDB ObjectId (24 hex) → deterministic Qdrant UUID point id. */
 export function mongoIdToQdrantPointId(mongoId: string): string {
   const hex = mongoId.trim().toLowerCase();
   if (!Types.ObjectId.isValid(hex) || !/^[a-f0-9]{24}$/.test(hex)) {
@@ -12,7 +12,7 @@ export function mongoIdToQdrantPointId(mongoId: string): string {
   return `${padded.slice(0, 8)}-${padded.slice(8, 12)}-${padded.slice(12, 16)}-${padded.slice(16, 20)}-${padded.slice(20, 32)}`;
 }
 
-/** 从 Qdrant UUID 点 ID 还原 Mongo ObjectId（仅适用于本项目的 padding 规则）。 */
+/** Restore Mongo ObjectId from Qdrant UUID point id (project padding rule only). */
 export function qdrantPointIdToMongoId(pointId: string): string | null {
   const raw = String(pointId).replace(/-/g, '').toLowerCase();
   if (raw.length !== 32 || !raw.endsWith(PAD_SUFFIX)) return null;

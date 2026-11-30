@@ -144,7 +144,7 @@ export function GoogleSignInButton({
     }
 
     hiddenBtn.click();
-    // 若用户关闭弹窗未登录，GIS 不回调；短暂后恢复可点状态
+    // If user closes popup without login, GIS may not callback; re-enable button shortly
     window.setTimeout(() => setLoading(false), 1500);
   }, [ensureHiddenButton, loading, reportError, t]);
 

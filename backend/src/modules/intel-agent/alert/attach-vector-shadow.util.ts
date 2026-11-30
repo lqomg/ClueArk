@@ -1,14 +1,14 @@
 import { cosineSimilarity } from '../../feed-items/feed-similarity.util';
 
-/** 热路径挂卡向量 shadow：只打日志、不改决策。阈值按线上样本初定。 */
+/** Hot-path attach vector shadow: log only; does not change decisions. Thresholds from prod samples. */
 export const ATTACH_VECTOR_SHADOW = {
-  /** 与候选卡 timeline 的时间窗（小时） */
+  /** Time window (hours) vs candidate card timeline */
   windowHours: 48,
-  /** ≥ 此值记为 prefer（若 enforce 则倾向挂） */
+  /** ≥ this → log prefer (if enforce, bias attach) */
   preferMinCosine: 0.82,
-  /** [gray, prefer) 记为灰区 */
+  /** [gray, prefer) → gray band */
   grayMinCosine: 0.68,
-  /** 最多对比多少张目录卡的主证据向量 */
+  /** Max catalog cards to compare primary evidence vectors */
   candidateCap: 20,
 } as const;
 
@@ -39,7 +39,7 @@ export function classifyAttachVectorShadowBand(
 }
 
 /**
- * 在时间窗内找与 itemVec 最像的进展主证据；不改挂卡，只供 shadow 日志。
+ * Within time window, find development primary evidence most similar to itemVec; shadow logging only.
  */
 export function pickAttachVectorShadowHit(input: {
   itemVec: number[] | null | undefined;

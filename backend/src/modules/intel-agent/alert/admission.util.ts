@@ -31,9 +31,9 @@ export type AdmissionDecision =
   | { admitted: false; sourceRole: MonitorSourceRole; reason: string };
 
 /**
- * 实体硬撞开门的最低语义分（条目↔监控余弦）。
- * 低于此值的纯实体命中不再 admitted（仍可由 semantic_high / primary_authored 过线）。
- * reasonCode 记为 `entity_keyword_hit`（实体硬撞；不含 keywords）。
+ * Min semantic score (item↔monitor cosine) for entity hard-hit admission.
+ * Pure entity hits below this are not admitted (semantic_high / primary_authored may still pass).
+ * reasonCode is `entity_keyword_hit` (entity hard-hit; not keywords).
  */
 export const ENTITY_HIT_MIN_SEMANTIC = 0.28;
 
@@ -119,13 +119,13 @@ export type DecideAdmissionInput = {
   summary?: string;
   entities?: string[] | null;
   keywords?: string[] | null;
-  /** 向量库已给出的余弦。没有条目/监控向量时用来做语义高与实体地板判断。 */
+  /** Cosine from vector store; used for semantic_high and entity floor when item/monitor vectors missing. */
   precomputedSemanticScore?: number | null;
 };
 
 /**
- * 召回进场：语义高（minCosine）OR 实体硬撞（需语义分≥ENTITY_HIT_MIN_SEMANTIC）OR 主体源原创。
- * keywords 不再单独开门。不决定 wake/drop。
+ * Recall admission: semantic_high (minCosine) OR entity hard-hit (semantic≥ENTITY_HIT_MIN_SEMANTIC) OR primary-authored.
+ * Keywords alone no longer admit. Does not decide wake/drop.
  */
 export function decideAdmission(input: DecideAdmissionInput): AdmissionDecision {
   const cfg = normalizeMonitorJudge(input.judge);
@@ -149,7 +149,7 @@ export function decideAdmission(input: DecideAdmissionInput): AdmissionDecision 
   const reasons: AdmissionReason[] = [];
   let semanticScore: number | null = null;
 
-  // 1) primary subject feed：社交原发 / RSS·web 主源列表均优先进候选（写卡仍由 LLM 准则把关）
+  // 1) primary subject feed: social originals / RSS·web primaries prefer admission (card write still LLM-gated)
   if (sourceRole === MONITOR_SOURCE_ROLE.PrimarySubjectFeed) {
     const hasSocial = !!(input.socialMeta || input.socialSourceMissingMeta);
     if (hasSocial) {
@@ -170,12 +170,12 @@ export function decideAdmission(input: DecideAdmissionInput): AdmissionDecision 
         }
       }
     } else {
-      // RSS/web 主源（如 Product Hunt）：标题常无实体词、语义难贴混合专题向量，仍按主源过线
+      // RSS/web primary (e.g. Product Hunt): titles often lack entities; still admit as primary
       reasons.push('primary_authored');
     }
   }
 
-  // 2) semantic high — 唯一高阈值 = 监控 minCosine
+  // 2) semantic high — sole high threshold = monitor minCosine
   const high = normalizeMinCosine(input.minCosine);
   const itemVec = input.itemVec;
   const monitorVec = input.monitorVec;
@@ -191,7 +191,7 @@ export function decideAdmission(input: DecideAdmissionInput): AdmissionDecision 
     reasons.push('semantic_high');
   }
 
-  // 3) entity hard hit on title/quote — 仅 entities；且须达到语义地板（缺向量则不能靠实体过线）
+  // 3) entity hard hit on title/quote — entities only; needs semantic floor (no vectors → no entity-only pass)
   const hay = `${input.title}\n${quote}`;
   const entityHit = textHardHitsCoreEntities(hay, input.entities);
   if (

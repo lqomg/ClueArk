@@ -66,7 +66,7 @@ export const AUTHOR_DEVELOPMENT_SKIP_REASONS = [
 ] as const;
 export type AuthorDevelopmentSkipReason = (typeof AUTHOR_DEVELOPMENT_SKIP_REASONS)[number];
 
-/** 与 classify 的 too_short 阈值一致：可见正文短于该长度且无引用，不得进 author。 */
+/** Same too_short threshold as classify: visible body shorter with no quote → not author. */
 export const SOCIAL_TOO_SHORT_MAX_CHARS = 12;
 
 function visibleTextWithoutUrls(text: string): string {
@@ -77,7 +77,7 @@ function visibleTextWithoutUrls(text: string): string {
     .trim();
 }
 
-/** 一手过短且无引用正文、或引用推缺 quoted text：不得进 authorDevelopment。 */
+/** Primary too short with no quote body, or quote post missing quoted text → skip authorDevelopment. */
 export function resolveAuthorDevelopmentSkipReason(
   social:
     | Partial<Pick<FeedItemSocialMeta, 'postType' | 'quality' | 'quotedText' | 'authoredText'>>

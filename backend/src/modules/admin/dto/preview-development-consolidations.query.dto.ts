@@ -8,7 +8,7 @@ function toOptionalBoolean(value: unknown): boolean | undefined {
 }
 
 export class PreviewDevelopmentConsolidationsQueryDto {
-  /** 为 true 时对灰区对调用挂卡 LLM；默认只规划同簇 / 近重 */
+  /** When true, call attach LLM for gray pairs; default plans same-cluster / near-dup only */
   @IsOptional()
   @Transform(({ value }) => toOptionalBoolean(value))
   @IsBoolean()

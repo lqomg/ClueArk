@@ -4,7 +4,7 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
 export const FALLBACK_APP_LOCALE: SupportedLocale = 'en';
 
-/** LLM prompt 中的目标语言名称（提示词为中文，语言名用中文） */
+/** Target language names in LLM prompts (prompts are Chinese; language names stay Chinese) */
 export const LOCALE_OUTPUT_LABEL: Record<SupportedLocale, string> = {
   en: '英语',
   'zh-CN': '简体中文',
@@ -50,9 +50,9 @@ function countScripts(text: string): ScriptCounts {
 }
 
 /**
- * 启发式：正文是否已像目标语言（跳过空翻 / 译后验收 / 短文本缓存门禁共用）。
- * 短文本（scored < 8）偏宽松。中日韩比例忽略拉丁专有名词，避免
- * 「Google Gemini 与 DeepMind 模型…」这类译文因品牌英文占比过高被拒、无法落缓存。
+ * Heuristic: does body already look like target locale (skip empty translate / post-check / short-text cache gate).
+ * Short text (scored < 8) is lenient. CJK ratios ignore Latin proper nouns so
+ * translations like "Google Gemini and DeepMind models…" are not rejected from cache due to English brand share.
  */
 export function textLooksLikeLocale(text: string, locale: SupportedLocale): boolean {
   const s = text.trim();
@@ -63,12 +63,12 @@ export function textLooksLikeLocale(text: string, locale: SupportedLocale): bool
 
   switch (locale) {
     case 'zh-CN':
-      // 无汉字则不像中文；有汉字时用 CJK/亚洲文字比，不把 Google/API 等拉丁字母算进分母
+      // No Han → not Chinese; with Han use CJK ratio excluding Latin brands from denominator
       if (cjk === 0) return false;
       if (asian > 0) return kana === 0 && hangul / asian < 0.1 && cjk / asian >= 0.7;
       return false;
     case 'ja':
-      // 必须含假名：纯汉字文本更可能是中文
+      // Require kana: Han-only text is more likely Chinese
       return kana > 0 && asian > 0 && (cjk + kana) / asian >= 0.35;
     case 'ko':
       return hangul > 0 && asian > 0 && hangul / asian >= 0.35;
@@ -79,8 +79,8 @@ export function textLooksLikeLocale(text: string, locale: SupportedLocale): bool
 }
 
 /**
- * 落库 locale：优先采用请求语，但正文脚本不像该语时改用脚本检测，
- * 避免「标 zh-CN、写英文」导致读路径永久跳过翻译。
+ * Persisted locale: prefer request locale, but use script detection when body does not match,
+ * avoiding zh-CN label + English body permanently skipping translation on read path.
  */
 export function resolvePersistLocale(
   title: string,
@@ -101,8 +101,8 @@ export function resolvePersistLocale(
 }
 
 /**
- * 启发式检测规范文本自身语言（写入 developments.locale）。
- * 无法判断时回退 FALLBACK_APP_LOCALE（en）。
+ * Heuristic locale of canonical text (stored on developments.locale).
+ * Falls back to FALLBACK_APP_LOCALE (en) when unknown.
  */
 export function detectTextLocale(text: string): SupportedLocale {
   const s = text.trim();

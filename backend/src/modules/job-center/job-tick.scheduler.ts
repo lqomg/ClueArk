@@ -56,7 +56,7 @@ export class JobTickScheduler implements OnApplicationBootstrap {
     this.registerCronJob(CRON_PUSH_DELIVERY_REQUEUE, '*/2 * * * *', () =>
       this.runPushDeliveryRequeueCron(),
     );
-    // 每天 8 点清理超期任务审计记录
+    // Daily 08:00 purge expired job audit rows
     this.registerCronJob(CRON_JOB_HISTORY_CLEANUP, '0 8 * * *', () => this.runJobHistoryCleanupCron());
     void this.pushDeliveryRequeueTick('startup');
     void this.sourcePollTick('startup');

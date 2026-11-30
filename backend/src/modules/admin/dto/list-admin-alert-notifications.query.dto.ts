@@ -22,7 +22,7 @@ export class ListAdminAlertNotificationsQueryDto {
   @Max(100)
   pageSize?: number;
 
-  /** 标题 / 正文 / 监控标题关键词 */
+  /** Title / body / monitor title keywords */
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -36,7 +36,7 @@ export class ListAdminAlertNotificationsQueryDto {
   @IsMongoId()
   userId?: string;
 
-  /** read | unread；缺省不限 */
+  /** read | unread; omit for no filter */
   @IsOptional()
   @IsIn(['read', 'unread'])
   read?: 'read' | 'unread';

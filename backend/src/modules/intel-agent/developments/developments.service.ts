@@ -53,24 +53,24 @@ export type DevelopmentListItem = {
   evidenceItemIds: string[];
   clusterIds: string[];
   primaryEvidenceItemId: string | null;
-  /** 合并键（热路径软合并写回用；读 API 可选暴露） */
+  /** Merge key (hot-path soft merge write-back; optionally exposed on read APIs) */
   mergeScopeKey?: string;
-  /** 主证据所属信源展示名（读路径批量补全） */
+  /** Primary evidence source display name (read-path batch fill) */
   primarySourceDisplayName?: string;
-  /** 主证据所属信源头像 URL（读路径批量补全） */
+  /** Primary evidence source avatar URL (read-path batch fill) */
   primarySourceAvatarUrl?: string | null;
-  /** 主证据标题与原文链接（读路径批量补全；无主证据时缺省） */
+  /** Primary evidence title and original link (read-path batch fill; omitted when no primary) */
   primaryEvidence?: {
     feedItemId: string;
     title: string;
     link: string;
   } | null;
-  /** 证据配图（主证据优先，最多 3；读路径批量补全） */
+  /** Evidence images (primary preferred, max 3; read-path batch fill) */
   evidenceImages?: Array<{
     feedItemId: string;
     url: string;
   }>;
-  /** 证据涉及的去重信源（主信源在前，读路径批量补全） */
+  /** Deduped sources involved in evidence (primary first; read-path batch fill) */
   sourcePreviews?: Array<{
     sourceId: string;
     displayName: string;
@@ -88,9 +88,9 @@ export type DevelopmentListItem = {
   };
   occurredAt: string;
   timelineAt: string;
-  /** instant=有钟点；day=仅日历日 */
+  /** instant = with time of day; day = calendar day only */
   timePrecision: TimePrecision;
-  /** 最近一次实质更新；历史卡为 null */
+  /** Last substantive update; null for historical cards */
   lastMeaningfulAt: string | null;
   updates: DevelopmentUpdateBeat[];
   locale: string;
@@ -142,7 +142,7 @@ export type MergeDevelopmentInput = {
   occurredAt?: Date;
   timelineAt?: Date;
   timePrecision?: TimePrecision;
-  /** 新证据发稿时间；用于取更早 timeline / 是否替换 primary */
+  /** New evidence publish time; used for earlier timeline / whether to replace primary */
   evidencePublishedAt?: Date;
   recordMeaningfulUpdate?: boolean;
   meaningfulBeat?: { at: Date; feedItemId: Types.ObjectId | null; title: string };
@@ -171,7 +171,7 @@ export type AuthoredUpsertInput = {
   timePrecision?: TimePrecision;
   lastMeaningfulAt?: Date;
   locale?: string;
-  /** upsert_text 更新文案；evidence_only 只追加证据 */
+  /** upsert_text updates copy; evidence_only only appends evidence */
   mergeMode?: 'upsert_text' | 'evidence_only';
 };
 
@@ -256,7 +256,7 @@ export class DevelopmentsService {
             }))
             .filter((u) => Boolean(u.at))
         : [],
-      // 缺省勿填 zh-CN：会让英文正文在中文用户路径被误判为「已是目标语」
+      // Do not default to zh-CN: English body would be misjudged as "already target language" on Chinese user paths
       locale: String(row.locale ?? '').trim(),
       createdAt: row.createdAt ? toIso(row.createdAt) : null,
     };
@@ -522,7 +522,7 @@ export class DevelopmentsService {
     return updated ? this.serialize(updated) : null;
   }
 
-  /** 单次 LLM 撰写进展路径：同 mergeScopeKey 合并。 */
+  /** Single-LLM draft development path: merge by the same mergeScopeKey. */
   async upsertAuthoredByScope(input: AuthoredUpsertInput): Promise<AuthoredUpsertResult> {
     const mergeScopeKey = input.mergeScopeKey.trim().slice(0, 64);
     const existing = await this.findMergeCandidate(input.monitorId, mergeScopeKey);
@@ -638,7 +638,7 @@ export class DevelopmentsService {
     return byCluster ? this.serialize(byCluster as Record<string, unknown>) : null;
   }
 
-  /** 热路径编辑目录：按 timelineAt 新→旧，硬顶 catalogCap */
+  /** Hot-path edit catalog: timelineAt newest → oldest, hard cap catalogCap */
   async listForEditorCatalog(
     monitorId: string,
     limit = 120,
@@ -654,7 +654,7 @@ export class DevelopmentsService {
     return rows.map((r) => this.serialize(r as Record<string, unknown>));
   }
 
-  /** 冷启动结束后整窗 consolidate 扫描（时间升序） */
+  /** Whole-window consolidate scan after cold start completes (time ascending) */
   async listForConsolidate(monitorId: string, limit = 120): Promise<DevelopmentListItem[]> {
     if (!Types.ObjectId.isValid(monitorId)) return [];
     const cap = Math.min(Math.max(Math.floor(limit) || 120, 1), 300);
@@ -680,7 +680,7 @@ export class DevelopmentsService {
     return (res.deletedCount ?? 0) > 0;
   }
 
-  /** 回填结束后写第一版当前态：按时间取最近进展与证据 id。 */
+  /** After backfill, write first current state: pick recent development and evidence ids by time. */
   async listForBaselineRewrite(
     monitorId: string,
     limit = 20,
@@ -741,8 +741,8 @@ export class DevelopmentsService {
   }
 
   /**
-   * 轻量近期进展（衡 / prompt 用）：按 timelineAt 倒序，不做信源 hydrate。
-   * 不含完整证据图与 localization（调用方按需 localize title/summary）。
+   * Lightweight recent developments (Heng / prompt use): timelineAt descending; no source hydrate.
+   * Excludes full evidence images and localization (caller localizes title/summary as needed).
    */
   async listRecentForPrompt(
     monitorId: string,
@@ -923,9 +923,9 @@ export class DevelopmentsService {
   }
 
   /**
-   * 首页跨专题进展：与专题时间线一致，按活动戳倒序交叉
-   *（max(lastMeaningfulAt, occurredAt, timelineAt)）；游标为 activityAt + _id。
-   * 返回 limit+1 条供调用方判断 hasMore。不跑 hydrateLastMeaningfulAt。
+   * Home cross-monitor developments: same as monitor timeline — cross-sort by activity stamp descending
+   * (max(lastMeaningfulAt, occurredAt, timelineAt)); cursor is activityAt + _id.
+   * Returns limit+1 rows for caller hasMore. Does not run hydrateLastMeaningfulAt.
    */
   async listForUserHomeFeed(
     monitorIds: string[],
@@ -984,8 +984,8 @@ export class DevelopmentsService {
   }
 
   /**
-   * 每个监控一条最新进展（按 lastMeaningfulAt / timelineAt，与 list sort=updated 一致）。
-   * 一次聚合，供 GET /monitors?includePreview=1。
+   * One latest development per monitor (by lastMeaningfulAt / timelineAt, same as list sort=updated).
+   * Single aggregate for GET /monitors?includePreview=1.
    */
   async listLatestPerMonitor(
     monitorIds: string[],
@@ -1058,7 +1058,7 @@ export class DevelopmentsService {
     return row ? this.serialize(row as Record<string, unknown>) : null;
   }
 
-  /** 公开分享：仅凭 developmentId 读取（不鉴权，由分享落地编排）。 */
+  /** Public share: read by developmentId only (no auth; orchestrated by share landing). */
   async getById(developmentId: string): Promise<DevelopmentListItem | null> {
     if (!Types.ObjectId.isValid(developmentId)) return null;
     const row = await this.developmentModel
@@ -1071,7 +1071,7 @@ export class DevelopmentsService {
     return item;
   }
 
-  /** 公开分享：证据标题列表（无原文 / 无链接）。 */
+  /** Public share: evidence title list (no original text / no links). */
   async listFeedItemTitles(ids: string[], limit = 8): Promise<string[]> {
     if (!this.feedItemModel) return [];
     const max = Math.min(20, Math.max(1, Math.floor(limit) || 8));
@@ -1097,8 +1097,8 @@ export class DevelopmentsService {
   }
 
   /**
-   * 通知深链：优先走 Alert.developmentId（wake 时已写入，合并后仍指向 keeper），
-   * 再回退 developments.alertIds（热路径原先经常漏写）。
+   * Notification deep link: prefer Alert.developmentId (set on wake; still points to keeper after merge),
+   * then fall back to developments.alertIds (often missed on the hot path).
    */
   async findByAlertId(monitorId: string, alertId: string): Promise<DevelopmentListItem | null> {
     if (!Types.ObjectId.isValid(monitorId) || !Types.ObjectId.isValid(alertId)) {
@@ -1145,7 +1145,7 @@ export class DevelopmentsService {
       .exec();
   }
 
-  /** 时间窗内进展条数（按 timelineAt） */
+  /** Development count within the time window (by timelineAt) */
   async countInWindow(monitorId: string, recentHours: number): Promise<number> {
     if (!Types.ObjectId.isValid(monitorId) || !(recentHours > 0)) return 0;
     const filter: Record<string, unknown> = {
@@ -1156,8 +1156,8 @@ export class DevelopmentsService {
   }
 
   /**
-   * 早报：跨专题按 timelineAt 倒序拉窗内进展（与专题时间线主戳一致，非 home-feed activityAt）。
-   * `since` 一般为用户当地日 00:00 的 UTC 瞬时。硬上限避免一次扫爆。
+   * Morning report: cross-monitor developments in the window sorted by timelineAt descending (same primary stamp as monitor timeline, not home-feed activityAt).
+   * `since` is usually the UTC instant of the user's local day 00:00. Hard cap prevents one scan from blowing up.
    */
   async listForMorningBriefing(
     monitorIds: string[],
@@ -1187,7 +1187,7 @@ export class DevelopmentsService {
     return (found as Record<string, unknown>[]).map((r) => this.serialize(r));
   }
 
-  /** 专题全部进展条数（激活基线用） */
+  /** Total development count for the monitor (activate baseline) */
   async countForMonitor(monitorId: string): Promise<number> {
     if (!Types.ObjectId.isValid(monitorId)) return 0;
     return this.developmentModel
@@ -1195,7 +1195,7 @@ export class DevelopmentsService {
       .exec();
   }
 
-  /** 该 feedItem 是否已作为某进展证据（创建基线或先前 wake），用于避免二次写卡 */
+  /** Whether this feedItem is already development evidence (create baseline or prior wake), to avoid writing cards twice */
   async hasEvidenceItem(monitorId: string, feedItemId: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(monitorId) || !Types.ObjectId.isValid(feedItemId)) return false;
     const hit = await this.developmentModel
@@ -1219,7 +1219,7 @@ export class DevelopmentsService {
 
 
   /**
-   * 用户读路径：按主证据批量补信源名、头像与证据配图。不写回 Mongo。
+   * User read path: batch-fill source name, avatar, and evidence images from primary evidence. No Mongo writeback.
    */
   private async hydratePrimarySources(items: DevelopmentListItem[]): Promise<void> {
     if (!this.feedItemModel || !this.sourceModel || !items.length) return;
@@ -1291,8 +1291,8 @@ export class DevelopmentsService {
   }
 
   /**
-   * 用户读路径：库里没有 lastMeaningfulAt 时用 realtime Alert 的最晚 publishedAt 填响应。
-   * 不写回 Mongo。热路径 getOne / 编辑目录不走这里。
+   * User read path: when DB lacks lastMeaningfulAt, fill the response with the latest realtime Alert publishedAt.
+   * No Mongo writeback. Hot-path getOne / edit catalog does not use this.
    */
   private async hydrateLastMeaningfulAt(
     monitorId: string,

@@ -14,7 +14,7 @@ import { getAuthFormTone, type AuthFormTone } from './AuthBrandingLayout';
 
 type Props = {
   tone?: AuthFormTone;
-  /** 弹层内更紧凑，减少滚动 */
+  /** Tighter layout inside dialog to reduce scrolling */
   compact?: boolean;
   onAuthenticated: (data: AuthTokenResponse) => Promise<void> | void;
   onBackToLogin?: () => void;

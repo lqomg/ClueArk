@@ -3,7 +3,7 @@ import {
   type SupportedLocale,
 } from '../../common/utils/locale.utils';
 
-/** 字段撰写规则 + 正反例：按 locale 分支；流程规程仍单源中文。 */
+/** Field rules + examples per locale; procedural copy stays Chinese single-source. */
 function isCjkUiLocale(locale: SupportedLocale): boolean {
   return locale === 'zh-CN';
 }
@@ -65,7 +65,7 @@ function fewShotBlock(locale: SupportedLocale): string {
    - 若用户给了明确数值/等级门槛，criteriaPrompt「记」必须写出可核对条件，「丢」必须写出未达标的同类事件；不要把门槛只留在 title/description。`;
   }
 
-  // en / ja / ko：用英文样例锚定输出形态，避免中文 few-shot 带偏 title；正文语言仍服从 ${lang}
+  // en/ja/ko: English few-shot anchors shape; body still follows ${lang}
   return `8. Topic-definition few-shots by category (match this quality; do not copy literally). Examples are in English for structure—still write title/description/criteriaPrompt in the user's UI language when it is Japanese or Korean:
    [Person statements / remarks (trackMode=activity)]
    - Bad (forbidden): title="Trump"; entities=["Trump","Truth Social"]; primary bound to a Commentary/repost account.
@@ -90,8 +90,8 @@ function fewShotBlock(locale: SupportedLocale): string {
 }
 
 /**
- * 流程与 ask_user 决策：按 UI locale 出中/英文本。
- * 原则：讲清产品目标与问询预算，由模型判断该不该问；不用输入成熟度分档。
+ * Flow and ask_user decisions: Chinese/English text per UI locale.
+ * State product goals and question budget; model decides whether to ask—no input maturity tiers.
  */
 function workflowRules(locale: SupportedLocale, lang: string): string {
   if (isCjkUiLocale(locale)) {
@@ -181,7 +181,7 @@ function closingRules(locale: SupportedLocale, lang: string): string {
 10. If the system notes the linked topic was deleted: tell the user; do not call recommend_sources / bind_sources / organize_baseline / suggest_source to mutate that topic; do not auto-recreate. Only if the user explicitly asks to rebuild with the same intent, call upsert_monitor with recreate:true.`;
 }
 
-/** 衡系统提示：流程 / 字段规则 / 正反例均按 locale 分支（zh-CN 中文；en/ja/ko 英文骨架 + 目标语标签）。 */
+/** Heng system prompt: flow/field rules/examples per locale (zh-CN Chinese; en/ja/ko English skeleton + target tag). */
 export function buildHengSystemPrompt(locale: SupportedLocale): string {
   const lang = LOCALE_OUTPUT_LABEL[locale];
   return `${workflowRules(locale, lang)}

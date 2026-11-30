@@ -33,7 +33,7 @@ export async function listJobs(params: ListJobsParams): Promise<AdminJobListResp
   return data;
 }
 
-/** 信源当前未完成的首条任务（进行中优先） */
+/** First incomplete job for a source (active jobs preferred) */
 export async function getSourceActiveJob(sourceId: string): Promise<AdminJobRow | null> {
   const res = await listJobs({
     sourceId,

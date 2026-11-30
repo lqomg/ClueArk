@@ -89,7 +89,7 @@ export async function confirmPasswordReset(body: {
   return data;
 }
 
-/** 公开合规删号：邮箱 + 密码永久删除账号（无需登录态） */
+/** Public compliance delete: email + password permanently deletes account (no session) */
 export async function deleteAccountByCredentials(body: {
   email: string;
   password: string;

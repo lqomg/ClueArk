@@ -7,6 +7,6 @@ export interface MeResponse {
   username: string;
   timeZone: string;
   locale: WebSupportedLocale;
-  /** 是否已设置登录密码；手机号 / Google 等账号可能为 false */
+  /** Whether login password is set; phone/Google accounts may be false */
   hasPassword?: boolean;
 }

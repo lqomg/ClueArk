@@ -112,7 +112,7 @@ export class JobSchedulerService {
         durationMs: null,
       });
     } catch (e: unknown) {
-      // E11000: unique partial index on dedupeKey — 并发 enqueue 的另一个调用已先创建
+      // E11000: dedupeKey partial unique — concurrent enqueue won the race
       if ((e as { code?: number })?.code === 11000 && dedupeKey) {
         const existing = await this.jobModel
           .findOne({ dedupeKey, status: { $in: [...ACTIVE_JOB_STATUSES] } })
@@ -247,7 +247,7 @@ export class JobSchedulerService {
       trigger?: EnqueueInput['trigger'];
       developmentIds?: string[];
       recentLimit?: number;
-      /** 单条进展原文指纹；用于改写后绕过去重 */
+      /** Single development body fingerprint; bypass dedupe after rewrite */
       sourceHash?: string;
     },
   ): Promise<EnqueueResult> {
@@ -292,7 +292,7 @@ export class JobSchedulerService {
   }
 
   /**
-   * 监控软删：取消尚未执行的 monitor 级任务，并从 BullMQ 移除（active 任务由 handler 内 deletedAt 检查跳过）。
+   * Monitor soft-delete: cancel pending monitor jobs and remove from BullMQ (active jobs skip via deletedAt in handler).
    */
   async cancelPendingForMonitor(monitorId: string): Promise<{ cancelled: number; bullRemoved: number }> {
     if (!Types.ObjectId.isValid(monitorId)) {

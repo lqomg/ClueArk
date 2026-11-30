@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  /** 等宽字体（URL 等） */
+  /** Monospace (URLs, etc.) */
   mono?: boolean;
 }
 

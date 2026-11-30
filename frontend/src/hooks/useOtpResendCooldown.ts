@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { OTP_RESEND_COOLDOWN_SEC } from '@/pages/auth/constants';
 
-/** 发码成功后倒计时，与后端 60s 重发限制一致 */
+/** Countdown after send-code success; matches backend 60s resend limit */
 export function useOtpResendCooldown(defaultSeconds = OTP_RESEND_COOLDOWN_SEC) {
   const [remaining, setRemaining] = useState(0);
 

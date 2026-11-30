@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 
-/** 浅底用带深色底板的完整标；勿用 /clueark-mark.svg（奶油色透明底，白底上几乎看不见）。 */
+/** On light backgrounds use full mark with dark plate; avoid /clueark-mark.svg (cream transparent, invisible on white). */
 const BRAND_ICON = '/clueark-icon.svg';
 
 const variants = {

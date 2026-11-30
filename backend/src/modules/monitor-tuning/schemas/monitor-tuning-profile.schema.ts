@@ -3,7 +3,7 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type MonitorTuningProfileDocument = HydratedDocument<MonitorTuningProfile>;
 
-/** 运营侧监控调优：仅影响向量召回文本；进展/通知由 monitor.judge + authorDevelopment 负责 */
+/** Ops monitor tuning: vector recall text only; developments/notifications use judge + authorDevelopment */
 @Schema({ timestamps: true, collection: 'monitor_tuning_profiles' })
 export class MonitorTuningProfile {
   @Prop({ type: Types.ObjectId, ref: 'Monitor', required: true, unique: true, index: true })

@@ -44,9 +44,9 @@ export class FeedIncrementalClusterService {
   }
 
   /**
-   * 单条 pipeline：与近期候选比标题向量，写入 clusterId + simEmbedTitle。
-   * 新事件 clusterId = 自身 _id；并入已有簇时 clusterId = candidate.clusterId ?? candidate._id。
-   * Redis 分布式锁：多 worker 副本下串行化，避免拆簇。
+   * Single-item pipeline: compare title embedding to recent candidates; write clusterId + simEmbedTitle.
+   * New event clusterId = own _id; merged cluster uses candidate.clusterId ?? candidate._id.
+   * Redis lock serializes across workers to avoid cluster splits.
    */
   async resolveAndPersist(
     feedItemId: Types.ObjectId,
@@ -63,7 +63,7 @@ export class FeedIncrementalClusterService {
   }
 
   /**
-   * 批量增量聚类（基线微批嵌入专用）：单次加锁、单次查候选、内存顺序归簇（含同批内合并）、单次 bulkWrite 落库。
+   * Batch incremental clustering (baseline micro-batch embed): one lock, one candidate query, in-memory merge (in-batch), one bulkWrite.
    */
   async resolveBatchAndPersist(
     items: Array<{ feedItemId: Types.ObjectId; publishedAt: Date; titleVector: number[] }>,

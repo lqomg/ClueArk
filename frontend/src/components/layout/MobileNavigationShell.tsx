@@ -13,7 +13,7 @@ import { useGuestAuthDialogStore } from '@/stores/guestAuthDialogStore';
 import { useNotificationPopoverStore } from '@/stores/notificationPopoverStore';
 import { cn } from '@/lib/cn';
 
-/** 移动导航壳：顶栏 + 底栏 + 页面栈（与桌面共用业务 Outlet） */
+/** Mobile nav shell: top + bottom bar + stack (shared Outlet) */
 export function MobileNavigationShell() {
   const token = useAuthStore((s) => s.token);
   const clear = useAuthStore((s) => s.clear);

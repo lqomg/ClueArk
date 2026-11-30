@@ -1,7 +1,7 @@
 /**
- * 按证据 publishedAt + timePrecision 重算进展主戳，修复日精度 UTC 午夜污染。
+ * Recompute development primary timestamp from evidence publishedAt + timePrecision; fix day-precision UTC midnight pollution.
  *
- * 用法（backend 目录，需 MONGODB_URI / 本地 .env）：
+ * Usage (backend dir, MONGODB_URI / local .env):
  *   npx ts-node -r tsconfig-paths/register src/scripts/backfill-development-primary-at.ts [--dry-run] [--monitor=ID] [--limit=N]
  */
 import 'dotenv/config';
@@ -81,7 +81,7 @@ async function main() {
       const publishedAt = item.publishedAt instanceof Date ? item.publishedAt : null;
       if (!publishedAt || Number.isNaN(publishedAt.getTime())) continue;
       let precision = item.timePrecision === 'day' ? 'day' : 'instant';
-      // 存量：无 timePrecision 且为 UTC 午夜 → 按 day 处理，避免假钟点压过真实瞬时
+      // Legacy: missing timePrecision at UTC midnight → treat as day to avoid fake clock beating real instants
       if (item.timePrecision == null && isUtcMidnight(publishedAt)) {
         precision = 'day';
       }
@@ -107,7 +107,7 @@ async function main() {
       continue;
     }
 
-    // 仅当 lastMeaningfulAt 等于旧主戳（基线污染）时一并纠正
+    // Also fix when lastMeaningfulAt equals old primary ts (baseline pollution)
     const oldActivity =
       doc.lastMeaningfulAt instanceof Date && !Number.isNaN(doc.lastMeaningfulAt.getTime())
         ? doc.lastMeaningfulAt

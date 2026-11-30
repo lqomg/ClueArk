@@ -7,7 +7,7 @@ export type MonitorBoundSourceChip = {
   kind: SourceKind;
   openUrl: string;
   avatarUrl: string | null;
-  /** 画像摘要 / 社交 bio / 备注，供详情弹层展示 */
+  /** Profile summary / social bio / note for detail popover */
   description: string;
 };
 
@@ -49,7 +49,7 @@ function httpLink(raw: unknown): string {
   }
 }
 
-/** RSS 优先站点页，没有站点时才用订阅地址。 */
+/** RSS: prefer site page; fall back to feed URL when no site. */
 export function boundSourceChipOpenUrl(doc: ChipDoc): string {
   const kind = String(doc.kind ?? '');
   if (kind === SOURCE_KIND.RSS) {

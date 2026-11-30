@@ -1,4 +1,4 @@
-/** 展示用用户名与头像缩写（侧栏、个人中心等共用） */
+/** Display name and avatar initials (sidebar, profile, shared) */
 export interface UserDisplayFields {
   email?: string;
   phone?: string;
@@ -18,7 +18,7 @@ export function userDisplayName(user: UserDisplayFields): string {
 export function userInitials(user: UserDisplayFields): string {
   const name = user.username?.trim();
   if (name) {
-    // 纯数字 QQ 号等：取末两位，避免头像显示「14」这类无辨识缩写
+    // Numeric QQ-style ids: use last two digits; avoid meaningless initials like "14"
     if (/^\d+$/.test(name)) {
       return name.slice(-2);
     }

@@ -10,7 +10,7 @@ export const PUBLIC_MONITOR_CATEGORIES = [
 
 export type PublicMonitorCategory = (typeof PUBLIC_MONITOR_CATEGORIES)[number];
 
-/** 已下线枚举 → 新桶（读路径归一，避免存量文档炸展示） */
+/** Retired enum values → new bucket (normalize on read, avoid breaking legacy docs in UI) */
 const LEGACY_PUBLIC_MONITOR_CATEGORY_MAP: Record<string, PublicMonitorCategory> = {
   science: 'technology',
   lifestyle: 'other',

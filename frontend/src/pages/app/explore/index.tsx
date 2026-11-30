@@ -33,7 +33,7 @@ export function ExplorePage() {
     }
   }, [t]);
 
-  // token 变化（登录/退出）后重拉，刷新 subscribed 状态
+  // Refetch on token change (login/logout) for subscribed state
   useEffect(() => {
     void load();
   }, [load, token]);

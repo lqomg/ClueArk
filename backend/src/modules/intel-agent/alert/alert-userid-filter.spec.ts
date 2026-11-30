@@ -1,5 +1,5 @@
 /**
- * 回归：官方监控指标/列表必须按 userId 过滤，避免跨订阅者泄漏与 N 倍放大。
+ * Regression: official monitor metrics / list must filter by userId to avoid cross-subscriber leakage and N× amplification.
  */
 import { Types } from 'mongoose';
 import { AlertsService } from './alerts.service';

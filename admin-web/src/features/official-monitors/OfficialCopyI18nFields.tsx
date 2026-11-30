@@ -69,7 +69,7 @@ const EMPTY_COPY_I18N: Record<string, string> = {
   ko: '',
 };
 
-/** 写入预览结果前先清空四语槽，避免旧英文残留在未返回的字段上 */
+/** Clear all four locale slots before preview write to avoid stale English on missing fields */
 export function applyOfficialCopyI18nPreview(
   preview: OfficialCopyI18nFormValues,
 ): OfficialCopyI18nFormValues {
@@ -79,7 +79,7 @@ export function applyOfficialCopyI18nPreview(
   };
 }
 
-/** 前端简易预填：拉丁文为主 → en，否则 zh-CN */
+/** Simple client prefill: mostly Latin → en, otherwise zh-CN */
 export function seedOfficialCopyI18nClient(
   title: string,
   description: string,

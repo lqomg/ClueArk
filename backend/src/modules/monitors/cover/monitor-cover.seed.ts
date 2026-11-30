@@ -16,17 +16,17 @@ export const MONITOR_COVER_LAYOUT_IDS: readonly MonitorCoverLayoutId[] = [
   'brand_ember',
 ] as const;
 
-/** 一行视觉宽度预算（汉字≈1）；拉丁字母更窄，同等预算可排更长英文 */
+/** Per-line visual width budget (CJK ≈ 1); Latin narrower so same budget fits longer English */
 export const COVER_LINE_UNITS = 14;
 export const COVER_MAX_LINES = 2;
 
 export type CoverTitleLayout = {
   lines: string[];
-  /** 1 = 默认字号；过长标题自动降到 ~0.86 */
+  /** 1 = default size; long titles auto-scale to ~0.86 */
   fontScale: number;
 };
 
-/** 稳定 seed：同 monitorId+title → 同构图/色板 */
+/** Stable seed: same monitorId+title → same layout/palette */
 export function hashCoverSeed(monitorId: string, title: string): number {
   const digest = createHash('sha256')
     .update(`${monitorId}\0${title.trim()}`)
@@ -48,7 +48,7 @@ const RE_HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/
 const RE_FULLWIDTH = /[\uff01-\uff60\uffe0-\uffe6]/
 const RE_LATIN = /[A-Za-z\u00c0-\u024f]/
 
-/** 单字视觉宽度（相对汉字=1） */
+/** Single-character visual width (relative to CJK = 1) */
 export function coverCharUnit(ch: string): number {
   if (!ch) return 0;
   if (/\s/.test(ch)) return 0.35;
@@ -95,8 +95,8 @@ function truncateToUnits(text: string, maxUnits: number, ellipsis = false): stri
 }
 
 /**
- * 按视觉宽度折行（中/日/韩/英/混排同一套预算）。
- * 拉丁偏重时优先在空格处断行；CJK/谚文按字硬断。
+ * Wrap by visual width (CJK/JP/KR/EN/mixed share one budget).
+ * Latin-heavy: prefer breaks at spaces; CJK/Hangul hard-break per character.
  */
 export function wrapCoverTitle(
   title: string,
@@ -154,7 +154,7 @@ function wrapLatinWords(text: string, maxUnits: number, maxLines: number): strin
     if (measureCoverUnits(word) <= maxUnits) {
       current = word;
     } else {
-      // 超长单词硬切
+      // Hard-split overlong word
       if (lines.length >= maxLines - 1) {
         lines.push(truncateToUnits([word, ...words.slice(i + 1)].join(' '), maxUnits, true));
         return lines;
@@ -202,7 +202,7 @@ function wrapVisualChars(chars: string[], maxUnits: number, maxLines: number): s
       return lines.length ? lines : [truncateToUnits(chars.join(''), maxUnits, true)];
     }
 
-    // 软断：当前行末尾空白丢掉；若近期有空格则退回到空格
+    // Soft break: trim trailing space; rewind to last space when recent
     const joined = current.join('');
     const sp = joined.lastIndexOf(' ');
     if (sp > 0 && measureCoverUnits(joined.slice(0, sp)) >= maxUnits * 0.45) {
@@ -249,7 +249,7 @@ export function layoutCoverTitle(title: string): CoverTitleLayout {
   return { lines, fontScale: coverTitleFontScale(lines) };
 }
 
-/** 封面实体：去重、截断；水印用首个，底栏最多 3 个 */
+/** Cover entities: dedupe and truncate; watermark uses first, footer up to 3 */
 export function normalizeCoverEntities(entities: unknown, max = 3): string[] {
   if (!Array.isArray(entities)) return [];
   const seen = new Set<string>();
@@ -273,7 +273,7 @@ export function coverWatermarkText(entities: string[]): string {
 }
 
 export function scaledCoverFontSize(base: number, fontScale: number): number {
-  // 缩略展示约 0.1–0.15 倍画布；底线抬高以免标题在卡片上变成不可读的细线
+  // Thumbnail ~0.1–0.15 canvas scale; floor size so title stays readable on cards
   return Math.max(52, Math.round(base * fontScale));
 }
 

@@ -49,7 +49,7 @@ function normalizeMap(raw: unknown, maxLen: number): MonitorTitleI18nMap {
   return out;
 }
 
-/** 订阅者 locale → en → zh-CN → title 原文 */
+/** Subscriber locale → en → zh-CN → raw title */
 export function resolveMonitorTitleI18n(
   titleI18n: MonitorTitleI18nMap | null | undefined,
   localeRaw: string | null | undefined,
@@ -62,7 +62,7 @@ export function normalizeMonitorTitleI18n(raw: unknown): MonitorTitleI18nMap {
   return normalizeMap(raw, 200);
 }
 
-/** 订阅者 locale → en → zh-CN → description 原文 */
+/** Subscriber locale → en → zh-CN → raw description */
 export function resolveMonitorDescriptionI18n(
   descriptionI18n: MonitorDescriptionI18nMap | null | undefined,
   localeRaw: string | null | undefined,
@@ -76,7 +76,7 @@ export function normalizeMonitorDescriptionI18n(raw: unknown): MonitorDescriptio
 }
 
 /**
- * 官方文案槽是否需要补译：空，或非源语言槽却不像目标语言（英文残留也算缺失）。
+ * Whether an official copy slot needs translation: empty, or non-source locale but not target-like (English residue counts as missing).
  */
 export function copySlotNeedsTranslation(
   text: string | undefined,
@@ -86,12 +86,12 @@ export function copySlotNeedsTranslation(
   const v = text?.trim();
   if (!v) return true;
   if (locale === sourceLocale) return false;
-  // 日语槽里只有汉字、没有假名 → 与中文不可区分，按未译处理（短文本也适用）
+  // Japanese slot with kanji only, no kana → indistinguishable from zh-CN; treat as untranslated (short text too)
   if (locale === 'ja' && sourceLocale === 'zh-CN' && !/[぀-ヿ]/.test(v)) return true;
   return !textLooksLikeLocale(v, locale);
 }
 
-/** 将原文预填到检测出的 locale 槽位（运营 promote 表单初始值） */
+/** Seed detected locale slot with source text (ops promote form initial values) */
 export function seedMonitorCopyI18n(
   title: string,
   description: string,
@@ -106,7 +106,7 @@ export function seedMonitorCopyI18n(
   return { titleI18n, descriptionI18n };
 }
 
-/** promote / create 官方：zh-CN 标题与描述均须非空 */
+/** promote / create official: zh-CN title and description must both be non-empty */
 export function hasOfficialZhCnCopy(
   titleI18n: MonitorTitleI18nMap,
   descriptionI18n: MonitorDescriptionI18nMap,
@@ -114,7 +114,7 @@ export function hasOfficialZhCnCopy(
   return Boolean(titleI18n['zh-CN']?.trim() && descriptionI18n['zh-CN']?.trim());
 }
 
-/** canonical title：优先 en，否则 zh-CN，再否则任意非空 */
+/** Canonical title: prefer en, else zh-CN, else any non-empty */
 export function pickCanonicalTitle(titleI18n: MonitorTitleI18nMap, fallback: string): string {
   return resolveMonitorTitleI18n(titleI18n, 'en', fallback).slice(0, 200);
 }

@@ -46,9 +46,9 @@ export class DevelopmentsLocalizeJobService {
   }
 
   /**
-   * 官方进展新建/改写后：按产品支持语言入队预热（含精选发现流未订阅读者）。
-   * 仅由官方 wake 路径调用；非目标语言会由 developmentNeedsLocale 跳过。
-   * sourceHash 写入 dedupe，正文再改写时可入新任务而不被旧 active 任务挡住。
+   * After official development create/rewrite: enqueue warmup for each product-supported locale (including discovery-stream non-subscribers).
+   * Called only from the official wake path; non-target languages are skipped via developmentNeedsLocale.
+   * sourceHash in dedupe lets body rewrites enqueue a new task without being blocked by an old active task.
    */
   async enqueueForDevelopment(params: {
     monitorId: string;
@@ -66,7 +66,7 @@ export class DevelopmentsLocalizeJobService {
     });
   }
 
-  /** 新订阅：把该语言最近进展预热一遍 */
+  /** New subscription: warmup recent developments for that locale */
   async enqueueForSubscriber(monitorId: string, userId: string): Promise<void> {
     const locale = await this.userPreferences.getLocaleOrDefault(userId);
     await this.enqueueLocales(monitorId, [locale], {
@@ -76,8 +76,8 @@ export class DevelopmentsLocalizeJobService {
   }
 
   /**
-   * 读路径缓存未命中时：按浏览者语言异步补预热（首页 waitForLlm:false 后自愈）。
-   * 按进展逐条入队（带 sourceHash），避免同 monitor 批次互相去重挡住。
+   * On read-path cache miss: async warmup by viewer locale (self-heal after home waitForLlm:false).
+   * Enqueue per development (with sourceHash) so same-monitor batches do not dedupe-block each other.
    */
   async enqueueMissingForViewer(
     items: Array<{ id: string; monitorId: string; title: string; summary: string }>,
@@ -146,7 +146,7 @@ export class DevelopmentsLocalizeJobService {
       byLocale[locale] = { scanned: items.length, translated: n };
     }
 
-    // 翻译过程中正文又被改写：按最新文本重入队（带新 sourceHash，不会被本任务 dedupe 挡住）
+    // Body rewritten during translation: re-enqueue with latest text (new sourceHash; not blocked by this task's dedupe)
     const drifted = await this.requeueIfSourceDrifted(monitorId, ids, hashesAtStart, locales);
 
     return {
@@ -161,7 +161,7 @@ export class DevelopmentsLocalizeJobService {
   }
 
   /**
-   * 对比任务开始时的原文指纹与库内最新文本；有漂移则按最新正文再入队。
+   * Compare the body fingerprint at task start with the latest text in DB; on drift re-enqueue with the latest body.
    */
   private async requeueIfSourceDrifted(
     monitorId: string,
@@ -194,7 +194,7 @@ export class DevelopmentsLocalizeJobService {
     return requeued;
   }
 
-  /** 同一批进展的多目标语言合并为 1 个队列任务 */
+  /** Merge multiple target locales for the same development batch into one queue task */
   private async enqueueLocales(
     monitorId: string,
     locales: SupportedLocale[],

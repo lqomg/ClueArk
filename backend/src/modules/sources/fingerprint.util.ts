@@ -3,7 +3,7 @@ import { SOURCE_KIND, type SourceKind } from './source-kind';
 import type { SocialPlatform } from './social-platform';
 import { SOCIAL_PLATFORM } from './social-platform';
 
-/** URL 指纹：去 hash；去掉常见跟踪参数；host 小写。 */
+/** URL fingerprint: strip hash, common tracking params; lowercase host. */
 export function fingerprintUrlKey(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;

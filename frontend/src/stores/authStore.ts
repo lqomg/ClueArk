@@ -12,7 +12,7 @@ export interface AuthUser {
   username: string;
   timeZone: string;
   locale: WebSupportedLocale;
-  /** 后端 JWT 校验使用库中角色；普通用户为 user */
+  /** Backend JWT validates DB role; regular users are `user` */
   role?: UserRole;
 }
 

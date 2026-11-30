@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getLegalPrivacyPath } from '@/lib/legalUrls';
 
-/** 跳转到正式隐私政策文稿 */
+/** Redirect to official privacy policy document */
 export function LegalPrivacyPage() {
   const { i18n } = useTranslation();
 

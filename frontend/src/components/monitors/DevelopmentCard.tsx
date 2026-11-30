@@ -24,7 +24,7 @@ export type DevelopmentCardModel = {
   structuredFact?: Record<string, unknown> | null;
   severity?: string;
   timelineAt: string;
-  /** 最近实质活动；明显晚于 timelineAt 时主时间用它，故事起点降为「事态始于」 */
+  /** Latest substantive activity; when later than timelineAt, primary time uses it; story start becomes "started at"
   lastMeaningfulAt?: string | null;
   timePrecision?: 'instant' | 'day';
   evidenceCount?: number;
@@ -180,7 +180,7 @@ export function DevelopmentCard({
     ? `/app/topics/${encodeURIComponent(item.monitorId)}`
     : undefined;
 
-  /** 顶栏只留专题 / 时间 / 未读；信源下沉到来源区。时间与 App 一致：近窗相对 / ≥24h 绝对；有实质更新时主显活动戳 +「始于」 */
+  /** Header: topic/time/unread only; sources in source row. Time like app: relative in window / ≥24h absolute; activity stamp + "started" on substantive update */
   const metaRow = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-400">
       {item.monitorTitle ? (

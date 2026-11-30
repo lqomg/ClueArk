@@ -1,4 +1,4 @@
-/** 语义相关度：API 存 0～1，界面展示为 0～100 整数 */
+/** Semantic relevance: API stores 0–1; UI shows a 0–100 integer */
 
 export function relevanceToPercent(score: number): number {
   if (!Number.isFinite(score)) return 0;

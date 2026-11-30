@@ -22,7 +22,7 @@ type Props = {
   title: string;
   summary: string;
   timelineAt: string;
-  /** 最近实质更新；晚于主戳时展示「更新于」与「有更新」 */
+  /** Latest substantive update; show "updated" when later than primary stamp */
   lastMeaningfulAt?: string | null;
   showSubstantiveUpdate?: boolean;
   timePrecision?: 'instant' | 'day';
@@ -107,7 +107,7 @@ export function TopicChangeRow({
     showSubstantiveUpdate && lastMeaningfulAt
       ? formatDevelopmentListTime(lastMeaningfulAt, timeZone, 'instant')
       : null;
-  /** 有实质更新：主显活动戳（近窗相对 / ≥24h 绝对）；故事起点降为「始于 …」 */
+  /** Substantive update: primary activity time; story start becomes "started …" */
   const showUpdatePrimary = Boolean(updated?.display && lastMeaningfulAt);
   const startedLabel = started.display;
   const quote = quoteText(structuredFact, title);

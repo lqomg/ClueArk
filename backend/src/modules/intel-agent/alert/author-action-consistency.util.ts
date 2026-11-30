@@ -1,6 +1,6 @@
 /**
- * Author wake/drop 一致性：模型有时 action=wake，却把 drop 理由写进 title/summary/reason。
- * 热路径在入库前强制纠成 drop，避免脏进展卡。
+ * Author wake/drop consistency: the model sometimes sets action=wake but puts drop reasoning in title/summary/reason.
+ * Hot path forces drop before persist to avoid dirty development cards.
  */
 
 const DROP_RATIONALE_RES: RegExp[] = [
@@ -26,8 +26,8 @@ export function textLooksLikeDropRationale(...parts: Array<string | null | undef
 }
 
 /**
- * wake 但文案像 drop 理由 → 纠成 drop。
- * 返回纠正后的 action；未纠正则原样。
+ * wake but copy looks like drop reason → coerce to drop.
+ * Returns the corrected action; unchanged if not corrected.
  */
 export function coerceWakeDropConsistency(input: {
   action: 'wake' | 'drop';

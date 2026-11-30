@@ -3,7 +3,7 @@ import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-va
 
 export type HomeFeedTab = 'subscribed' | 'recommended';
 
-/** 上限仍为约 90 天；默认改为 30 天（30 * 24） */
+/** Cap remains ~90 days; default changed to 30 days (30 * 24) */
 export const HOME_FEED_RECENT_HOURS_MAX = 2160;
 export const HOME_FEED_RECENT_HOURS_DEFAULT = 720;
 export const HOME_FEED_PAGE_LIMIT_DEFAULT = 20;
@@ -17,7 +17,7 @@ export class HomeFeedQueryDto {
   @Max(HOME_FEED_RECENT_HOURS_MAX)
   recentHours?: number = HOME_FEED_RECENT_HOURS_DEFAULT;
 
-  /** subscribed = 自建+已订；recommended = 未订阅的官方进展（发现流） */
+  /** subscribed = self-built + subscribed; recommended = unsubscribed official developments (discovery stream) */
   @IsOptional()
   @IsIn(['subscribed', 'recommended'])
   tab?: HomeFeedTab = 'subscribed';
@@ -29,7 +29,7 @@ export class HomeFeedQueryDto {
   @Max(HOME_FEED_PAGE_LIMIT_MAX)
   limit?: number = HOME_FEED_PAGE_LIMIT_DEFAULT;
 
-  /** 上一页末条游标（opaque）；首屏不传 */
+  /** Opaque cursor of the last item on the previous page; omit on first screen */
   @IsOptional()
   @IsString()
   @MaxLength(256)

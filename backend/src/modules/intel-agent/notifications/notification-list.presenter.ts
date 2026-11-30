@@ -21,16 +21,16 @@ export type NotificationListItemDto = {
   createdAt: string | null;
   alertLabel: string;
   notificationKind: NotificationKind;
-  /** alert：created/updated；旧数据或缺省 null（前端按 created 展示） */
+  /** alert: created/updated; legacy/null defaults (UI shows created). */
   developmentEvent: DevelopmentEvent | null;
-  /** 触发告警的信源展示名 */
+  /** Source display name that triggered the alert */
   sourceDisplayName: string;
   sourceId: string | null;
   sourceAvatarUrl: string | null;
-  /** 关联进展（读路径从 Alert 补全；无则 null） */
+  /** Linked development (read path from Alert; null if none) */
   developmentId: string | null;
   authorScreenName: string;
-  /** 兼容审计字段；勿再据此分紧急度 */
+  /** Legacy audit field; do not derive urgency tier from this */
   reasonCode: AlertReasonCode | null;
   urgencyScore: number | null;
   urgencyVersion: string | null;

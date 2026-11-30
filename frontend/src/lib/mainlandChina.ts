@@ -1,4 +1,4 @@
-/** 设备会上报的中国大陆 IANA 时区（含已废弃别名）。不含香港、台北。 */
+/** Mainland China IANA time zones devices may report (incl. deprecated aliases). Excludes HK, Taipei. */
 const MAINLAND_CHINA_TIME_ZONES = new Set([
   'Asia/Shanghai',
   'Asia/Urumqi',
@@ -13,7 +13,7 @@ export function isMainlandChinaTimeZone(timeZone: string | null | undefined): bo
   return MAINLAND_CHINA_TIME_ZONES.has(tz);
 }
 
-/** 读原始设备时区；读不到返回 null，不回落到 Asia/Shanghai。 */
+/** Read raw device time zone; null if unreadable, no fallback to Asia/Shanghai. */
 export function readDeviceTimeZoneRaw(): string | null {
   try {
     if (typeof Intl === 'undefined' || typeof Intl.DateTimeFormat !== 'function') return null;
@@ -24,7 +24,7 @@ export function readDeviceTimeZoneRaw(): string | null {
   }
 }
 
-/** 无法读取时区时不当作大陆，避免把海外用户默认到手机号。 */
+/** When TZ unreadable, do not treat as mainland; avoids defaulting overseas users to phone login. */
 export function isLikelyMainlandChina(): boolean {
   return isMainlandChinaTimeZone(readDeviceTimeZoneRaw());
 }

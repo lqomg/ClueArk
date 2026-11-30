@@ -99,7 +99,7 @@ describe('web-list-accept.util', () => {
       title: `混合日期通知标题足够长 ${i}`,
       link: `https://example.com/n/${i}`,
       summary: '',
-      // 仅 2 条过去日，其余未来 → 仍不足 minGood 条可用发布时间
+      // Only 2 past dates, rest future → still below minGood valid publishedAt count
       publishedAt:
         i < 2 ? new Date('2026-10-01T00:00:00.000Z') : new Date('2027-06-01T00:00:00.000Z'),
     }));

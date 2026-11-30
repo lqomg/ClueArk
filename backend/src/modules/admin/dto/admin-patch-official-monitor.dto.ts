@@ -15,12 +15,12 @@ import { DescriptionI18nDto, TitleI18nDto } from './official-copy-i18n.dto';
 import { PUBLIC_MONITOR_CATEGORIES, type PublicMonitorCategory } from '../../monitors/public-monitor-category';
 
 export class AdminPatchOfficialMonitorDto {
-  /** true=暂停；false=恢复 */
+  /** true=pause; false=resume */
   @IsOptional()
   @IsBoolean()
   paused?: boolean;
 
-  /** 官方目录展示顺序，越小越靠前 */
+  /** Official catalog order; lower numbers first */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -54,7 +54,7 @@ export class AdminPatchOfficialMonitorDto {
   @MaxLength(4000)
   description?: string;
 
-  /** 封面公开 URL；空字符串可清空（回退无封面展示） */
+  /** Public cover URL; empty string clears (fallback no cover) */
   @IsOptional()
   @IsString()
   @MaxLength(2048)

@@ -13,7 +13,7 @@ import type { TFunction } from 'i18next';
 import { HengChatTranscript } from './HengChatTranscript';
 import { useHengConversation } from './useHengConversation';
 
-/** 示例：人物 / 技术 / 公司 / 政策；点击回填输入框 */
+/** Examples: person / tech / company / policy; click fills input
 type ExampleKey = 2 | 3 | 4 | 5;
 
 const EXAMPLES: ReadonlyArray<{
@@ -82,7 +82,7 @@ function LinkedTopicChip({
   );
 }
 
-/** 整页衡对话。没有会话时是居中的创作页；有会话时是记录加底栏回复。 */
+/** Full-page Heng chat. No session: centered compose; with session: transcript + bottom reply.
 export function HengPageConversation({ inputId }: { inputId: string }) {
   const {
     t,

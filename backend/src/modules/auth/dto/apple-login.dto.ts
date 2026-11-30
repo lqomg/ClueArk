@@ -6,7 +6,7 @@ export class AppleLoginDto {
   @MaxLength(8192)
   identityToken: string;
 
-  /** 仅首次授权时客户端可能拿到；token 无 email 且为新用户时作为兜底 */
+  /** Client may only receive on first authorization; fallback when token lacks email for new users */
   @IsOptional()
   @IsString()
   @MaxLength(320)

@@ -1,5 +1,5 @@
 export type FeedItemPayload = {
-  /** Mongo feed_items._id，检索结果映射回业务 ID */
+  /** Mongo feed_items._id; map search hits back to business IDs */
   feedItemId?: string;
   sourceId: string;
   publishedAt: number;
@@ -11,7 +11,7 @@ export type FeedItemPayload = {
 };
 
 export type MonitorPayload = {
-  /** Mongo monitors._id，检索结果映射回 business ID */
+  /** Mongo monitors._id; map search hits back to business IDs */
   monitorId?: string;
   userId: string;
   sourceIds: string[];
@@ -20,7 +20,7 @@ export type MonitorPayload = {
 };
 
 export type SourceProfilePayload = {
-  /** Mongo sources._id，检索结果映射回业务 ID */
+  /** Mongo sources._id; map search hits back to business IDs */
   sourceId?: string;
   kind: string;
   displayName: string;

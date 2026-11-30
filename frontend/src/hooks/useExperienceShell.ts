@@ -10,7 +10,7 @@ function matches(query: string, fallback: boolean): boolean {
   return window.matchMedia(query).matches;
 }
 
-/** 体验壳：桌面工作站 vs 移动导航（≥768） */
+/** Experience shell: desktop workspace vs mobile nav (≥768) */
 export function useExperienceShell(): 'desktop' | 'mobile' {
   const [desktop, setDesktop] = useState(() => matches(DESKTOP_QUERY, true));
 

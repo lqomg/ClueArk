@@ -81,7 +81,7 @@ describe('resolveWebListPublishedAt', () => {
   });
 
   it('returns null for future dates instead of capping to scrape time', () => {
-    // 政策截止日列常被误配成 publishedAt；不得压成 now
+    // Policy deadline column often mis-mapped as publishedAt; must not clamp to now
     expect(resolveWebListPublishedAt(new Date('2027-01-27T00:00:00.000Z'), now)).toBeNull();
   });
 });

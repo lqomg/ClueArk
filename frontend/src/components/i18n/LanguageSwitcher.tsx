@@ -18,7 +18,7 @@ const LOCALE_OPTIONS: ReadonlyArray<{ value: WebSupportedLocale; label: string }
 
 type Props = {
   className?: string;
-  /** 公开页切换不落工作台偏好；en/zh 走 SEO 路径 */
+  /** Public page switch does not persist workspace pref; en/zh use SEO paths
   variant?: 'public' | 'app';
 };
 
@@ -33,7 +33,7 @@ export function LanguageSwitcher({ className = '', variant = 'app' }: Props) {
       setPublicLangOverride(next);
       changeWebLanguage(next, { persist: false });
       const targetPath = publicHomePath(next === 'zh-CN' ? 'zh-CN' : 'en');
-      // 日韩暂无英文 SEO 首页承载；从 /zh-CN 切出时也回到 /
+      // ja/ko lack English SEO home; leaving /zh-CN also goes to /
       if (pathname !== targetPath) {
         navigate(`${targetPath}${hash || ''}`);
       }

@@ -1,4 +1,4 @@
-/** 读路径：老卡缺 lastMeaningfulAt 时用 Alert 时间兜底，不写库。 */
+/** Read path: backfill missing lastMeaningfulAt from Alert times; no DB write. */
 
 export function isoFromUnknown(value: unknown): string | null {
   if (value == null || value === '') return null;

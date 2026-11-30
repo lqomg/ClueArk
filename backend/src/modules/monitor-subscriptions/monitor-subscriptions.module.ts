@@ -8,8 +8,8 @@ import {
 import { MonitorSubscriptionsService } from './monitor-subscriptions.service';
 
 /**
- * 独立模块：auth / monitors / intel-agent / admin 按需 import。
- * 禁止反向依赖 monitors/auth 的业务服务，避免循环。
+ * Standalone module: auth / monitors / intel-agent / admin import as needed.
+ * Do not import monitors/auth business services backward—avoid cycles.
  */
 @Module({
   imports: [

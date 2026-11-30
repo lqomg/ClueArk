@@ -13,7 +13,7 @@ export class ReindexSourceProfilesDto {
   @Max(100)
   batchLimit?: number;
 
-  /** 默认 true：仅重建启用中的信源（选源召回主路径） */
+  /** Default true: rebuild enabled sources only (main recall path) */
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()

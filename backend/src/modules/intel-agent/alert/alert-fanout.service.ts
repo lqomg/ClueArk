@@ -25,7 +25,7 @@ import {
   resolveWakeNotifyPlan,
 } from './wake-notify-plan.util';
 
-/** 订阅者规模保护阈值（warn）；扩展异步 job 见 spec 4.2 */
+/** Subscriber scale protection threshold (warn); see spec 4.2 for async job extension */
 export const OFFICIAL_FANOUT_WARN_THRESHOLD = 500;
 
 export type OfficialFanoutWakeParams = {
@@ -53,9 +53,9 @@ export type OfficialFanoutWakeParams = {
   urgency: UrgencyScoreResult;
   recallOrigins?: string[];
   admissionOutcome?: 'admitted' | 'missed' | null;
-  /** historical_backfill：只落 canonical，不扇出订阅者 */
+  /** historical_backfill: canonical only, no subscriber fanout */
   fanoutSubscribers: boolean;
-  /** 进展新建 / 文案变化；按每个订阅者自己的开关决定是否推送 */
+  /** Development created / copy changed; push according to each subscriber's own toggle */
   created: boolean;
   textChanged: boolean;
 };
@@ -80,8 +80,8 @@ export class AlertFanoutService {
   }
 
   /**
-   * 官方监控 wake：canonical Alert + 可选订阅者扇出（locale 分组翻译 + 立即通知）。
-   * @returns alertsCreated = canonical 新建数 + 副本新建数（用于上游计数）
+   * Official monitor wake: canonical Alert + optional subscriber fanout (locale-grouped translation + immediate notification).
+   * @returns alertsCreated = canonical new count + replica new count (for upstream counting)
    */
   async fanoutWake(params: OfficialFanoutWakeParams): Promise<{ alertsCreated: number }> {
     const dedupeCluster =

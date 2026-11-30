@@ -8,7 +8,7 @@ import {
 import { JobTickScheduler } from './job-tick.scheduler';
 import { JobProcessorsService } from './job-processors.service';
 
-/** Worker 配置热刷新间隔（秒）；不进平台设置 */
+/** Worker config hot-reload interval (seconds); not in platform settings */
 export const WORKER_RELOAD_INTERVAL_SEC = 10;
 
 @Injectable()

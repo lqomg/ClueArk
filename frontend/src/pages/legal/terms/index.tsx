@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getLegalTermsPath } from '@/lib/legalUrls';
 
-/** 跳转到正式用户协议文稿 */
+/** Redirect to official terms document */
 export function LegalTermsPage() {
   const { i18n } = useTranslation();
 

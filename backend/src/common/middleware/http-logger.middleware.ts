@@ -15,16 +15,16 @@ export class HttpLoggerMiddleware implements NestMiddleware {
     const userAgent = req.get('user-agent') || '';
     const startTime = Date.now();
 
-    // 请求开始日志
+    // Log when the request starts
     this.logger.http(`⬆️  ${method} ${originalUrl} - ${ip}`);
 
-    // 响应完成时记录日志
+    // Log when the response completes
     res.on('finish', () => {
       const { statusCode } = res;
       const responseTime = Date.now() - startTime;
       const contentLength = res.get('content-length') || '-';
 
-      // 根据状态码选择日志级别
+      // Pick log level from HTTP status
       if (statusCode >= 500) {
         this.logger.error({
           message: `⬇️  ${method} ${originalUrl} ${statusCode} ${responseTime}ms - ${contentLength}`,

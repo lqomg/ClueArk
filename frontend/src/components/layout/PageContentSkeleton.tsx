@@ -6,7 +6,7 @@ function Bone({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded bg-neutral-100', className)} aria-hidden />;
 }
 
-/** 专题总览加载壳：保留返回与版心，避免主区整屏白闪 */
+/** Topic overview skeleton: keep back + max-width, avoid white flash
 export function TopicOverviewSkeleton({
   backTo = '/app/home',
   backLabel,
@@ -48,7 +48,7 @@ export function TopicOverviewSkeleton({
   );
 }
 
-/** 进展/证据阅读页加载壳：顶栏可点返回，正文脉冲占位 */
+/** Development/evidence read skeleton: back in header, body pulse
 export function TopicArticleSkeleton({
   backTo,
   backLabel,

@@ -1,4 +1,4 @@
-/** 工作区领域类型 */
+/** Workspace domain types */
 
 export type WorkspaceLayoutSnapshot = {
   navCollapsed: boolean;

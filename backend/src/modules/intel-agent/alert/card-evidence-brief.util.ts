@@ -29,8 +29,8 @@ function toIso(value: Date | string): string {
 }
 
 /**
- * 从卡上证据选出写作简报：primary 必留，其余按 publishedAt 新→旧，
- * 同一 sourceId 最多 1 条（primary 优先），排除当前新稿。
+ * Select writing brief from card evidence: primary required; remainder by publishedAt newest → oldest,
+ * at most one per sourceId (primary preferred), excluding the current new draft.
  */
 export function selectCardEvidenceBriefs(params: {
   evidenceItemIds: string[];

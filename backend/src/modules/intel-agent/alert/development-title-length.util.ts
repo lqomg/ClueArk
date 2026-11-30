@@ -1,8 +1,8 @@
 import type { SupportedLocale } from '../../../common/utils/locale.utils';
 
 /**
- * 进展 title 写作约束（authorDevelopment 与基线整理共用）。
- * Soft 目标按语言；硬上限仍由落库 slice / schema 兜底，prompt 禁止用省略号凑满。
+ * Development title writing constraints (shared by authorDevelopment and baseline consolidate).
+ * Soft target by language; hard cap still enforced by persist slice / schema; prompt forbids ellipsis padding.
  */
 export function developmentTitleLengthRule(locale: SupportedLocale): string {
   switch (locale) {

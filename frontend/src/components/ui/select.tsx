@@ -55,7 +55,7 @@ function emitChange(
 
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children' | 'size'> {
   children: ReactNode;
-  /** sm = 更矮，适合设置行；md 默认 */
+  /** sm = shorter for settings rows; md default */
   size?: 'sm' | 'md';
 }
 
@@ -297,7 +297,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   );
 });
 
-/** 兼容 `<option>` 子节点写法，由 Select 解析，不单独渲染 */
+/** Support `<option>` children parsed by Select, not rendered standalone */
 export function Option(_props: { value: string; children?: ReactNode; disabled?: boolean }) {
   return null as unknown as ReactElement;
 }

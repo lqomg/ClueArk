@@ -35,7 +35,7 @@ export type LocalizationContext = {
 
 type LocalizedPair = { title: string; summary: string };
 
-/** 批间并发上限：多批未命中时并行打 LLM，控制延迟与限流 */
+/** Inter-batch concurrency cap: parallel LLM on multi-batch misses to control latency and rate limits */
 const DEV_LOCALIZE_BATCH_CONCURRENCY = 2;
 
 export function hashDevelopmentSourceText(title: string, summary: string): string {
@@ -43,9 +43,9 @@ export function hashDevelopmentSourceText(title: string, summary: string): strin
 }
 
 /**
- * 入库 locale 是否声称与用户语言一致。
- * 注意：LLM 常忽略 locale 指令写成英文却仍标 zh-CN，故读路径不得仅凭此跳过翻译，
- * 必须再经 textLooksLikeLocale 核对正文脚本。
+ * Whether ingest locale claims to match the user's language.
+ * Note: LLMs often ignore locale, write English, and still tag zh-CN — the read path must not skip translation on this alone;
+ * must also verify body script via textLooksLikeLocale.
  */
 export function storedDevelopmentLocaleMatchesUser(
   storedRaw: string | null | undefined,
@@ -56,7 +56,7 @@ export function storedDevelopmentLocaleMatchesUser(
   return normalizeLocale(raw) === userLocale;
 }
 
-/** 正文脚本已像目标语言：可跳过翻译（与入库 locale 声明无关）。 */
+/** Body script already looks like the target language: may skip translation (independent of stored locale). */
 export function developmentTextLooksLocalized(
   title: string,
   summary: string,
@@ -131,7 +131,7 @@ export class DevelopmentsReadLocalizationService {
     for (const pair of pairs) {
       const srcTitle = String(pair.title ?? '').trim();
       const srcSummary = String(pair.summary ?? '').trim();
-      // 仅当正文脚本已像目标语言才跳过；勿轻信 stored locale（作者语 ≠ 实际成文语）
+      // Skip only when body script looks like target language; do not trust stored locale (author language ≠ actual draft language)
       if (developmentTextLooksLocalized(srcTitle, srcSummary, locale)) {
         out.set(pair.id, { title: srcTitle, summary: srcSummary });
         continue;
@@ -144,7 +144,7 @@ export class DevelopmentsReadLocalizationService {
       if (pair.cacheAsDevelopmentId && Types.ObjectId.isValid(pair.id)) {
         needCacheLookup.push({ ...pair, title: srcTitle, summary: srcSummary });
       } else {
-        // 无线程级持久缓存：直接进入 LLM 批
+        // No thread-local persistent cache: go straight to LLM batch
         needCacheLookup.push({
           ...pair,
           title: srcTitle,
@@ -182,7 +182,7 @@ export class DevelopmentsReadLocalizationService {
           locale,
         );
         if (completeness.ok === false) {
-          // 存量半截缓存视为未命中，触发重译；不直接展示残片
+          // Treat legacy half-cache as miss, trigger retranslate; do not show fragments
           this.logger.warn(
             `event=dev_localize_cache_incomplete developmentId=${pair.id} locale=${locale} reasons=${completeness.reasons.join(',')}`,
           );
@@ -267,7 +267,7 @@ export class DevelopmentsReadLocalizationService {
                   });
                 }
               } else {
-                // LLM 漏条或半截译文：回退原文，不写缓存
+                // LLM missed a row or returned half translation: fall back to original; do not write cache
                 if (translated) {
                   const bad = assessTranslationCompleteness(
                     { title: src.title, summary: src.summary },

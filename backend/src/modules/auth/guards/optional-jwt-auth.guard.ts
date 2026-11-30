@@ -3,8 +3,8 @@ import { AuthGuard } from '@nestjs/passport';
 import { LoggerService } from '../../logger';
 
 /**
- * 可选 JWT：无 Authorization 头时按 Guest 放行（req.user = null，不打 warn）；
- * 显式携带 Bearer 时仍走完整 JWT 校验，坏/过期 Token 返回 401。
+ * Optional JWT: no Authorization header → guest (req.user = null, no warn).
+ * Bearer present → full JWT validation; invalid/expired token → 401.
  */
 @Injectable()
 export class OptionalJwtAuthGuard extends AuthGuard('jwt') {

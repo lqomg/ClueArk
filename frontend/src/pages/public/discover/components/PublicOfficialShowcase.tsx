@@ -13,10 +13,10 @@ import type { OfficialCatalogItem } from '@/types/models';
 import { PUBLIC_CATEGORY_KEYS } from '../constants';
 
 const CARD_GAP_PX = 16;
-/** 持续轻推速度（px/s）；点左右钮时短暂暂停 */
+/** Continuous scroll speed (px/s); brief pause on arrow click */
 const AUTO_PX_PER_SEC = 18;
 
-/** 官网官方专题：1120 栏内单行慢滚（无拖拽） */
+/** Marketing official topics: single slow row in 1120 column (no drag) */
 export function PublicOfficialShowcase() {
   const { t, i18n } = useTranslation();
   const accountTz = useAuthStore((s) => s.user?.timeZone);
@@ -57,7 +57,7 @@ export function PublicOfficialShowcase() {
 
   useEffect(() => {
     let cancelled = false;
-    // 语言切换后需重拉：目录标题/描述/进展按 Accept-Language / x-lang 解析
+    // Refetch after language change; catalog copy via Accept-Language / x-lang
     setItems(null);
     void listOfficialCatalog()
       .then((rows) => {

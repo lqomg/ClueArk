@@ -1,4 +1,4 @@
-/** 衡联网 Search / Fetch（env HENG_WEB_*）；与 Chat LLM 凭证解耦。 */
+/** Heng web Search/Fetch (env HENG_WEB_*); decoupled from Chat LLM credentials. */
 
 export type HengWebSearchConfig = {
   enabled: boolean;
@@ -94,7 +94,7 @@ async function searchDeepSeek(
   }
 }
 
-/** 通用 Search（KeeEnable 等）：GET q/max_results 或 POST { query, max_results } */
+/** Generic Search (KeeEnable, etc.): GET q/max_results or POST { query, max_results } */
 async function searchGeneric(
   cfg: HengWebSearchConfig,
   query: string,
@@ -174,7 +174,7 @@ async function fetchDeepSeek(
   }
 }
 
-/** 通用 Fetch API：POST { url }，正文在 content/text/markdown */
+/** Generic Fetch API: POST { url }; body in content/text/markdown */
 async function fetchGenericApi(
   cfg: HengWebFetchConfig,
   pageUrl: string,
@@ -204,7 +204,7 @@ async function fetchGenericApi(
   }
 }
 
-/** 进程内直连（弱回退；反爬/JS 站不可靠） */
+/** In-process fetch (weak fallback; unreliable on anti-bot/JS sites) */
 export async function fetchPageDirect(pageUrl: string): Promise<HengWebFetchResult> {
   try {
     const res = await fetch(pageUrl, {
@@ -228,8 +228,8 @@ export async function fetchPageDirect(pageUrl: string): Promise<HengWebFetchResu
 }
 
 /**
- * Fetch：启用且配齐 endpoint/key → 远程厂商；否则进程内直连。
- * DeepSeek 路径按 URL 自动识别 `/tools/fetch`。
+ * Fetch: remote vendor when enabled with endpoint/key; otherwise in-process fetch.
+ * DeepSeek paths auto-detect `/tools/fetch` from URL.
  */
 export async function runHengWebFetch(
   cfg: HengWebFetchConfig,

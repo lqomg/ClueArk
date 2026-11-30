@@ -9,7 +9,7 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
-/** 在系统默认浏览器中打开 http(s) 链接；Web 端等价于 window.open。 */
+/** Open http(s) in system default browser; on web equivalent to window.open. */
 export async function openExternalUrl(url: string): Promise<boolean> {
   const trimmed = url.trim();
   if (!trimmed || !isHttpUrl(trimmed)) return false;
@@ -30,8 +30,8 @@ export async function openExternalUrl(url: string): Promise<boolean> {
 }
 
 /**
- * 桌面端拦截 WebView 内对外部 http(s) 链接的点击，改由系统浏览器打开。
- * 只 preventDefault，不 stopPropagation，以便锚点自身的 onClick 仍能执行。
+ * Desktop: intercept external http(s) clicks in WebView and open in system browser.
+ * preventDefault only, not stopPropagation, so anchor onClick still runs.
  */
 export function shouldInterceptExternalLink(anchor: HTMLAnchorElement): string | null {
   const href = anchor.getAttribute('href')?.trim();

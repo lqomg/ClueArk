@@ -40,7 +40,7 @@ export class HengSessionService {
     this.logger = loggerService.createLogger(HengSessionService.name);
   }
 
-  /** 属主自建，或已订阅的官方专题，可挂到衡会话。 */
+  /** Owned or subscribed official monitors may attach to a Heng session. */
   private async resolveLinkableMonitorId(
     userId: string,
     monitorIdRaw: string,
@@ -188,8 +188,8 @@ export class HengSessionService {
   }
 
   /**
-   * 创建衡会话。可选 monitorId：用于专题页「补源」入口，直接挂到已有属主专题。
-   * 若已有挂该专题的未删会话，复用最近一条（带消息优先）。
+   * Create a Heng session. Optional monitorId: bind-source entry on a monitor page, attach to an owned monitor.
+   * Reuse the latest non-deleted session for that monitor when one exists (prefer sessions with messages).
    */
   async create(userId: string, opts?: { monitorId?: string | null }) {
     const uid = new Types.ObjectId(userId);
@@ -249,7 +249,7 @@ export class HengSessionService {
     return this.serializeWithPreview(await this.findOwned(userId, sessionId));
   }
 
-  /** 软删会话；不级联删除关联专题 */
+  /** Soft-delete session; does not delete linked monitor */
   async softDelete(userId: string, sessionId: string): Promise<{ ok: true }> {
     const doc = await this.findOwned(userId, sessionId);
     doc.deletedAt = new Date();
@@ -285,7 +285,7 @@ export class HengSessionService {
 
   async *messageStream(userId: string, sessionId: string, text: string) {
     const doc = await this.findOwned(userId, sessionId);
-    // completed = 已建好专题；仍允许继续对话做调整（PRODUCT：创建/调整）
+    // completed = monitor created; conversation may continue for tweaks (create/adjust)
     if (doc.status === 'failed') {
       throw new ConflictException('heng_session_closed');
     }
@@ -293,7 +293,7 @@ export class HengSessionService {
       const updatedAtRaw = (doc as { updatedAt?: Date }).updatedAt;
       const updatedAt =
         updatedAtRaw instanceof Date ? updatedAtRaw.getTime() : 0;
-      // 进程崩溃可能留下脏标记；超过 15 分钟允许重试
+      // Crash may leave dirty flag; allow retry after 15 minutes
       if (Date.now() - updatedAt < 15 * 60 * 1000) {
         throw new ConflictException('heng_turn_in_progress');
       }
@@ -416,7 +416,7 @@ type HengMonitorPreview = {
   coverImageUrl: string;
   productStatus: string;
   baselineStatus: string;
-  /** 关联专题已软删；会话仍保留 monitorId */
+  /** Linked monitor soft-deleted; session keeps monitorId */
   deleted: boolean;
 };
 

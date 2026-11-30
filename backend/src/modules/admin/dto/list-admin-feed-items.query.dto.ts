@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsDateString, IsIn, IsInt, IsMongoId, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
-/** pending = 未嵌入（含未写入字段）；非字面入库态 */
+/** pending = not embedded (including missing field); not a literal ingest status */
 const PIPELINE_STATUSES = ['pending', 'embedded', 'matched', 'failed'] as const;
 
 export class ListAdminFeedItemsQueryDto {

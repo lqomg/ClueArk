@@ -29,7 +29,7 @@ import { TwidataTruthService } from './twidata-truth.service';
 import { TwidataXService } from './twidata-x.service';
 import { TwidataClient } from './twidata.client';
 
-/** 首扫 / 增量入库条数硬顶（与旧 crawler 上限对齐） */
+/** Hard cap on first-scan / incremental ingest rows (legacy crawler limit) */
 const SOCIAL_FIRST_FETCH_MAX = 50;
 const SOCIAL_INCREMENTAL_INGEST_MAX = 5;
 
@@ -102,7 +102,7 @@ export class SocialFetchService {
       sinceId,
       maxItems,
     });
-    // 增量 since_id 空结果正常；首扫 search 空则回退时间线
+    // Empty since_id on incremental is normal; empty search on first scan falls back to timeline
     if (!tweets.length && !sinceId) {
       this.logger.warn(
         `event=twidata_x_search_empty_fallback_timeline userId=${payload.userId} screen=${screenName}`,

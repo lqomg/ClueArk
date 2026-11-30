@@ -5,7 +5,7 @@ export const URGENCY_SCORE_VERSION = 'v4';
 
 export type UrgencyDisplayTier = 'high' | 'medium' | 'low';
 
-/** 写入 urgencyScore，对齐客户端 ≥0.75 高 / ≥0.45 中。 */
+/** Write urgencyScore aligned with client ≥0.75 high / ≥0.45 mid. */
 export const URGENCY_TIER_SCORE: Record<UrgencyDisplayTier, number> = {
   high: 0.85,
   medium: 0.6,
@@ -20,15 +20,15 @@ export type UrgencyScoreInputs = {
   minCosine: number;
   sourceRole: string;
   admissionReasons: readonly string[];
-  /** authorDevelopment.importance；缺省走中性档 */
+  /** authorDevelopment.importance; default neutral tier */
   importance: UrgencyImportance | null;
-  /** authorDevelopment.mergeMode；evidence_only 对 eventImpact 降权 */
+  /** authorDevelopment.mergeMode; evidence_only down-weights eventImpact */
   mergeMode: UrgencyMergeMode | null;
   llmFailed: boolean;
   notificationMode: 'realtime' | 'historical_backfill';
-  /** 是否新建进展卡片；缺省按合并处理 */
+  /** Whether a new development card was created; default treat as merge */
   created?: boolean;
-  /** 合并时进展文案是否变更；evidence_only 为 false */
+  /** On merge, whether development copy changed; evidence_only is false */
   textChanged?: boolean;
 };
 
@@ -53,8 +53,8 @@ const W_TIME = 0.1;
 const W_DIRECT = 0.05;
 
 /**
- * importance → eventImpact（仅写入 breakdown，供运营分析）。
- * v4 起展示档由 resolveUrgencyDisplayTier 决定，不再用加权和切高/中/低。
+ * importance → eventImpact (written to breakdown only for ops analysis).
+ * From v4 onward display tier comes from resolveUrgencyDisplayTier, not weighted-sum high/mid/low cuts.
  */
 const IMPORTANCE_EVENT_IMPACT: Record<UrgencyImportance, number> = {
   critical: 0.95,
@@ -64,7 +64,7 @@ const IMPORTANCE_EVENT_IMPACT: Record<UrgencyImportance, number> = {
 
 const MISSING_IMPORTANCE_IMPACT = 0.45;
 const LLM_FAILED_IMPACT = 0.35;
-/** 仅追加证据、无新文案时的 eventImpact 系数 */
+/** eventImpact coefficient when appending evidence only with no new copy */
 const EVIDENCE_ONLY_DAMPEN = 0.85;
 
 export function clamp01(n: number): number {
@@ -104,8 +104,8 @@ function sourceAuthority(sourceRole: string): number {
 }
 
 /**
- * 事件冲击：由 importance 驱动，不再依赖已退役的 isStateChange。
- * evidence_only 再乘降权，避免「只挂证据」与「新写进展」同分。
+ * Event impact: driven by importance, no longer the retired isStateChange flag.
+ * evidence_only applies a down-weight so "attach only" does not score like "new development".
  */
 function eventImpact(input: UrgencyScoreInputs): number {
   if (input.llmFailed) return LLM_FAILED_IMPACT;
@@ -138,8 +138,8 @@ export type UrgencyTierInputs = {
 };
 
 /**
- * 通知展示档：重要性 × 新建/增量；信源角色不参与。
- * 回填禁止高；LLM 失败为低；只挂证据为低（通常不推送）。
+ * Notification display tier: importance × new/delta; source role not involved.
+ * Backfill forbids high; LLM failure → low; evidence-only → low (usually no push).
  */
 export function resolveUrgencyDisplayTier(input: UrgencyTierInputs): UrgencyDisplayTier {
   if (input.llmFailed) return 'low';
@@ -170,7 +170,7 @@ function weightedBreakdown(input: UrgencyScoreInputs): UrgencyScoreBreakdown {
 }
 
 /**
- * 分析用加权和（0..1）。v4 告警展示请用 computeUrgencyScore。
+ * Analysis uses weighted sum (0..1). For v4 alert display use computeUrgencyScore.
  */
 export function computeWeightedUrgencyScore(input: UrgencyScoreInputs): number {
   const b = weightedBreakdown(input);
@@ -186,8 +186,8 @@ export function computeWeightedUrgencyScore(input: UrgencyScoreInputs): number {
 }
 
 /**
- * wake 告警紧急度：score 为展示档编码，breakdown 仍是五项分析。
- * 确定性纯函数；不调用 LLM。
+ * wake alert urgency: score is display-tier encoding; breakdown remains five-factor analysis.
+ * Deterministic pure function; does not call the LLM.
  */
 export function computeUrgencyScore(input: UrgencyScoreInputs): UrgencyScoreResult {
   const created = Boolean(input.created);

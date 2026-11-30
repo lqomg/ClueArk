@@ -1,5 +1,5 @@
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i;
-/** 拆开标签名，避免静态 HTML 检测器把本文件当 markup 误报 broken-image */
+/** Split tag name so static HTML linters do not treat this file as markup (broken-image). */
 const IMG = 'img';
 const IMG_SRC_RE = new RegExp(`<${IMG}\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>`, 'gi');
 const IMG_SRCSET_RE = new RegExp(`<${IMG}\\b[^>]*\\bsrcset=["']([^"']+)["'][^>]*>`, 'gi');
@@ -16,7 +16,7 @@ function asUrl(raw: unknown): string {
   return '';
 }
 
-/** 保留 HTML 字符串，供正文抽图；对象字段取常见文本槽 */
+/** Keep HTML string for body image extraction; object fields use common text slots. */
 function asHtmlChunk(raw: unknown): string {
   if (typeof raw === 'string') return raw;
   if (!raw || typeof raw !== 'object') return '';
@@ -90,7 +90,7 @@ function itemHtmlBlob(item: Record<string, unknown>): string {
     .join('\n');
 }
 
-/** 从 rss-parser item 取 enclosure / media / 正文 HTML 首图 */
+/** Pick first image from rss-parser item: enclosure / media / body HTML. */
 export function pickRssImageUrl(item: Record<string, unknown>): string {
   const enclosure = asUrl(item.enclosure);
   if (

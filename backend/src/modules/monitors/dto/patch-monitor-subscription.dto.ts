@@ -1,6 +1,6 @@
 import { IsBoolean, IsOptional } from 'class-validator';
 
-/** PATCH /monitors/:id/subscription — muted 与 pushOnDevelopmentUpdate 至少一项 */
+/** PATCH /monitors/:id/subscription — at least one of muted or pushOnDevelopmentUpdate */
 export class PatchMonitorSubscriptionDto {
   @IsOptional()
   @IsBoolean()

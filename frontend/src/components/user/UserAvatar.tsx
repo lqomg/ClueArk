@@ -26,7 +26,7 @@ type AnimalVariant = {
   feature: string;
 };
 
-/** 与 App 同步的低饱和扁平小动物；按 seed 固定分配。 */
+/** Low-sat flat animals synced with app; fixed per seed. */
 const VARIANTS: AnimalVariant[] = [
   { kind: 'cat', bg: '#E4DFD6', body: '#C9B8A6', accent: '#8A7360', feature: '#2A2A2A' },
   { kind: 'dog', bg: '#E8E0D4', body: '#D2B48C', accent: '#A67C52', feature: '#2A2A2A' },

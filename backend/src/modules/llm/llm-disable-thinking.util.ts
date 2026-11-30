@@ -1,7 +1,7 @@
 /**
- * 开思考时若供应商未设或设得过小，抬到此下限，避免 reasoning 占满输出。
- * DeepSeek Flash/Pro 官方 max 很大，但 reasoning 与最终答案共用 max_tokens；
- * 4096 对长 JSON（如 90 天基线聚类）极易在思考阶段被截断成空 content。
+ * When thinking is on, raise floor if provider max is low so reasoning does not fill output.
+ * DeepSeek Flash/Pro share max_tokens for reasoning and answer;
+ * 4096 truncates long JSON (e.g. 90-day baseline clustering) to empty content during thinking.
  */
 export const LLM_THINKING_MIN_MAX_TOKENS = 32768;
 
@@ -28,7 +28,7 @@ export function isDeepSeekOfficialHost(baseUrl: string | undefined): boolean {
   }
 }
 
-/** Chat Completions 上 DeepSeek 只认 json_object，json_schema 会 400。 */
+/** DeepSeek Chat Completions accepts json_object only; json_schema returns 400. */
 export function isDeepSeekJsonSchemaUnsupported(
   model: string | undefined,
   baseUrl?: string,
@@ -37,20 +37,20 @@ export function isDeepSeekJsonSchemaUnsupported(
   return normalizeModelId(model).startsWith('deepseek-');
 }
 
-/** TokenHub / 智谱 GLM、DeepSeek（含 flash/pro/v4）走 thinking；其余 OpenAI 兼容网关走 Qwen 开关。 */
+/** TokenHub / Zhipu GLM, DeepSeek (flash/pro/v4) use thinking; other OpenAI-compatible gateways use Qwen switches. */
 export function inferLlmThinkingDialect(
   model: string | undefined,
   baseUrl?: string,
 ): LlmThinkingDialect {
   const m = normalizeModelId(model);
   if (m.startsWith('glm-') || m.startsWith('glm_') || m.startsWith('glm.')) return 'glm';
-  // deepseek-flash / deepseek-v4-* / deepseek-ai/deepseek-v4-flash 等
+  // deepseek-flash / deepseek-v4-* / deepseek-ai/deepseek-v4-flash etc.
   if (m.startsWith('deepseek') || m.includes('/deepseek')) return 'deepseek';
   if (isDeepSeekOfficialHost(baseUrl)) return 'deepseek';
   return 'qwen';
 }
 
-/** GLM-5.3 默认思考且不支持 thinking.type=disabled。 */
+/** GLM-5.3 thinks by default and does not support thinking.type=disabled. */
 export function isGlmThinkingForcedOn(model: string | undefined): boolean {
   return /glm[-_.]?5\.3/.test(normalizeModelId(model));
 }
@@ -63,10 +63,10 @@ export function isThinkingActuallyEnabled(
 }
 
 /**
- * OpenAI 兼容网关的思考开关。
- * Qwen / vLLM / DashScope：enable_thinking + chat_template_kwargs。
- * GLM：TokenHub `thinking`；5.3 不可关闭，关思考请求改为 reasoning_effort=low。
- * DeepSeek V4：官方/TokenHub 同样用 `thinking`，默认可关。
+ * Thinking toggle for OpenAI-compatible gateways.
+ * Qwen / vLLM / DashScope: enable_thinking + chat_template_kwargs.
+ * GLM: TokenHub `thinking`; 5.3 cannot disable—low reasoning_effort instead.
+ * DeepSeek V4: official/TokenHub `thinking`, off by default.
  */
 export function buildThinkingRequestFields(
   enabled: boolean,
@@ -97,8 +97,8 @@ export function buildThinkingRequestFields(
 }
 
 /**
- * OpenAI 兼容网关（Qwen / vLLM / LM Studio / DashScope 等）上关闭思考模式，
- * 避免 reasoning 占满 max_tokens 导致 JSON 结构化输出不完整。
+ * Disable thinking on OpenAI-compatible gateways (Qwen / vLLM / LM Studio / DashScope, etc.)
+ * so reasoning does not consume max_tokens and break structured JSON output.
  */
 export function buildDisableThinkingFields(): Record<string, unknown> {
   return buildThinkingRequestFields(false);

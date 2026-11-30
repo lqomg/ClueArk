@@ -44,7 +44,7 @@ describe('textLooksLikeLocale', () => {
   });
 
   it('accepts Chinese titles dominated by Latin brand names', () => {
-    // 旧逻辑按含拉丁的 scored 比例会判 false，导致 plain-text 缓存永不落库、官方补译反复打 LLM
+    // Old Latin-ratio heuristic returned false; plain-text cache never saved; official backfill kept hitting LLM
     expect(
       textLooksLikeLocale('Google Gemini 与 DeepMind 模型、API 及弃用跟踪', 'zh-CN'),
     ).toBe(true);

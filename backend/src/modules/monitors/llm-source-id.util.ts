@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 
 const OBJECT_ID_HEX = /^[a-f0-9]{24}$/i;
 
-/** LLM 信源选择可能给 id 加 id_ 等前缀；归一化为 24 位 hex ObjectId，无效则 null。 */
+/** LLM source selection may prefix ids (e.g. id_); normalize to 24-char hex ObjectId or null. */
 export function normalizeLlmSourceObjectId(raw: unknown): string | null {
   let s = String(raw ?? '').trim();
   if (!s) return null;

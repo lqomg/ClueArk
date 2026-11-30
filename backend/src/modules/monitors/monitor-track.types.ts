@@ -1,4 +1,4 @@
-/** 专题内部追踪契约：决定什么算进展以及何时提醒。 */
+/** Internal monitor tracking contract: what counts as development and when to alert. */
 export const MONITOR_TRACK_MODES = ['state_change', 'activity', 'threshold'] as const;
 export type MonitorTrackMode = (typeof MONITOR_TRACK_MODES)[number];
 

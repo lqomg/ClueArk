@@ -1,4 +1,4 @@
-/** 监控是否已软删（含不存在） */
+/** Whether the monitor is soft-deleted (including missing doc) */
 export function isMonitorDeleted(
   doc: { deletedAt?: Date | null } | null | undefined,
 ): boolean {

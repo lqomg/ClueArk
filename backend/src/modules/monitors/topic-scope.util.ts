@@ -77,7 +77,7 @@ export function serializeTopicScopeForMatch(scope: MonitorTopicScope): {
   return { focusLine: focus, excludeLine: exclude, notesLine: notes };
 }
 
-/** Prompt 注入用：结构化主题边界块 */
+/** Structured topic-scope block for prompt injection */
 export function formatTopicScopeForPrompt(scope: MonitorTopicScope): string {
   const normalized = normalizeTopicScope(scope);
   const lines: string[] = [];

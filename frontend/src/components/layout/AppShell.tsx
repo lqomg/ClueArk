@@ -8,8 +8,8 @@ import { useCommandShortcuts } from '@/desktop/useCommandShortcuts';
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner';
 
 /**
- * 体验壳入口：按断点选择桌面工作站 / 移动导航。
- * 业务页面只输出面板内容，不自行判断壳层。
+ * Experience shell entry: desktop workspace vs mobile nav by breakpoint.
+ * Feature pages output panel content only; no shell detection.
  */
 export function AppShell() {
   const shell = useExperienceShell();

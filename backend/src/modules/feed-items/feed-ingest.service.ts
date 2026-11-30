@@ -3,7 +3,7 @@ import { formatJobError } from '../job-center/job-log.util';
 import { JobSchedulerService } from '../job-center/job-scheduler.service';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-/** rss-parser 为 CJS `export =`，default import 在未开 esModuleInterop 时会错解为 `.default` */
+/** rss-parser is CJS `export =`; default import resolves to `.default` without esModuleInterop. */
 import Parser = require('rss-parser');
 import { SOURCE_KIND } from '../sources/source-kind';
 import { Source, SourceDocument } from '../sources/schemas/source.schema';
@@ -30,7 +30,7 @@ const FETCH_TIMEOUT_MS = 10_000;
 const MAX_ITEMS_PER_FEED = 200;
 const MAX_WEB_ITEMS_PER_SOURCE = 80;
 
-/** 部分站点对非浏览器 UA 返回 HTML，导致 rss-parser 解析失败 */
+/** Some sites return HTML for non-browser UA, breaking rss-parser. */
 const RSS_FETCH_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -185,8 +185,8 @@ export class FeedIngestService {
   }
 
   /**
-   * 衡 suggest：不写库，仅统计「按正式 ingest 规则可入库」的条目数。
-   * 用于先验通再 create，避免失败软删尸骸。
+   * Heng suggest: no DB write; count items that would pass formal ingest rules.
+   * Preflight before create to avoid failed soft-delete tombstones.
    */
   async probeRssFeedItemCount(feedUrl: string): Promise<number> {
     const xml = await fetchRssXml(feedUrl);
@@ -206,7 +206,7 @@ export class FeedIngestService {
     return count;
   }
 
-  /** 返回本次 bulkWrite 中 upsert 的新文档数近似（matched+upsert）；此处统计 modified + upserted */
+  /** Approximate new docs from bulkWrite upserts; here counts modified + upserted */
   async ingestOneSource(
     sourceId: Types.ObjectId,
     feedUrl: string,
@@ -334,7 +334,7 @@ export class FeedIngestService {
       const title = ingestTitleFromString(item.title);
       const summary = ingestSummaryFromString(item.summary);
       if (!title || !summary) continue;
-      // list：禁止用抓取时刻冒充发布时间（否则历史窗失效，旧公告变「今日进展」）
+      // list: never fake publishedAt with fetch time (breaks history window; old notices become today's development)
       const published =
         mode === 'list'
           ? resolveWebListPublishedAt(item.publishedAt, now)
@@ -418,7 +418,7 @@ export class FeedIngestService {
       if (!itemKey || !linkResolved) continue;
 
       const title = ingestTitleFromRssField(it.title);
-      // 勿优先 contentSnippet：PH Atom 等会丢掉产品 tagline，只剩 Discussion|Link
+      // Do not prefer contentSnippet: PH Atom drops tagline, leaves Discussion|Link
       const summary = ingestSummaryFromString(pickRssSummaryFieldText(it));
       if (!title || !summary) continue;
 

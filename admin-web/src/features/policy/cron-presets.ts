@@ -21,7 +21,7 @@ export function getReconcileCronPresets(): Array<{ value: string; label: string 
   }));
 }
 
-/** @deprecated 使用 getReconcileCronPresets() */
+/** @deprecated Use getReconcileCronPresets() */
 export const RECONCILE_CRON_PRESETS = RECONCILE_CRON_PRESET_DEFS.map((p) => ({
   value: p.value,
   get label() {

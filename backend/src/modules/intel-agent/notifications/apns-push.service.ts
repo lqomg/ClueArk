@@ -98,7 +98,7 @@ export class ApnsPushService {
         try {
           await this.devicesService.markTokenInvalid(target._id, errText.slice(0, 200));
         } catch {
-          /* 标记失败不影响主流程 */
+          /* Mark failure does not affect the main flow */
         }
       }
       return { sent: false, error: errText };
@@ -106,7 +106,7 @@ export class ApnsPushService {
   }
 }
 
-/** APNs device token：去除空格与尖括号，统一小写 hex。 */
+/** APNs device token: strip spaces and angle brackets; normalize to lowercase hex. */
 export function normalizeApnsDeviceToken(raw: string): string {
   const trimmed = raw.trim().replace(/[<>\s]/g, '');
   if (!trimmed || !/^[0-9a-fA-F]+$/.test(trimmed)) return '';

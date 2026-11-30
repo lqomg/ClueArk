@@ -6,7 +6,7 @@ export type NotificationDocument = HydratedDocument<Notification>;
 export const NOTIFICATION_KINDS = ['alert'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
-/** 进展类铃铛：新建卡 vs 旧卡文案更新（缺省按 created） */
+/** Development inbox: new card vs old-card copy update (default created). */
 export const DEVELOPMENT_EVENTS = ['created', 'updated'] as const;
 export type DevelopmentEvent = (typeof DEVELOPMENT_EVENTS)[number];
 export const NOTIFICATION_DELIVERY_STATUSES = [
@@ -40,16 +40,16 @@ export class Notification {
   @Prop({ type: Types.ObjectId, ref: 'FeedItem', default: null, index: true })
   clusterId: Types.ObjectId | null;
 
-  /** 通常为监控标题 */
+  /** Usually monitor title */
   @Prop({ required: true, trim: true, maxlength: 300 })
   title: string;
 
-  /** 证据原文截断（推送正文） */
+  /** Truncated evidence quote (push body) */
   @Prop({ default: '', trim: true, maxlength: 2000 })
   body: string;
 
   /**
-   * 优先存触发条目的 http(s) 原文 URL；无外链时回退站内路径（客户端勿当「原文」展示）。
+   * Prefer trigger item http(s) article URL; fallback in-app path when no external link (clients: not "article").
    */
   @Prop({ required: true, trim: true, maxlength: 2048 })
   link: string;
@@ -66,7 +66,7 @@ export class Notification {
   notificationKind: NotificationKind;
 
   /**
-   * alert 类：created=新开进展卡；updated=旧卡文案首次进铃铛或刷新。
+   * alert kind: created=new development card; updated=old card copy first in inbox or refresh.
    */
   @Prop({
     type: String,
@@ -80,8 +80,8 @@ export class Notification {
   readAt: Date | null;
 
   /**
-   * inbox = 只建铃铛、不系统推送（补投不得捞起）；
-   * pending/sending/failed 才进入 send_push。
+   * inbox = inbox row only, no system push (retries must not pick up);
+   * pending/sending/failed enter send_push.
    */
   @Prop({
     type: String,
@@ -101,8 +101,8 @@ export class Notification {
   lastError: string;
 
   /**
-   * 邮件通道：idle=未请求；pending/sending/delivered/failed/skipped
-   * 与系统推送 deliveryStatus 独立。
+   * Email channel: idle=not requested; pending/sending/delivered/failed/skipped
+   * Independent of system push deliveryStatus.
    */
   @Prop({
     type: String,

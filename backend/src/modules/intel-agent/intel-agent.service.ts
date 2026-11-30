@@ -30,7 +30,7 @@ export class IntelAgentService {
     this.logger = loggerService.createLogger(IntelAgentService.name);
   }
 
-  /** 消费 item.ready → 绑定信源召回 + admission+judge（同步） */
+  /** Consume item.ready → bound-source recall + admission+judge (sync). */
   async processItemReady(payload: ItemReadyPayload, parentJobId?: string): Promise<void> {
     const { feedItemId, sourceId, clusterId } = payload;
     this.logger.debug(`event=intel_item_ready feedItemId=${feedItemId} sourceId=${sourceId}`);
@@ -62,7 +62,7 @@ export class IntelAgentService {
         feedItemId,
         sourceId,
         clusterId,
-        // reindex catch-up 会显式传 historical_backfill；缺省 realtime，再由 evaluate 按入库时间裁定
+        // reindex catch-up passes historical_backfill explicitly; default realtime; evaluate resolves from ingest time
         notificationMode: payload.notificationMode ?? 'realtime',
         feedItem: item,
         itemVec: vec,
@@ -106,7 +106,7 @@ export class IntelAgentService {
   }
 
   /**
-   * reindex 后补跑历史条目：对绑定信源近期条目跑 admission+judge（historical_backfill，不推送）。
+   * After reindex: rerun historical items on bound sources through admission+judge (historical_backfill, no push).
    */
   async rematchHistoricalItemsForMonitor(
     monitorId: string,
@@ -153,7 +153,7 @@ export class IntelAgentService {
       .filter((id) => Types.ObjectId.isValid(id))
       .map((id) => new Types.ObjectId(id));
 
-    // 主源优先：先评 primary_subject_feed，再评其余绑定源
+    // Primary sources first: evaluate primary_subject_feed, then other bound sources
     const primaryIdSet = new Set(
       ((monitor as { sourceBindings?: Array<{ sourceId?: unknown; role?: string }> }).sourceBindings ?? [])
         .filter((b) => String(b.role ?? '') === 'primary_subject_feed')
@@ -165,7 +165,7 @@ export class IntelAgentService {
       ...sourceObjectIds.filter((id) => !primaryIdSet.has(String(id))),
     ];
 
-    // 按源均分名额，避免 IT之家等高产 reference 挤掉 Product Hunt 等主源近窗条目
+    // Even per-source quota so high-volume reference feeds do not crowd primary near-window items
     const perSource = Math.max(
       20,
       Math.min(120, Math.floor(cap / Math.max(orderedSourceOids.length, 1))),

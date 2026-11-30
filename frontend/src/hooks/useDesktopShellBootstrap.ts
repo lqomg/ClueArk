@@ -5,8 +5,8 @@ import { isPublicLandingPath } from '@/lib/publicLandingPath';
 import { useAuthStore } from '@/stores/authStore';
 
 /**
- * 桌面壳层启动：默认注册开机自启；从安全存储恢复登录态并连接通知。
- * 静默进托盘由 Rust 在 `--autostart` 启动参数时处理。
+ * Desktop shell bootstrap: default autostart; restore auth from secure storage and connect notifications.
+ * Silent tray handled in Rust when launched with `--autostart`.
  */
 export function useDesktopShellBootstrap(): void {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ export function useDesktopShellBootstrap(): void {
 
         const token = useAuthStore.getState().token;
         if (token) {
-          // 安全存储恢复后：若仍停在官网落地路径，进工作台（覆盖仅 secure 有会话的冷启动）
+          // After secure restore: if still on marketing landing path, go to workspace (secure-only session cold start)
           if (restored && isPublicLandingPath(window.location.pathname)) {
             navigate('/app/home', { replace: true });
           }
@@ -35,7 +35,7 @@ export function useDesktopShellBootstrap(): void {
           await notificationRuntime.start();
         }
       } catch {
-        /* 桌面桥接不可用时忽略 */
+        /* Ignore when desktop bridge unavailable */
       }
     })();
 

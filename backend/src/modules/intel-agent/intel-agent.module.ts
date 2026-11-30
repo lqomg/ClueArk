@@ -8,7 +8,7 @@ import { AlertModule } from './alert/alert.module';
 
 import { DevelopmentsModule } from './developments/developments.module';
 
-/** 情报层入口模块：消费 item.ready → admission + judge */
+/** Intel layer entry module: consumes item.ready → admission + judge. */
 @Module({
   imports: [
     MongooseModule.forFeature([

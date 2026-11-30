@@ -1,7 +1,7 @@
 import { IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
-/** 官方监控多语言标题 */
+/** Official monitor localized titles */
 export class TitleI18nDto {
   @IsOptional() @IsString() @MaxLength(200) en?: string;
   @IsOptional() @IsString() @MaxLength(200) 'zh-CN'?: string;
@@ -9,7 +9,7 @@ export class TitleI18nDto {
   @IsOptional() @IsString() @MaxLength(200) ko?: string;
 }
 
-/** 官方监控多语言描述 */
+/** Official monitor localized descriptions */
 export class DescriptionI18nDto {
   @IsOptional() @IsString() @MaxLength(4000) en?: string;
   @IsOptional() @IsString() @MaxLength(4000) 'zh-CN'?: string;

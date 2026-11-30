@@ -79,9 +79,9 @@ export class Job {
 export const JobSchema = SchemaFactory.createForClass(Job);
 
 JobSchema.index({ type: 1, status: 1, createdAt: -1 });
-/** 运营后台任务日志默认按 createdAt 倒序翻页；stats / 清理按时间窗扫描 */
+/** Admin job log pages by createdAt desc; stats/cleanup scan time windows */
 JobSchema.index({ createdAt: -1 });
-/** type 筛选 + createdAt 排序（无 status 时避免走 type+status 复合后二次 SORT） */
+/** Filter by type + sort createdAt (avoids extra SORT on type+status compound when status omitted) */
 JobSchema.index({ type: 1, createdAt: -1 });
 JobSchema.index(
   { dedupeKey: 1 },

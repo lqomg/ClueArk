@@ -1,8 +1,8 @@
 const MAX_REDIRECTS = 5;
-/** 默认直连探测超时；suggest 等路径可通过 opts.timeoutMs 拉长 */
+/** Default direct probe timeout; suggest etc. can extend via opts.timeoutMs. */
 const TIMEOUT_MS = 3000;
 
-/** RSS 等最终必走 GET 拉取的场景用 get_only；其余 URL 仍优先 HEAD 省流量 */
+/** get_only when GET is required (RSS, etc.); otherwise prefer HEAD to save bandwidth. */
 export type UrlReachProbeMode = 'head_then_get' | 'get_only';
 
 export type UrlReachabilityResult = {

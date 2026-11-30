@@ -173,9 +173,9 @@ export function TopicPageHeader({
     : '';
   const coverUrl = monitor.coverImageUrl?.trim() ?? '';
   const needsSubscribe = Boolean(monitor.isOfficial) && !monitor.subscribedAt;
-  // 他人的非官方专题：只读，不展示属主菜单，引导用衡建同类话题
+  // Others' non-official topic: read-only, no owner menu, prompt Heng for similar
   const isForeignTopic = !monitor.isOfficial && monitor.isOwner === false;
-  /** 自建属主，或已关注的官方专题：可进衡问近况 */
+  /** Owner or subscribed official topic: can ask Heng for status */
   const showAskHeng = Boolean(monitor.isOwner || monitor.subscribedAt);
 
   const onShare = () => {
@@ -260,7 +260,7 @@ export function TopicPageHeader({
 
   return (
     <section className="pt-6">
-      {/* 与移动端一致：封面 + 操作在上，标题全宽在下，避免横图挤在标题旁 */}
+      {/* Match mobile: cover + actions top, full-width title below */}
       <div className="flex items-start justify-between gap-4">
         <TopicCoverThumb coverUrl={coverUrl} title={monitor.title} />
         <div className="flex items-center gap-1.5 pt-0.5">

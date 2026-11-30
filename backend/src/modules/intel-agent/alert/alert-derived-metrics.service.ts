@@ -39,7 +39,7 @@ export class AlertDerivedMetricsService {
     monitorId: string,
     periodStartMs: number,
     periodEndMs: number,
-    /** 官方监控指标用属主 userId（canonical）；省略则不过滤 */
+    /** Canonical owner userId for official monitor metrics; omit to skip filtering */
     userId?: string | null,
   ): Promise<Array<Record<string, unknown>>> {
     if (!Types.ObjectId.isValid(monitorId)) return [];
@@ -60,7 +60,7 @@ export class AlertDerivedMetricsService {
       .exec() as Promise<Array<Record<string, unknown>>>;
   }
 
-  /** 时间窗内进展条数（按 timelineAt）；与 DevelopmentsService.countInWindow 语义对齐 */
+  /** Development count within the time window (by timelineAt); aligned with DevelopmentsService.countInWindow semantics */
   async countDevelopmentsInWindow(monitorId: string, recentHours: number): Promise<number> {
     if (!Types.ObjectId.isValid(monitorId) || !(recentHours > 0)) return 0;
     const nowMs = Date.now();
@@ -89,8 +89,8 @@ export class AlertDerivedMetricsService {
   }
 
   /**
-   * 时间窗内最新进展时刻（按 monitorId，不按 userId）。
-   * 官方提升后属主侧可能无 Alert，进展仍可作为 lastActivityAt 安全网。
+   * Latest development moment within the time window (by monitorId, not by userId).
+   * The owner side may have no Alert after official promotion; developments can still serve as a lastActivityAt safety net.
    */
   async latestDevelopmentActivityMs(
     monitorId: string,
@@ -124,7 +124,7 @@ export class AlertDerivedMetricsService {
     _boundSourceCount: number,
     nowMs: number,
     developmentCount = 0,
-    /** 属主 Alert 为空时回退（如官方提升后的 developments.timelineAt） */
+    /** Fallback when the owner Alert is empty (e.g. developments.timelineAt after official promotion) */
     activityFallbackMs = 0,
   ): AlertSnapshotMetrics {
     const totalInWindow = alerts.length;
@@ -217,7 +217,7 @@ export class AlertDerivedMetricsService {
       if (scored.length) return { scored, minSim };
     }
 
-    // 无 Alert 时回退到近窗 developments 主证据（冷启动基线进展）
+    // Fallback to recent-window developments as primary evidence when there is no Alert (cold start baseline development)
     const fromDev = await this.collectDevelopmentEvidenceScored(
       monitorId,
       periodStartMs,
@@ -227,7 +227,7 @@ export class AlertDerivedMetricsService {
     return { scored: fromDev, minSim };
   }
 
-  /** Brief / 空 Alert 窗口：用 developments 的证据条目充当 scored 行 */
+  /** Brief / empty Alert window: use development evidence entries as scored rows */
   async collectDevelopmentEvidenceScored(
     monitorId: string,
     periodStartMs: number,

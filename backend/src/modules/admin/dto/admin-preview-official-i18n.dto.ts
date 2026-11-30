@@ -2,7 +2,7 @@ import { IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class
 import { Type } from 'class-transformer';
 import { DescriptionI18nDto, TitleI18nDto } from './official-copy-i18n.dto';
 
-/** 运营一键补译官方标题/描述（不落库） */
+/** Admin one-click translate official title/description (no persist) */
 export class AdminPreviewOfficialI18nDto {
   @IsString()
   @MaxLength(200)

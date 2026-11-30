@@ -47,11 +47,11 @@ export type CreateAlertNotificationParams = {
   monitorTitle: string;
   feedItemId: string | null;
   clusterId: string | null;
-  /** 缺省 true：其它调用方保持立刻推送；热路径显式传入 */
+  /** Default true: other callers push immediately; hot path passes explicitly */
   enqueuePush?: boolean;
-  /** 缺省 false：专题邮件通道 opt-in */
+  /** Default false: monitor email channel is opt-in */
   enqueueEmail?: boolean;
-  /** 新开进展 / 旧卡更新；缺省 created */
+  /** New development / old card update; default created */
   developmentEvent?: 'created' | 'updated';
 };
 
@@ -150,7 +150,7 @@ export class NotificationsService {
     }
   }
 
-  /** 用户后来打开「进展更新也推送」时，把只进铃铛的文档升为可推送。 */
+  /** When the user later enables "push development updates too", promote bell-only documents to pushable. */
   private async promoteInboxToPending(
     notificationId: string,
     deliveryStatus: string | undefined,
@@ -165,8 +165,8 @@ export class NotificationsService {
   }
 
   /**
-   * worker 定时补投尚未成功的推送。
-   * 任务去重键仍由 JobSchedulerService 负责，避免与正常创建路径双投。
+   * Worker periodically retries push for deliveries not yet successful.
+   * Job dedupe key remains JobSchedulerService's responsibility to avoid double enqueue with the normal create path.
    */
   async requeueRecoverablePushDeliveries(limit = 100): Promise<number> {
     const cap = Math.min(200, Math.max(1, Math.floor(limit)));
@@ -228,7 +228,7 @@ export class NotificationsService {
     return enqueued;
   }
 
-  /** 旧通知 link 常为站内路径；读路径按 feedItemId 回填外链（不写库，避免热路径写放大） */
+  /** Legacy notification links are often in-site paths; read path backfills external links by feedItemId (no DB write — avoids hot-path write amplification) */
   private async resolveExternalLinks(
     items: NotificationListItemDto[],
   ): Promise<NotificationListItemDto[]> {
@@ -260,7 +260,7 @@ export class NotificationsService {
     });
   }
 
-  /** 批量挂载告警侧信源 / 原因 / 头像，避免列表 N+1 */
+  /** Batch-attach alert-side source / reason / avatar to avoid N+1 on lists */
   private async loadAlertEnrichment(
     alertIds: Types.ObjectId[],
   ): Promise<Map<string, NotificationAlertEnrichment>> {
@@ -404,8 +404,8 @@ export class NotificationsService {
   }
 
   /**
-   * 已有铃铛：刷新标题/摘要并再入队推送（不插第二条）。
-   * 用于「进展更新时也推送」且 Alert 已 notified。
+   * Existing bell: refresh title/summary and re-enqueue push (no second row).
+   * For "push when development updates too" when Alert is already notified.
    */
   async refreshFromAlertAndPush(
     params: RefreshAlertNotificationParams,
@@ -610,7 +610,7 @@ export class NotificationsService {
     return { ok: true };
   }
 
-  /** 监控软删时级联清理关联通知 */
+  /** Cascade-clean related notifications on monitor soft delete */
   async deleteByMonitorId(monitorId: string): Promise<number> {
     if (!Types.ObjectId.isValid(monitorId)) return 0;
     const res = await this.notificationModel

@@ -79,7 +79,7 @@ export class VectorStoreService implements OnModuleInit {
     return mongoIdToQdrantPointId(mongoId);
   }
 
-  /** 启动时已 ensure；热路径仅校验维度，避免每次 getCollections RTT */
+  /** Ensured at startup; hot path only checks dimensions to avoid getCollections RTT */
   private assertVectorSize(vector: number[]): void {
     if (vector.length !== this.embeddingDimensions) {
       throw new Error(
@@ -285,7 +285,7 @@ export class VectorStoreService implements OnModuleInit {
     }
   }
 
-  /** 批量拉取 feed 向量（冷启动近邻折叠等）；缺失 id 不入 map */
+  /** Batch fetch feed vectors (cold start neighbor fold, etc.); omit missing ids from map */
   async getFeedItemVectors(feedItemIds: string[]): Promise<Map<string, number[]>> {
     const out = new Map<string, number[]>();
     if (!this.client || !this.ready || feedItemIds.length === 0) return out;
@@ -320,7 +320,7 @@ export class VectorStoreService implements OnModuleInit {
     return out;
   }
 
-  /** 批量拉取监控向量（item_ready 热路径）；缺失 id 不入 map */
+  /** Batch fetch monitor vectors (item_ready hot path); omit missing ids */
   async getMonitorVectors(monitorIds: string[]): Promise<Map<string, number[]>> {
     const out = new Map<string, number[]>();
     if (!this.client || !this.ready || monitorIds.length === 0) return out;
@@ -356,7 +356,7 @@ export class VectorStoreService implements OnModuleInit {
   }
 
   /**
-   * 批量探测 feed 点是否已在 Qdrant（不拉向量，供冷启动向量就绪计数）。
+   * Batch-check whether feed points exist in Qdrant (no vector fetch; cold start vector readiness counts).
    */
   async findExistingFeedItemIds(feedItemIds: string[]): Promise<Set<string>> {
     const out = new Set<string>();
@@ -421,8 +421,8 @@ export class VectorStoreService implements OnModuleInit {
   }
 
   /**
-   * 监控向量 → 时间窗内相关条目（仅用于「创建/按需选源」的行为发现，非热路径）。
-   * 返回的 payload 含 sourceId/clusterId 供上层按信源聚合。
+   * Monitor vector → related items in a time window (create/on-demand source discovery only; not hot path).
+   * Payload includes sourceId/clusterId for upstream source aggregation.
    */
   async searchFeedItemsByMonitorVectorGlobal(
     monitorVector: number[],
@@ -441,7 +441,7 @@ export class VectorStoreService implements OnModuleInit {
   }
 
   /**
-   * 监控向量 → 绑定信源 + 时间窗内相关 Top-N（bootstrap 证据池；非热路径）。
+   * Monitor vector → bound sources + related Top-N in window (bootstrap evidence pool; not hot path).
    */
   async searchFeedItemsByMonitorVectorBound(
     monitorVector: number[],

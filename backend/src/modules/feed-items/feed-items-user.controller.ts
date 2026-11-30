@@ -6,7 +6,7 @@ import { FeedItemTranslationService } from './feed-item-translation.service';
 import { FeedItemUserService } from './feed-item-user.service';
 import { GetFeedItemQueryDto } from './dto/get-feed-item.query.dto';
 
-/** 用户按需翻译条目（物化缓存，禁止 ingest/embed 路径调用） */
+/** On-demand user translation (materialized cache; do not call from ingest/embed paths). */
 @Controller('feed-items')
 @UseGuards(OptionalJwtAuthGuard)
 export class FeedItemsUserController {

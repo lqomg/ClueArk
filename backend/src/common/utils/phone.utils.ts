@@ -1,4 +1,4 @@
-/** 中国大陆手机号：1 开头 11 位，库内只存数字。 */
+/** Mainland China mobile: leading 1, 11 digits; store digits only. */
 
 const CN_MOBILE_RE = /^1[3-9]\d{9}$/;
 

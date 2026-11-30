@@ -1,13 +1,13 @@
 /**
- * rss-parser / xml2js 常将带 HTML 的字段解析为对象（如 Fierce Biotech 的 title 内嵌 <a>）。
- * 入库前统一提取为纯文本或 URL 字符串。
+ * rss-parser / xml2js often parses HTML-bearing fields as objects (e.g. Fierce Biotech title with <a>).
+ * Normalize to plain text or URL string before ingest.
  */
 
 function trimOrEmpty(s: string): string {
   return s.trim();
 }
 
-/** 从 rss-parser 字段提取可读文本（title / summary / content 等） */
+/** Extract readable text from rss-parser fields (title / summary / content, etc.). */
 export function rssFieldText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return trimOrEmpty(value);
@@ -34,9 +34,9 @@ export function rssFieldText(value: unknown): string {
 }
 
 /**
- * 选入库用的 RSS 摘要原文。
- * 勿优先 contentSnippet：Product Hunt Atom 等源的 snippet 会丢掉 tagline，只剩 “Discussion | Link”。
- * 在 content / summary / description / contentSnippet 中取去标签后最长、且非纯导航文案的候选。
+ * Pick RSS summary source text for ingest.
+ * Do not prefer contentSnippet: Product Hunt Atom etc. drop tagline, leaving only “Discussion | Link”.
+ * Longest de-tagged non-nav candidate among content / summary / description / contentSnippet.
  */
 export function pickRssSummaryFieldText(item: {
   content?: unknown;
@@ -63,7 +63,7 @@ export function pickRssSummaryFieldText(item: {
       .replace(/\s+/g, ' ')
       .trim();
     if (!text) continue;
-    // PH Atom 等：链接导航被当成 snippet
+    // PH Atom etc.: link nav mistaken for snippet
     const navOnly = /^(discussion\s*\|\s*link|link\s*\|\s*discussion)$/i.test(text);
     const score = navOnly ? 0 : text.length;
     if (score > bestScore) {
@@ -81,7 +81,7 @@ function hrefFromAttrs(attrs: unknown): string | null {
   return null;
 }
 
-/** 从 link / guid 等字段提取 URL 或相对路径 */
+/** Extract URL or relative path from link / guid fields. */
 export function rssFieldLink(value: unknown): string | null {
   if (value == null) return null;
   if (typeof value === 'string') {

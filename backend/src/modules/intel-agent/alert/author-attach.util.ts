@@ -28,7 +28,7 @@ export function resolveAuthorAttachTarget(
   return { mergeScopeKey: key, attached: true };
 }
 
-/** 新建节点没有可挂对象，evidence_only 无意义。 */
+/** New node has nothing to attach to; evidence_only is meaningless. */
 export function resolveAuthoredMergeMode(
   attached: boolean,
   mergeMode: 'upsert_text' | 'evidence_only',

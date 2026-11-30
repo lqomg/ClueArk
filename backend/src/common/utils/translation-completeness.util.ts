@@ -18,7 +18,7 @@ export type TranslationCompletenessResult =
   | { ok: true }
   | { ok: false; reasons: TranslationCompletenessReason[] };
 
-/** 严格虚词尾：不含「在/新」（避免「仍在」「更新」误伤） */
+/** Strict CJK function-word tail (excludes certain final particles; reduces false positives) */
 const STRICT_SOFT_TAIL_CJK = /[及与和的了着过为于把被给对从]$/u;
 const STRICT_SOFT_TAIL_KO = /[의과와은는이가을를]$/u;
 const STRICT_SOFT_TAIL_EN = /\b(and|or|the|a|an|of|to|for|with|named)$/i;
@@ -45,7 +45,7 @@ function looksStrictSoftTail(text: string, locale: SupportedLocale): boolean {
   switch (locale) {
     case 'zh-CN':
     case 'ja':
-      // 「及新」类残片；「更新」不命中（「更」不在虚词表）
+      // Trailing conjunction+new fragments; update-like tokens excluded from the function-word table
       return STRICT_SOFT_TAIL_CJK.test(t) || /[及与和]新$/u.test(t);
     case 'ko':
       return t.length >= 12 && STRICT_SOFT_TAIL_KO.test(t);
@@ -56,10 +56,10 @@ function looksStrictSoftTail(text: string, locale: SupportedLocale): boolean {
 }
 
 /**
- * 高置信「译文明显不完整」检测（热路径用）。
- * 只拦腰斩/残片，不评判译得是否优雅。
+ * High-confidence obviously incomplete translation check (hot path).
+ * Blocks mid-sentence fragments only—not translation quality.
  *
- * 规则：严格虚词尾 ∪ 极短摘要 ∪ 超短标题 ∪ CJK 引号不配
+ * Rules: strict function-word tail ∪ very short summary ∪ tiny title ∪ mismatched CJK quotes
  */
 export function assessTranslationCompleteness(
   source: TranslationTextPair,
@@ -87,7 +87,7 @@ export function assessTranslationCompleteness(
     reasons.push('summary_too_short');
   }
 
-  // 超短标题：原文够长，译文只剩残片（如「海湾」=2字）；≤2 避免误伤短主张标题
+  // Ultra-short title: long source, tiny translation (e.g. 2 chars); ≤2 avoids short claim titles
   const titleAbsCap = locale === 'en' ? 8 : 2;
   if (srcTitle.length >= 20 && dstTitle.length > 0 && dstTitle.length <= titleAbsCap) {
     reasons.push('title_too_short');

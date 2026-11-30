@@ -5,7 +5,7 @@ import type { Response } from 'express';
 type I18nValidationFilterOptions = ConstructorParameters<typeof I18nValidationExceptionFilter>[0];
 
 /**
- * 无完整 I18n 上下文时，默认 I18nValidationExceptionFilter 可能抛未捕获异常导致进程退出；回退为明文校验错误。
+ * Without full I18n context, default I18nValidationExceptionFilter may crash the process; fall back to plain validation errors.
  */
 @Catch(I18nValidationException)
 export class SafeI18nValidationExceptionFilter extends I18nValidationExceptionFilter {

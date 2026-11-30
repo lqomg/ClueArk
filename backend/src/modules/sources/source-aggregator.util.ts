@@ -1,4 +1,4 @@
-/** 新闻聚合 / 搜索 RSS：禁止经 suggest_source 验收进池 */
+/** News aggregator / search RSS: must not enter pool via suggest_source acceptance. */
 
 const AGGREGATOR_HOST_SUFFIXES = [
   'news.google.com',

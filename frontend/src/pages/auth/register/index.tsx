@@ -5,7 +5,7 @@ import { normalizeLocale, setPublicLangOverride } from '@/lib/localeStorage';
 import { publicHomePath } from '@/lib/publicLocalePath';
 import { publicRegisterPath } from '../utils';
 
-/** 旧 /register 全页入口：改走官网弹层，避免登录弹层与注册全页两套体验 */
+/** Legacy /register page: redirect to marketing site dialog; avoid dual login/register UX */
 export function RegisterPage() {
   const navigate = useNavigate();
 

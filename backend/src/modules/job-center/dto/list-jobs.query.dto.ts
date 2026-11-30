@@ -47,13 +47,13 @@ export class ListJobsQueryDto {
   @Max(100)
   pageSize?: number = 30;
 
-  /** 仅 pending / queued / active */
+  /** Only pending / queued / active */
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()
   unfinished?: boolean;
 
-  /** queue：进行中优先，按入队时间升序；recent：按创建时间降序（默认） */
+  /** queue: in-flight first, enqueue time asc; recent: createdAt desc (default) */
   @IsOptional()
   @IsIn([...JOB_LIST_ORDER_BY])
   orderBy?: JobListOrderBy;

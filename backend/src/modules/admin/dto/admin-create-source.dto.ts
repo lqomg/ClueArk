@@ -5,7 +5,7 @@ import { SourceRssDto } from '../../sources/dto/source-rss.dto';
 import { SourceSocialDto } from '../../sources/dto/source-social.dto';
 import { SourceProfileDto } from '../../sources/dto/source-profile.dto';
 
-/** 管理员创建信源 */
+/** Admin creates a source */
 export class AdminCreateSourceDto {
   @IsString()
   @IsIn([...SOURCE_KINDS])

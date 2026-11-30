@@ -17,11 +17,11 @@ export class MonitorSubscription {
   @Prop({ type: Boolean, default: false })
   muted: boolean;
 
-  /** 旧卡改写时是否系统推送；缺省 false */
+  /** System push on card rewrite; default false */
   @Prop({ type: Boolean, default: false })
   pushOnDevelopmentUpdate: boolean;
 
-  /** 是否发即时邮件提醒（Pro + 已绑邮箱）；缺省 false */
+  /** Instant email alerts (Pro + bound email); default false */
   @Prop({ type: Boolean, default: false })
   emailOnDevelopmentUpdate: boolean;
 }

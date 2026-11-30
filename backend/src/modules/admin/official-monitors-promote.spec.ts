@@ -231,7 +231,7 @@ describe('OfficialMonitorsAdminService.promote/demote', () => {
       descriptionI18n: { 'zh-CN': '持续跟踪特朗普的公开发言与政策表态' },
     });
     expect(doc.isOfficial).toBe(true);
-    // 翻译全失败时不删已有槽：zh-CN 原文 + 由监控原标题播种的 en 槽都保留
+    // When all translations fail, keep slots: zh-CN source + en from monitor title seed
     expect(doc.titleI18n).toEqual({ en: 'Trump', 'zh-CN': '特朗普最新动态追踪' });
   });
 

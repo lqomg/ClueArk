@@ -44,12 +44,12 @@ export function isGoodWebListItem(item: ExtractedWebSourceItem): boolean {
 export type WebListExtractScore = {
   ok: boolean;
   goodItems: ExtractedWebSourceItem[];
-  /** 可用作「发布时间」的条数（排除未来日 / 截止日误抽） */
+  /** Count of items with usable published time (excludes future days / mis-picked deadlines). */
   withTime: number;
   error?: string;
 };
 
-/** 与入库侧一致：仅容忍轻微时钟偏差；更晚视为不可信的「未来发布时间」 */
+/** Align with ingest: slight clock skew only; later times are untrusted future publishedAt. */
 const WEB_LIST_FUTURE_GRACE_MS = 120_000;
 
 function isUsablePublicationTime(d: Date, now: Date): boolean {
@@ -57,8 +57,8 @@ function isUsablePublicationTime(d: Date, now: Date): boolean {
 }
 
 /**
- * 验收：至少 5 条合格标题+链接，且至少同等数量带「过去或现在的发布时间」。
- * 未来日（政策截止日列等）不算有效 publishedAt；中位过旧则 stale。
+ * Acceptance: at least 5 valid title+link rows and equal count with past-or-now publishedAt.
+ * Future days (policy deadline columns, etc.) are not valid publishedAt; median too old → stale.
  */
 export function scoreWebListExtraction(
   items: ExtractedWebSourceItem[],
@@ -88,7 +88,7 @@ export function scoreWebListExtraction(
   }
 
   if (withTime < minGood) {
-    // 抽得出足够多 Date，但多数落在未来 → 典型是 Deadline/生效日列，不是发布时间
+    // Many parseable dates but mostly future → typical deadline/effective column, not publishedAt
     if (futureCount > 0 && parsedDates.length >= minGood) {
       return {
         ok: false,

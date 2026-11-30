@@ -87,7 +87,7 @@ function notDeletedFilter(): Record<string, unknown> {
   return { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] };
 }
 
-/** 衡/扩源写入信源池时的审计 actor（非真实用户） */
+/** Audit actor when Heng/expand writes to source pool (not a real user). */
 export const SYSTEM_EXPAND_ACTOR = 'system:source-expand';
 
 @Injectable()
@@ -130,7 +130,7 @@ export class SourcesService {
     }
   }
 
-  /** avatarKey → 公开 URL（R2 未配置时返回 null，避免拼出不可用链接） */
+  /** avatarKey → public URL (null when R2 unset, avoids broken links). */
   private readonly resolveAvatarUrl = (key: string | null): string | null =>
     key && this.storage.isEnabled() ? this.storage.publicUrl(key) : null;
 
@@ -208,7 +208,7 @@ export class SourcesService {
     const q = query.search?.trim();
     if (q) {
       const re = { $regex: escapeRegex(q), $options: 'i' };
-      // 必须用 $and 包住：直接写 filter.$or 会盖掉 notDeletedFilter 的 $or，软删尸骸会被搜出来
+      // Wrap in $and: bare filter.$or overwrites notDeletedFilter $or and surfaces soft-delete tombstones
       clauses.push({
         $or: [
           { displayName: re },
@@ -268,7 +268,7 @@ export class SourcesService {
     };
   }
 
-  /** 导出 JSON 等需要全量信源的场景 */
+  /** Full source list for JSON export and similar. */
   private async adminListAllSerialized(includeDisabled: boolean): Promise<AdminSourceView[]> {
     const filter = this.adminListFilter({ includeDisabled });
     const items = await this.sourceModel.find(filter).sort({ sortOrder: 1, displayName: 1 }).lean().exec();
@@ -347,8 +347,8 @@ export class SourcesService {
   }
 
   /**
-   * 运营：按 _id 游标批量重建 source_profiles 向量（供创建监控语义选源）。
-   * 嵌入文本见 buildSourceProfileText（名称/类型/画像字段/社交 bio），不含条目正文。
+   * Ops: batch-rebuild source_profiles embeddings by _id cursor (monitor semantic source pick).
+   * Embedding text from buildSourceProfileText (name/kind/profile/social bio), not item body.
    */
   async adminReindexSourceProfilesBatch(body: {
     afterId?: string;
@@ -546,13 +546,13 @@ export class SourcesService {
           }
         };
 
-        // 一级匹配：ObjectId（同环境回导）
+        // Tier 1: ObjectId (same-env re-import)
         if (idRaw && isObjectId24(idRaw)) {
           const ex = await this.sourceModel.findOne({ _id: idRaw, ...notDeletedFilter() }).lean().exec();
           if (ex) adoptExisting(ex);
         }
 
-        // 二级匹配：指纹（跨环境覆盖，_id 保持不变）
+        // Tier 2: fingerprint (cross-env overlay, _id unchanged)
         if (!targetId) {
           const candidates = importRowFingerprintCandidates(r);
           if (candidates.length) {
@@ -573,7 +573,7 @@ export class SourcesService {
           return;
         }
 
-        // 三级：新建
+        // Tier 3: create new
         const dto = importRowToCreateDto(r);
         try {
           await this.adminCreate(adminUserId, dto);
@@ -603,10 +603,10 @@ export class SourcesService {
   }
 
   /**
-   * 衡外寻信源：探针验收通过后直接启用并进入全局池（免人工审核）。
-   * expandOrigin 永久保留，供审计「由哪个专题选出」。
-   * 支持 RSS（含页内发现）、HTML 公告列表（LLM 选择器）、sitemap web、X 账号。
-   * 拒绝 Google News 等聚合搜索 RSS。
+   * Heng external source discovery: after probe acceptance, enable and enter global pool (no manual review).
+   * expandOrigin kept permanently for audit (which monitor selected).
+   * Supports RSS (in-page discovery), HTML notice lists (LLM selectors), sitemap web, X accounts.
+   * Rejects Google News and other aggregator search RSS.
    */
   async createSuggested(input: {
     url?: string;
@@ -682,7 +682,7 @@ export class SourcesService {
   }
 
   /**
-   * 衡 suggest 去重：存活可复用；软删视为墓碑，禁止再 create（避免同 fingerprint 狂刷）。
+   * Heng suggest dedupe: reuse live rows; soft-delete is tombstone, no re-create (avoid fingerprint spam).
    */
   private async findSuggestFingerprintState(
     fingerprint: string,
@@ -707,7 +707,7 @@ export class SourcesService {
     };
   }
 
-  /** 验收失败：物理删除，不留软删尸骸 */
+  /** Acceptance failed: hard delete, no soft-delete tombstone. */
   private async hardDeleteSuggested(sourceId: string): Promise<void> {
     await this.sourceModel.deleteOne({ _id: sourceId }).exec();
     await this.vectorStore.deleteSourceProfile(sourceId).catch(() => undefined);
@@ -933,7 +933,7 @@ export class SourcesService {
     const feedCandidates: string[] = [];
     let htmlBody: string | null = null;
     let htmlFinalUrl = reach.normalized;
-    // 仅当 URL 本身像 feed / 响应是 XML 时才当 RSS 试；HTML 页不要先当 RSS 建源
+    // Try RSS only when URL looks like feed / response is XML; do not RSS-first on HTML pages
     const looksXml =
       /\.(xml|rss|atom)(\?|$)/i.test(reach.normalized) ||
       /\/(feed|rss|atom)(\/|\?|$)/i.test(reach.normalized);
@@ -973,7 +973,7 @@ export class SourcesService {
       lastError = result.error || lastError;
       if (result.duplicate && result.sourceId) return result;
       if (result.error === 'previously_rejected') {
-        /* 墓碑：继续试其它候选 / HTML list */
+        /* Tombstone: try other candidates / HTML list */
       }
     }
 
@@ -1021,7 +1021,7 @@ export class SourcesService {
     }
   }
 
-  /** 抽样验证详情页可读或 PDF 可达（失败不阻断，仅记日志）；与 suggest 同出口策略 */
+  /** Sample detail page readability or PDF reachability (log only, non-blocking); same exit policy as suggest. */
   private async probeWebListDetailSample(link: string): Promise<boolean> {
     try {
       const page = await this.urlFetch.fetchText(link, { timeoutMs: 10_000 });
@@ -1067,7 +1067,7 @@ export class SourcesService {
     });
     let scored = scoreWebListExtraction(items);
     if (!scored.ok) {
-      // 同 provider 再请一次（提示失败原因）
+      // Retry same provider once (include failure reason in prompt)
       const retry = await this.proposeWebListSelectors(input.pageUrl, input.html);
       if (retry.ok) {
         items = extractWebSourceItems({
@@ -1142,7 +1142,7 @@ export class SourcesService {
           { notificationMode: 'historical_backfill' },
         );
       } catch {
-        /* 已有源可绑 */
+        /* Existing source bindable */
       }
       return {
         ok: true,
@@ -1261,7 +1261,7 @@ export class SourcesService {
           { notificationMode: 'historical_backfill' },
         );
       } catch {
-        /* 已有源可绑，试采失败不阻断 */
+        /* Existing source bindable; trial fetch failure non-blocking */
       }
       return {
         ok: true,
@@ -1334,7 +1334,7 @@ export class SourcesService {
     }
   }
 
-  /** 上传头像到 R2：魔数校验 + 内容哈希 key（幂等去重） */
+  /** Upload avatar to R2: magic-byte check + content-hash key (idempotent dedupe). */
   async uploadAvatarBuffer(buffer: Buffer): Promise<{ avatarKey: string; avatarUrl: string }> {
     if (buffer.length > SOURCE_AVATAR_MAX_BYTES) throw new BadRequestException('image_too_large');
     const ext = sniffAvatarExt(buffer);
@@ -1345,8 +1345,8 @@ export class SourcesService {
   }
 
   /**
-   * 将社交平台外链头像转存到 R2（best-effort）：失败仅记日志返回 null，不阻断主流程。
-   * URL 来自平台 API resolve 结果，仍限定 https 并校验图片魔数与大小。
+   * Rehost social platform avatar to R2 (best-effort): log and null on failure, non-blocking.
+   * URL from platform API resolve; still https-only with image magic and size checks.
    */
   private async rehostExternalAvatar(rawUrl: string): Promise<string | null> {
     const url = rawUrl.trim();

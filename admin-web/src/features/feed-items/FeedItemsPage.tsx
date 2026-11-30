@@ -20,7 +20,7 @@ const PIPELINE_STATUS_COLORS: Record<string, string> = {
   failed: 'error',
 };
 
-/** 入库后默认不写 pipelineStatus；筛选「未嵌入」含 null / 缺字段 / 字面 pending */
+/** pipelineStatus omitted by default on ingest; “not embedded” filter includes null, missing field, or literal pending */
 function pipelineStatusValueEnum() {
   return {
     pending: { text: i18n.t('feedItems.page.statusPending') },

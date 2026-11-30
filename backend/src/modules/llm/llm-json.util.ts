@@ -1,4 +1,4 @@
-/** 解析模型返回的 JSON（可带 ```json 围栏或思考标签） */
+/** Parse model JSON (optional ```json fence or thinking tags) */
 export function parseJsonContent(text: string): unknown {
   let t = text.trim();
   t = t.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();

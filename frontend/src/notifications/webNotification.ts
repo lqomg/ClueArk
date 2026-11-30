@@ -11,7 +11,7 @@ export function getWebNotificationPermission(): WebNotificationPermission {
   return Notification.permission;
 }
 
-/** 登录后尽早申请浏览器系统通知权限（仅 Web）。 */
+/** Request browser notification permission soon after login (web only). */
 export async function ensureWebNotificationPermission(): Promise<boolean> {
   if (isTauri()) return false;
   if (typeof window === 'undefined' || !('Notification' in window)) return false;
@@ -42,8 +42,8 @@ function openNotificationFromBrowser(notificationId: string): void {
 }
 
 /**
- * 标签页在后台时弹出浏览器原生通知（需用户已授权）。
- * 前台由应用内 NotificationAlert 承担，避免重复打扰。
+ * Show browser native notification when tab is in background (requires permission).
+ * Foreground uses in-app NotificationAlert to avoid duplicate alerts.
  */
 export function showWebBrowserNotification(payload: NotificationCreatedPayload): boolean {
   if (isTauri()) return false;

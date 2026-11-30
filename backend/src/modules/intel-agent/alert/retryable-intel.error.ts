@@ -9,7 +9,7 @@ export type RetryableIntelExtra = {
   dropped?: number;
 };
 
-/** 情报层瞬时失败：BullMQ item_ready 应重试，且不得把整条条目标成终态 failed。 */
+/** Transient intel-layer failure: BullMQ item_ready should retry; do not mark the feed item terminal failed. */
 export class RetryableIntelError extends Error {
   readonly retryable = true as const;
   readonly kind: RetryableIntelKind;

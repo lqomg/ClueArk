@@ -61,18 +61,18 @@ function normalizedDedupeKey(url: string): string {
 const EN_MONTH_IN_TEXT_RE =
   /\b((?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+\d{1,2},?\s+\d{4})\b/i;
 
-/** 解析常见日期文本；支持「日 + 年月」拆分拼成的脏串（如 302026.10 → 2026-10-30） */
+/** Parse common date text; supports dirty glued day+year/month strings (e.g. 302026.10 → 2026-10-30). */
 export function parseFlexibleDateText(raw: string): Date | null {
   const t = raw.replace(/\s+/g, ' ').trim();
   if (!t) return null;
 
-  // ISO/RFC 含钟点：先于日精度 ymd，避免 "2026-06-28T12:00:00Z" 被截成午夜
+  // ISO/RFC with clock time: before day-precision ymd, avoid truncating "2026-06-28T12:00:00Z" to midnight
   if (/^\d{4}-\d{2}-\d{2}T/.test(t) || /^\d{4}-\d{2}-\d{2}\s+\d{1,2}:/.test(t)) {
     const withClock = new Date(t);
     if (!Number.isNaN(withClock.getTime())) return withClock;
   }
 
-  // 标题内嵌英文月日年（先于宽松 Date.parse，避免宿主本地时区把日精度拧成前一天）
+  // Embedded English month/day/year in title (before loose Date.parse, avoid host TZ shifting day precision)
   const enEmbed = t.match(EN_MONTH_IN_TEXT_RE);
   if (enEmbed) {
     const parsed = normalizePublishedAtWithPrecision(enEmbed[1]);
@@ -85,7 +85,7 @@ export function parseFlexibleDateText(raw: string): Date | null {
     if (d) return d;
   }
 
-  // 清华首页：子节点顺序常为 <b>日</b><em>年月</em> → 文本 "302026.10"（须先于「年月」子串匹配）
+  // Tsinghua homepage: child order often <b>day</b><em>year.month</em> → "302026.10" (match before year-month substring)
   const glued = t.match(/^(\d{1,2})(20\d{2})[./\-](\d{1,2})$/);
   if (glued) {
     const day = Number(glued[1]);
@@ -103,7 +103,7 @@ export function parseFlexibleDateText(raw: string): Date | null {
     if (d) return d;
   }
 
-  // 仅对「看起来像整段日期」的短串兜底 Date.parse，避免长标题被宿主时区误解析
+  // Date.parse fallback only for short date-like strings; avoid misparsing long titles in host TZ
   if (t.length <= 40) {
     const isoTry = new Date(t);
     if (!Number.isNaN(isoTry.getTime()) && t.length >= 8) return isoTry;

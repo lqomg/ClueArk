@@ -45,7 +45,7 @@ export class MonitorsController {
     return this.monitorsService.listForUser(userId, query.recentHours, query.includePreview === true);
   }
 
-  /** 选题门禁：是否已有可读监控（须在 :id 之前） */
+  /** Topic gate: whether user has any readable monitor (must be before :id) */
   @Get('has-any')
   @UseGuards(JwtAuthGuard)
   hasAny(@CurrentUser('userId') userId: string) {
@@ -53,7 +53,7 @@ export class MonitorsController {
     return this.monitorsService.hasReadableForUser(userId);
   }
 
-  /** 官方监控订阅目录（须在 :id 路由之前）；访客可读 */
+  /** Official monitor subscription catalog (before :id routes); guest-readable */
   @Get('official')
   @UseGuards(OptionalJwtAuthGuard)
   listOfficial(
@@ -61,7 +61,7 @@ export class MonitorsController {
     @Headers() headers: ViewerRequestHeaders,
   ) {
     const app = this.systemSettings.getCached().app;
-    // 公开目录跟当前界面语言，不用账号偏好盖掉官网临时切换
+    // Public catalog follows active UI locale, not account preference overriding site language toggle
     const locale = resolveActiveUiLocale(headers, app.defaultLocale);
     const userId = user?.userId ?? null;
     this.logger.log(`GET /monitors/official userId=${userId ?? 'guest'} locale=${locale}`);

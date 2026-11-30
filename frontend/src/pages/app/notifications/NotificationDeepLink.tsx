@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useNotificationPopoverStore } from '@/stores/notificationPopoverStore';
 
-/** 通知深链：打开通知弹层并定位到对应通知。 */
+/** Notification deep link: open popover and focus notification. */
 export function NotificationDeepLink() {
   const { id = '' } = useParams<{ id: string }>();
   const openInbox = useNotificationPopoverStore((s) => s.openInbox);

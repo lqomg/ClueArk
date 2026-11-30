@@ -40,7 +40,7 @@ export class MonitorCoverService {
     this.logger = loggerService.createLogger(MonitorCoverService.name);
   }
 
-  /** 渲染 PNG（不上传）；供测试与本地调试 */
+  /** Render PNG without upload; for tests and local debug */
   async renderPng(monitorId: string, title: string, entities: string[] = []): Promise<Buffer> {
     const plan = planMonitorCover(monitorId, title);
     const svg = buildMonitorCoverSvg(title, plan, entities);
@@ -48,8 +48,8 @@ export class MonitorCoverService {
   }
 
   /**
-   * 同步生成封面并写回 coverImageUrl。
-   * R2 未配置或渲染失败时返回 null，不阻断专题创建。
+   * Generate cover synchronously and persist coverImageUrl.
+   * Returns null when R2 disabled or render fails; does not block monitor create.
    */
   async generateAndPersist(
     monitorId: string,
@@ -85,7 +85,7 @@ export class MonitorCoverService {
   }
 
   /**
-   * 运营上传自定义封面到 R2（不落库）；调用方再 patch coverImageUrl。
+   * Ops upload custom cover to R2 (no DB write); caller patches coverImageUrl.
    */
   async uploadCoverBuffer(buffer: Buffer): Promise<{ coverKey: string; coverImageUrl: string }> {
     if (!this.storage.isEnabled()) {

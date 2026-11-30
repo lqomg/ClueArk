@@ -253,8 +253,8 @@ export class JobLifecycleService {
   }
 
   /**
-   * 清理超过保留期的终态任务审计记录（completed/failed/cancelled）。
-   * 分批删除限制单轮负载；存量大时剩余留给下一轮 Cron。
+   * Purge terminal job audit rows past retention (completed/failed/cancelled).
+   * Batch deletes cap per-round load; remainder waits for next cron.
    */
   async cleanupExpiredJobs(): Promise<{ deleted: number; cutoff: Date; exhausted: boolean }> {
     const cutoff = new Date(Date.now() - this.retentionDays() * 86_400_000);

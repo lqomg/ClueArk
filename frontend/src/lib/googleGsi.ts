@@ -36,7 +36,7 @@ function isGsiReady(): boolean {
   return !!window.google?.accounts?.id;
 }
 
-/** 按需加载 Google Identity Services（不在首屏拉取） */
+/** Load Google Identity Services on demand (not on first paint) */
 export function loadGoogleGsiScript(): Promise<void> {
   if (isGsiReady()) return Promise.resolve();
   if (loadPromise) return loadPromise;

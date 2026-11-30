@@ -7,7 +7,7 @@ import {
 } from './llm-disable-thinking.util';
 import type { LlmResponseJsonSchema } from './llm-json-schema.types';
 
-/** 单次 chat completion 默认超时；避免无超时挂死占住 Bull worker 槽位 */
+/** Default chat completion timeout; avoids hung workers blocking Bull slots */
 export const DEFAULT_LLM_CHAT_TIMEOUT_MS = 180_000;
 
 export type OpenAiChatCallOptions = {
@@ -17,15 +17,15 @@ export type OpenAiChatCallOptions = {
   system: string;
   user: string;
   temperature: number;
-  /** 供应商不支持 JSON Schema 时回退到 json_object */
+  /** Fall back to json_object when provider lacks JSON Schema */
   supportsJsonObject: boolean;
-  /** 默认 true；为 true 且传入 jsonSchema 时使用 structured output */
+  /** Default true; structured output when true and jsonSchema provided */
   supportsJsonSchema?: boolean;
   jsonSchema?: LlmResponseJsonSchema;
   maxTokens?: number | null;
-  /** 关闭思考模式；默认 true。GLM-5.3 无法关闭，会改为低思考深度并抬高 max_tokens */
+  /** Disable thinking; default true. GLM-5.3 cannot disable—low reasoning effort + higher max_tokens */
   disableThinking?: boolean;
-  /** HTTP 超时（毫秒）；默认 DEFAULT_LLM_CHAT_TIMEOUT_MS */
+  /** HTTP timeout (ms); default DEFAULT_LLM_CHAT_TIMEOUT_MS */
   timeoutMs?: number;
 };
 
@@ -50,7 +50,7 @@ function looksLikeJson(text: string): boolean {
   return t.startsWith('{') || t.startsWith('[');
 }
 
-/** 优先 content；仅当 reasoning 本身像 JSON 时才回退，避免把思维链当答案。 */
+/** Prefer content; fall back to reasoning only when it looks like JSON—avoid using chain-of-thought as the answer. */
 export function extractOpenAiChatMessageText(message: OpenAiChatMessageLike | null | undefined): string {
   if (!message) return '';
   const content = asNonEmptyString(message.content);

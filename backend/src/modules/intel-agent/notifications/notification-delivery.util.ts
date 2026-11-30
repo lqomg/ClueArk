@@ -1,4 +1,4 @@
-/** 允许入队 / 认领 send_push 的状态。`inbox` 是只进铃铛，补投不得捞起。 */
+/** Delivery states eligible for send_push enqueue/claim. `inbox` is bell-only; retries must not pick it up. */
 export const PUSH_RETRYABLE_DELIVERY_STATUSES = ['pending', 'failed'] as const;
 
 export const INBOX_ONLY_DELIVERY_STATUS = 'inbox' as const;
@@ -15,8 +15,8 @@ export function resolvePushDeliveryStatus(
 }
 
 /**
- * 永久失效 token：必须停用设备，禁止继续投递。
- * 注意：FCM 常回 `NotRegistered`（不是 Unregistered）；二者都要匹配。
+ * Permanently invalid tokens: deactivate device; do not keep delivering.
+ * Note: FCM often returns `NotRegistered` (not Unregistered); match both.
  */
 export function isPermanentPushTokenError(error: unknown): boolean {
   const message = String(error ?? '');

@@ -1,9 +1,9 @@
-/** Truth Social 产品约束：仅特朗普官方账号 */
+/** Truth Social product constraint: Trump official account only */
 export const TRUTH_TRUMP_SCREEN_NAME = 'realDonaldTrump';
 
 /**
- * Truth Social Mastodon 数字账号 ID（公开资料）。
- * Twidata `/truth/trump/*` 不依赖此 ID；Source 指纹与水位仍需要稳定 userId。
+ * Truth Social Mastodon numeric account id (public reference).
+ * Twidata `/truth/trump/*` does not require it; source fingerprints still need stable userId.
  */
 export const TRUTH_TRUMP_USER_ID = '107780';
 

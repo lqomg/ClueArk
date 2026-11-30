@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 
-/** 运营上传封面允许的扩展名（与自动生成 PNG 同目录前缀） */
+/** Allowed extensions for ops cover upload (same key prefix as auto PNG) */
 export type CoverUploadExt = 'jpg' | 'png' | 'webp';
 
 const ALLOWED_MIME: Record<string, CoverUploadExt> = {
@@ -15,14 +15,14 @@ const EXT_TO_MIME: Record<CoverUploadExt, string> = {
   webp: 'image/webp',
 };
 
-/** 运营上传封面上限（裁剪后一般远小于此） */
+/** Ops cover upload size cap (cropped uploads usually far below) */
 export const MONITOR_COVER_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 export function coverExtForMime(mimetype: string): CoverUploadExt | null {
   return ALLOWED_MIME[mimetype.toLowerCase().trim()] ?? null;
 }
 
-/** multer fileFilter：已知图片 MIME，或 octet-stream（交给魔数校验） */
+/** multer fileFilter: known image MIME or octet-stream (magic-byte check follows) */
 export function isAllowedCoverUploadMime(mimetype: string): boolean {
   const m = mimetype.toLowerCase().trim();
   if (!m || m === 'application/octet-stream') return true;
@@ -33,7 +33,7 @@ export function coverMimeForExt(ext: CoverUploadExt): string {
   return EXT_TO_MIME[ext];
 }
 
-/** 按文件头魔数识别图片类型，防止伪造 mimetype 写入任意内容 */
+/** Sniff image type from magic bytes to block fake mimetype uploads */
 export function sniffCoverExt(buffer: Buffer): CoverUploadExt | null {
   if (buffer.length < 12) return null;
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
@@ -56,7 +56,7 @@ export function sniffCoverExt(buffer: Buffer): CoverUploadExt | null {
   return null;
 }
 
-/** 内容寻址 key：同图同 key（幂等、可去重） */
+/** Content-addressed key: same bytes → same key (idempotent, dedupable) */
 export function buildMonitorCoverUploadKey(buffer: Buffer, ext: CoverUploadExt): string {
   const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 32);
   return `monitor-covers/${hash}.${ext}`;

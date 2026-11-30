@@ -22,7 +22,7 @@ export type HengSessionStatus = 'active' | 'completed' | 'failed';
 
 @Schema({ _id: false })
 export class HengActivityLink {
-  /** 链接展示文案（非 url；写入侧须截断） */
+  /** Link display label (not url; clip on write) */
   @Prop({ type: String, default: '', maxlength: HENG_ACTIVITY_LINK_TITLE_MAX })
   title: string;
 
@@ -158,17 +158,17 @@ export class HengSession {
   lastError: string;
 
   /**
-   * 本轮 messageStream 是否仍在跑（含客户端已断 SSE）。
-   * 前端断线后续看靠此字段轮询，避免误报「网络错误」。
+   * Whether messageStream is still running this turn (including after client SSE disconnect).
+   * Clients poll this after disconnect to avoid false network errors.
    */
   @Prop({ type: Boolean, default: false })
   turnRunning: boolean;
 
-  /** organize_baseline 进行中的步骤，本轮结束后清空 */
+  /** organize_baseline in-progress step; cleared after this turn */
   @Prop({ type: [String], default: [] })
   baselineProgress: string[];
 
-  /** 软删：列表/读取不再可见，不级联删专题 */
+  /** Soft delete: hidden from list/read; does not delete linked monitor */
   @Prop({ type: Date, default: null, index: true })
   deletedAt: Date | null;
 }

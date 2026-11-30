@@ -17,7 +17,7 @@ const EXT_TO_MIME: Record<AvatarExt, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
-  /** 通用 ICO MIME；上传时也可能是 image/vnd.microsoft.icon */
+  /** Generic ICO MIME; uploads may use image/vnd.microsoft.icon */
   ico: 'image/x-icon',
 };
 
@@ -27,7 +27,7 @@ export function avatarExtForMime(mimetype: string): AvatarExt | null {
   return ALLOWED_MIME[mimetype.toLowerCase().trim()] ?? null;
 }
 
-/** multer fileFilter：已知图片 MIME，或 octet-stream（交给魔数校验） */
+/** multer fileFilter: known image MIME or octet-stream (magic-byte check). */
 export function isAllowedAvatarUploadMime(mimetype: string): boolean {
   const m = mimetype.toLowerCase().trim();
   if (!m || m === 'application/octet-stream') return true;
@@ -38,7 +38,7 @@ export function avatarMimeForExt(ext: AvatarExt): string {
   return EXT_TO_MIME[ext];
 }
 
-/** 按文件头魔数识别图片类型，防止伪造 mimetype 写入任意内容 */
+/** Sniff image type from magic bytes; block fake mimetype arbitrary uploads. */
 export function sniffAvatarExt(buffer: Buffer): AvatarExt | null {
   if (buffer.length < 12) return null;
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
@@ -52,7 +52,7 @@ export function sniffAvatarExt(buffer: Buffer): AvatarExt | null {
   }
   // GIF87a / GIF89a
   if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) return 'gif';
-  // ICO：reserved=0, type=1 (ICON；type=2 为 CUR 光标，不收)
+  // ICO: reserved=0, type=1 (ICON; type=2 CUR cursor rejected)
   if (
     buffer.length >= 6 &&
     buffer[0] === 0x00 &&
@@ -66,7 +66,7 @@ export function sniffAvatarExt(buffer: Buffer): AvatarExt | null {
   return null;
 }
 
-/** 内容寻址 key：同图同 key（幂等、可去重、可 immutable 缓存），跨环境共享 bucket 时天然一致 */
+/** Content-addressed key: same image same key (idempotent, dedupe, immutable cache); shared bucket across envs. */
 export function buildSourceAvatarKey(buffer: Buffer, ext: AvatarExt): string {
   const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 32);
   return `source-avatars/${hash}.${ext}`;
@@ -74,7 +74,7 @@ export function buildSourceAvatarKey(buffer: Buffer, ext: AvatarExt): string {
 
 const AVATAR_KEY_RE = /^source-avatars\/[a-f0-9]{32}\.(jpg|png|webp|gif|ico)$/;
 
-/** 校验导入/写入的 avatarKey 形态，防止任意路径/字符串入库 */
+/** Validate import/write avatarKey shape; block arbitrary paths/strings in DB. */
 export function isValidSourceAvatarKey(key: string): boolean {
   return AVATAR_KEY_RE.test(key);
 }

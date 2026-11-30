@@ -69,7 +69,7 @@ export class JobQueueAdapter implements OnModuleDestroy {
     });
   }
 
-  /** 从 BullMQ 移除未 active 的任务（jobId 即 mongoJobId） */
+  /** Remove non-active BullMQ jobs (jobId is mongoJobId) */
   async removeJob(queueName: string, jobId: string): Promise<boolean> {
     const job = await this.queue(queueName).getJob(jobId);
     if (!job) return false;

@@ -43,7 +43,7 @@ export class UsersController {
   @UseGuards(JwtAuthGuard, ForbidImpersonationGuard)
   async changePassword(@CurrentUser('userId') userId: string, @Body() body: ChangePasswordDto) {
     const user = await this.usersService.updatePassword(userId, body.oldPassword, body.newPassword);
-    // 旧 token 因 passwordChangedAt 而失效，签发新 token 维持当前会话
+    // Old token invalid after passwordChangedAt; issue new token to keep session
     const access_token = this.jwtService.sign({
       ...(user.email ? { email: user.email } : {}),
       sub: String(user._id),

@@ -168,7 +168,7 @@ export class MonitorCoverageRepairService {
       }
     }
 
-    // 有限外寻：标题 + RSS 语义搜索，最多 suggest 2 条
+    // Limited external search: title + RSS semantic search, at most 2 suggestions
     const webCfg = loadHengRuntimeConfig().webSearch;
     if (webCfg?.enabled && title) {
       const query = `${title} ${entities.slice(0, 2).join(' ')} RSS OR feed OR 订阅 OR atom`.slice(
@@ -244,7 +244,7 @@ export class MonitorCoverageRepairService {
       )
       .exec();
 
-    // 仍无合格一手时保持 weak hint
+    // Keep weak hint when still no qualified primary
     if (!sourceCoverageStatus || sourceCoverageStatus !== 'ready') {
       await this.monitors.syncSourceCoverageHints(monitorId, sourceCoverageStatus === 'no_sources' ? 'no_sources' : 'weak');
     }

@@ -21,7 +21,7 @@ function syncNativeWindowTheme(preference: ThemePreference, mode: ResolvedThemeM
   void import('@/desktop/tauriBridge')
     .then((m) => m.setDesktopWindowTheme(preference === 'system' ? null : mode))
     .catch(() => {
-      /* Web 或旧壳无 setTheme */
+      /* Web or legacy shell without setTheme */
     });
 }
 

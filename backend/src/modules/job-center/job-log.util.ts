@@ -2,7 +2,7 @@ import type { Job } from 'bullmq';
 
 const DEFAULT_FETCH_TIMEOUT_MS = 10_000;
 
-/** 将 fetch/解析异常转为可读中文说明（含超时） */
+/** Turn fetch/parse errors into readable messages (incl. timeout) */
 export function formatJobError(err: unknown, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS): string {
   if (err instanceof Error) {
     if (err.name === 'AbortError' || /aborted/i.test(err.message)) {
@@ -47,7 +47,7 @@ export function extractLogContextFromBullJob(job: Job | undefined): JobLogContex
   };
 }
 
-/** 控制台 / Mongo errorMessage 共用前缀，便于一眼定位信源 */
+/** Shared prefix for console / Mongo errorMessage to spot source quickly */
 export function formatJobContextLine(ctx: JobLogContext): string {
   const parts: string[] = [];
   if (ctx.jobType) parts.push(`type=${ctx.jobType}`);

@@ -12,8 +12,8 @@ import { ImpersonationService } from './impersonation.service';
 import { PhoneSmsVerifyService } from './phone-sms-verify.service';
 
 /**
- * 认证核心：AuthService + JWT 守卫。无 HTTP Controller，供 API / Worker 共用。
- * 限流与 /auth 路由见 AuthModule（仅 AppModule 引入）。
+ * Auth core: AuthService + JWT guards. No HTTP controller; shared by API / worker.
+ * Rate limit and /auth routes live in AuthModule (AppModule only).
  */
 @Module({
   imports: [

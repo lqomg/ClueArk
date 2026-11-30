@@ -77,8 +77,8 @@ export class MonitorSubscriptionsService {
   }
 
   /**
-   * 扇出/评估路径直接查库，不做进程内缓存。
-   * API 与 worker 分进程时内存缓存无法跨进程失效，会导致退订后仍推送。
+   * Fan-out/evaluation reads DB directly; no in-process cache.
+   * API and worker are separate processes; memory cache cannot invalidate cross-process and may push after unsubscribe.
    */
   async listByMonitor(monitorId: string): Promise<SubscriptionRow[]> {
     if (!Types.ObjectId.isValid(monitorId)) return [];
@@ -247,7 +247,7 @@ export class MonitorSubscriptionsService {
     return res.deletedCount ?? 0;
   }
 
-  /** 取消官方 / 软删官方时清掉该监控全部订阅关系 */
+  /** Clear all subscriptions when unofficial or soft-deleting official monitor */
   async deleteAllForMonitor(monitorId: string): Promise<number> {
     if (!Types.ObjectId.isValid(monitorId)) return 0;
     const res = await this.subModel

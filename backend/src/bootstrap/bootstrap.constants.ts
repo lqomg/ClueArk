@@ -1,4 +1,4 @@
-/** Worker 就绪心跳（Redis）；API 启动前必须检测到 */
+/** Worker readiness heartbeat (Redis); API startup must observe it */
 export const WORKER_READY_KEY = 'clueark:worker:ready';
 export const WORKER_READY_TTL_SEC = 30;
 export const WORKER_HEARTBEAT_INTERVAL_MS = 10_000;

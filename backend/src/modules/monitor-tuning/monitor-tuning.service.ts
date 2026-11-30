@@ -32,7 +32,7 @@ export type EffectiveMonitorTuning = {
   };
 };
 
-/** 已下线字段：authorDevelopment 重构后不再消费，写入时 $unset */
+/** Retired field: authorDevelopment no longer reads; $unset on write */
 const OBSOLETE_TUNING_FIELDS = {
   bootstrapPromptAddendum: '' as const,
   extractPromptAddendum: '' as const,

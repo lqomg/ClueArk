@@ -1,11 +1,11 @@
 /**
- * 桌面端 Tauri 能力桥接。
+ * Desktop Tauri capability bridge.
  *
- * 仅由 `notificationRuntime` 等在 `isTauri()` 为 true 时**动态 import**，
- * Web 主包不会静态依赖本模块。
+ * Dynamically imported only when `isTauri()` is true (e.g. notificationRuntime);
+ * the web bundle does not statically depend on this module.
  *
- * Tauri API 使用字面量路径的动态 import（由 Vite 预构建），
- * 勿用「变量 + @vite-ignore」——WebView 运行时无法把包名解析成 URL。
+ * Tauri APIs use dynamic import with literal paths (Vite pre-bundles them).
+ * Do not use variable + @vite-ignore — the WebView runtime cannot resolve package names to URLs.
  */
 import { isTauri } from '@/lib/platform';
 import { navigateToNotificationDetail } from '@/notifications/notificationNavigation';
@@ -38,8 +38,8 @@ async function loadWindow() {
 }
 
 /**
- * 桌面端是否处于用户可交互的前台：窗口可见且聚焦。
- * 缩到托盘时 isVisible=false，即使 visibilityState 仍为 visible 也视为后台。
+ * Whether the desktop app is in an interactive foreground: window visible and focused.
+ * When minimized to tray, isVisible=false counts as background even if visibilityState is visible.
  */
 export async function isDesktopAppInForeground(): Promise<boolean> {
   if (!isTauri()) {
@@ -55,7 +55,7 @@ export async function isDesktopAppInForeground(): Promise<boolean> {
   }
 }
 
-/** 主窗口是否可见（含被其它窗口遮挡但未隐藏到托盘） */
+/** Whether the main window is visible (may be occluded but not hidden to tray) */
 export async function isDesktopMainWindowVisible(): Promise<boolean> {
   if (!isTauri()) return true;
   try {
@@ -66,7 +66,7 @@ export async function isDesktopMainWindowVisible(): Promise<boolean> {
   }
 }
 
-/** dev / 无 .app bundle 时为 false；结果缓存避免重复 invoke */
+/** false in dev / without .app bundle; result cached to avoid repeat invoke */
 let nativeNotificationAvailable: boolean | null = null;
 
 async function isNativeNotificationAvailable(): Promise<boolean> {
@@ -84,7 +84,7 @@ async function isNativeNotificationAvailable(): Promise<boolean> {
   return nativeNotificationAvailable;
 }
 
-/** Tauri 插件通知 id（32 位整数）→ 业务 notificationId */
+/** Tauri plugin notification id (32-bit int) → business notificationId */
 let nextNativeNotificationId = 1;
 const nativeIdToNotificationId = new Map<number, string>();
 let actionListenerReady = false;
@@ -113,7 +113,7 @@ async function getDesktopPlatform(): Promise<DesktopDeviceInfo['platform'] | nul
   return cachedDesktopPlatform;
 }
 
-/** 将主窗口显示并聚焦到最前（系统通知点击、托盘恢复等） */
+/** Show and focus the main window (notification click, tray restore, etc.) */
 export async function focusDesktopMainWindow(): Promise<boolean> {
   if (!isTauri()) return false;
   try {
@@ -129,7 +129,7 @@ export async function focusDesktopMainWindow(): Promise<boolean> {
       try {
         await win.unminimize();
       } catch {
-        /* 部分平台无 unminimize */
+        /* unminimize unavailable on some platforms */
       }
       await win.setFocus();
       return true;
@@ -147,9 +147,9 @@ async function activateNotificationDetail(notificationId: string): Promise<void>
 }
 
 /**
- * 注册通知点击回调：
- * - Windows：Rust notify-rust → `desktop-notification-activated` 事件
- * - 移动端插件：`onAction`（桌面端通常不触发）
+ * Register notification click handlers:
+ * - Windows: Rust notify-rust → `desktop-notification-activated` event
+ * - Mobile plugin: `onAction` (usually not fired on desktop)
  */
 export async function wireDesktopNotificationActions(): Promise<(() => void) | null> {
   if (!isTauri()) return null;
@@ -208,7 +208,7 @@ export async function wireDesktopNotificationActions(): Promise<(() => void) | n
       actionUnlisten = pluginUnsub;
       unsubs.push(pluginUnsub);
     } catch {
-      /* 插件 onAction 不可用时忽略 */
+      /* Ignore when plugin onAction is unavailable */
     }
   } else if (actionUnlisten) {
     unsubs.push(actionUnlisten);
@@ -220,7 +220,7 @@ export async function wireDesktopNotificationActions(): Promise<(() => void) | n
   };
 }
 
-/** WebView Toast：带 onclick；macOS / dev 回退用 */
+/** WebView toast with onclick; macOS / dev fallback */
 function showWebViewNotification(payload: {
   title: string;
   body: string;
@@ -244,7 +244,7 @@ function showWebViewNotification(payload: {
   }
 }
 
-/** Tauri 插件 / Rust Toast */
+/** Tauri plugin / Rust toast */
 async function showPluginNotification(payload: {
   title: string;
   body: string;
@@ -300,7 +300,7 @@ async function showWebViewNotificationWithPermission(payload: {
 }
 
 /**
- * 拉取桌面端稳定设备信息。deviceId 由 Rust 侧持久化生成（见 src-tauri/src/lib.rs）。
+ * Fetch stable desktop device info. deviceId is persisted in Rust (see src-tauri/src/lib.rs).
  */
 export async function getDesktopDeviceInfo(): Promise<DesktopDeviceInfo | null> {
   if (!isTauri()) return null;
@@ -308,7 +308,7 @@ export async function getDesktopDeviceInfo(): Promise<DesktopDeviceInfo | null> 
   return invoke<DesktopDeviceInfo>('get_desktop_device_info');
 }
 
-/** 当前桌面端原生通知权限（Rust UNUserNotificationCenter / Windows 默认可用） */
+/** Current desktop native notification permission (Rust UNUserNotificationCenter / default on Windows) */
 export async function getDesktopNotificationPermissionState(): Promise<
   'granted' | 'denied' | 'default' | 'unsupported'
 > {
@@ -325,15 +325,15 @@ export async function getDesktopNotificationPermissionState(): Promise<
   }
 }
 
-/** 当前 WebView Notification 权限（fallback） */
+/** Current WebView Notification permission (fallback) */
 export function getDesktopNotificationPermission(): NotificationPermission | 'unsupported' {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
   return Notification.permission;
 }
 
 /**
- * 登录后尽早申请系统通知权限（macOS / Windows）。
- * 优先走 Rust `UNUserNotificationCenter`；失败时回退 WebView API。
+ * Request system notification permission soon after login (macOS / Windows).
+ * Prefer Rust `UNUserNotificationCenter`; fall back to WebView API on failure.
  */
 export async function ensureDesktopNotificationPermission(): Promise<boolean> {
   if (!isTauri()) return false;
@@ -363,8 +363,8 @@ export async function ensureDesktopNotificationPermission(): Promise<boolean> {
 }
 
 /**
- * 弹出系统通知；点击后聚焦窗口并打开 `/app/notifications/:id`。
- * Windows：优先 Tauri 插件（WinRT，应用名与 onAction 更可靠）；macOS：优先 WebView onclick。
+ * Show a system notification; click focuses the window and opens `/app/notifications/:id`.
+ * Windows: prefer Tauri plugin (WinRT, app name and onAction more reliable); macOS: prefer WebView onclick.
  */
 export async function showDesktopNotification(payload: {
   title: string;
@@ -401,7 +401,7 @@ async function loadDesktopPrefsStore() {
   return load(DESKTOP_PREFS_STORE, { autoSave: true, defaults: {} });
 }
 
-/** 用户偏好：未设置时默认开启开机自启 */
+/** User preference: autostart enabled by default when unset */
 export async function getDesktopAutostartPreference(): Promise<boolean> {
   if (!isTauri()) return false;
   try {
@@ -413,7 +413,7 @@ export async function getDesktopAutostartPreference(): Promise<boolean> {
   }
 }
 
-/** 更新开机自启偏好并同步到系统启动项 */
+/** Update autostart preference and sync to OS login items */
 export async function setDesktopAutostartPreference(enabled: boolean): Promise<boolean> {
   if (!isTauri()) return false;
   try {
@@ -431,8 +431,8 @@ export async function setDesktopAutostartPreference(enabled: boolean): Promise<b
 }
 
 /**
- * 应用启动时按偏好注册系统开机自启（默认开启）。
- * 与 `--autostart` 静默进托盘配合：仅 OS 拉起时隐藏主窗口。
+ * Register OS autostart on app launch per preference (default on).
+ * Works with `--autostart` silent tray: hide main window only when OS launches the app.
  */
 export async function ensureDesktopAutostartDefault(): Promise<void> {
   if (!isTauri()) return;
@@ -452,7 +452,7 @@ export async function ensureDesktopAutostartDefault(): Promise<void> {
   }
 }
 
-/** 设置开机自启状态（不写入偏好，供内部或迁移使用）。 */
+/** Set autostart state without writing preference (internal / migration). */
 export async function setDesktopAutostart(enabled: boolean): Promise<boolean> {
   if (!isTauri()) return false;
   try {
@@ -480,7 +480,7 @@ export async function setDesktopUnreadBadge(count: number): Promise<boolean> {
   if (!isTauri()) return false;
   try {
     const { invoke } = await loadCore();
-    // 更新托盘 tooltip；有未读时显示托盘红点
+    // Update tray tooltip; show tray badge when there are unread items
     await invoke('set_desktop_unread_badge', { count: Math.max(0, Math.trunc(count)) });
     return true;
   } catch (e) {
@@ -515,7 +515,7 @@ export async function clearDesktopUserAttention(): Promise<boolean> {
   }
 }
 
-/** 托盘图标持续闪动，直到用户再次打开/聚焦应用（与 clearDesktopUserAttention 配对） */
+/** Flash tray icon until user opens/focuses the app again (pairs with clearDesktopUserAttention) */
 export async function flashDesktopTray(unreadCount: number): Promise<boolean> {
   if (!isTauri()) return false;
   try {
@@ -566,7 +566,7 @@ export async function secureStorageRemove(key: string): Promise<boolean> {
   }
 }
 
-/** 同步系统标题栏/窗口装饰；`null` 表示跟随 OS。 */
+/** Sync system title bar/window chrome; `null` follows OS. */
 export async function setDesktopWindowTheme(
   theme: 'light' | 'dark' | null,
 ): Promise<void> {
@@ -575,6 +575,6 @@ export async function setDesktopWindowTheme(
     const { getCurrentWindow } = await loadWindow();
     await getCurrentWindow().setTheme(theme);
   } catch {
-    /* 旧壳或权限不足时忽略 */
+    /* Ignore on legacy shell or insufficient permissions */
   }
 }

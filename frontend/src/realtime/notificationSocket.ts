@@ -6,14 +6,14 @@ export type NotificationCreatedPayload = {
   notificationId: string;
   monitorId: string;
   alertId: string;
-  /** 通知主文（事件内容） */
+  /** Notification headline (event body) */
   title: string;
-  /** 次要说明；实时浮层可放监控名 */
+  /** Secondary line; live overlay may show monitor name */
   body: string;
   monitorTitle?: string;
   severity?: string;
   createdAt: string;
-  /** 运营后台「重放实时」为 true */
+  /** true when ops console "replay realtime" */
   replayed?: boolean;
 };
 
@@ -25,20 +25,19 @@ export type NotificationSocketHandlers = {
 };
 
 /**
- * 计算 Socket.IO 连接地址（namespace `/notifications`）。
+ * Resolve Socket.IO URL (namespace `/notifications`).
  *
- * 必须用 http(s) 协议：若写成 `ws://host/notifications`，客户端会把 `/notifications`
- * 当成 engine path，请求落到 `/notifications/socket.io/` 导致 404。
- * Engine 固定 path 为 `/socket.io`；namespace 由 URL 末段 `/notifications` 指定。
+ * Must use http(s): `ws://host/notifications` treats `/notifications` as engine path → 404 at `/notifications/socket.io/`.
+ * Engine path is `/socket.io`; namespace is the trailing `/notifications` segment.
  */
 function resolveNotificationSocketUrl(): string {
   return `${resolveNotificationSocketOrigin()}/notifications`;
 }
 
 /**
- * WebSocket 通知客户端：负责连接、鉴权、自动重连、事件分发。
+ * WebSocket notification client: connect, auth, auto-reconnect, event dispatch.
  *
- * 重连策略：socket.io 内置 backoff；额外在 reconnect_attempt 时回调通知 runtime。
+ * Reconnect: socket.io backoff; also callbacks to notification runtime on reconnect_attempt.
  */
 export class NotificationSocket {
   private socket: Socket | null = null;
@@ -86,7 +85,7 @@ export class NotificationSocket {
 }
 
 /**
- * 进程级单例：整个应用只持有一个 WebSocket 连接。
+ * Process singleton: one WebSocket connection for the app.
  */
 let singleton: NotificationSocket | null = null;
 
