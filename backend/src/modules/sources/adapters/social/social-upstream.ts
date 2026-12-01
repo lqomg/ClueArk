@@ -15,8 +15,17 @@ export type SocialUpstreamFetchResult = {
   meta?: Record<string, unknown>;
 };
 
+export type SocialUpstreamResolvedXUser = {
+  userId: string;
+  screenName: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string;
+  protected: boolean;
+};
+
 /**
- * Protocol adapter for social APIs (Twidata today; swap via DI token).
+ * Protocol adapter for social APIs (Twidata / TweetAPI; select via SOCIAL_UPSTREAM_VENDOR).
  * Platform differences (X vs Truth) stay in SocialPlatformHandler + upstream branching.
  */
 export interface SocialUpstream {
@@ -25,6 +34,9 @@ export interface SocialUpstream {
   isConfigured(): boolean;
 
   supportsPlatform(platform: SocialPlatform): boolean;
+
+  /** Resolve public X profile by screen name (no leading @). */
+  resolveXUser(screenName: string): Promise<SocialUpstreamResolvedXUser>;
 
   fetchPosts(query: SocialUpstreamFetchQuery): Promise<SocialUpstreamFetchResult>;
 }

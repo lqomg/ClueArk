@@ -4,6 +4,7 @@ import type {
   SocialUpstream,
   SocialUpstreamFetchQuery,
   SocialUpstreamFetchResult,
+  SocialUpstreamResolvedXUser,
 } from './social-upstream';
 
 /**
@@ -20,6 +21,10 @@ export class StubSocialUpstream implements SocialUpstream {
 
   supportsPlatform(_platform: SocialPlatform): boolean {
     return false;
+  }
+
+  async resolveXUser(_screenName: string): Promise<SocialUpstreamResolvedXUser> {
+    throw new Error('stub_social_upstream_not_for_production');
   }
 
   async fetchPosts(_query: SocialUpstreamFetchQuery): Promise<SocialUpstreamFetchResult> {

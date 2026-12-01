@@ -4,6 +4,8 @@ import {
   getEnvLlmTaskRoute,
   loadEnvLlmProviders,
   loadHengRuntimeConfig,
+  loadSocialUpstreamVendor,
+  loadTweetApiRuntimeConfig,
   loadTwidataRuntimeConfig,
   resolveEnvProviderSlugsForTask,
 } from './llm-env.config';
@@ -48,7 +50,7 @@ describe('llm-env.config', () => {
     expect(route).toEqual({ model: 'reasoner', thinking: 'on' });
   });
 
-  it('loads heng / twidata runtime from env', () => {
+  it('loads heng / twidata / tweetapi runtime from env', () => {
     expect(
       loadHengRuntimeConfig({
         HENG_MAX_TURNS: '30',
@@ -63,5 +65,13 @@ describe('llm-env.config', () => {
         TWIDATA_BASE_URL: 'https://tw.example/',
       }),
     ).toEqual({ apiKey: 'tw-key', baseUrl: 'https://tw.example' });
+    expect(
+      loadTweetApiRuntimeConfig({
+        TWEETAPI_API_KEY: 'ta-key',
+        TWEETAPI_BASE_URL: 'https://api.tweetapi.com/',
+      }),
+    ).toEqual({ apiKey: 'ta-key', baseUrl: 'https://api.tweetapi.com' });
+    expect(loadSocialUpstreamVendor({})).toBe('twidata');
+    expect(loadSocialUpstreamVendor({ SOCIAL_UPSTREAM_VENDOR: 'tweetapi' })).toBe('tweetapi');
   });
 });

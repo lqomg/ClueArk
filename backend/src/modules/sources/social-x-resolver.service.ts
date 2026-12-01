@@ -1,8 +1,6 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { SOCIAL_PLATFORM, socialProfileUrl, type SocialPlatform } from './social-platform';
-import { TwidataXService } from '../twidata/twidata-x.service';
-import { TwidataClient } from '../twidata/twidata.client';
-import { TwidataHttpError } from '../twidata/twidata.errors';
+import { SOCIAL_UPSTREAM, type SocialUpstream } from './adapters/social/social-upstream';
 
 export type ResolvedSocialUser = {
   platform: SocialPlatform;
@@ -17,22 +15,19 @@ export type ResolvedSocialUser = {
 
 @Injectable()
 export class SocialXResolverService {
-  constructor(
-    private readonly twidata: TwidataClient,
-    private readonly x: TwidataXService,
-  ) {}
+  constructor(@Inject(SOCIAL_UPSTREAM) private readonly upstream: SocialUpstream) {}
 
   async resolveByScreenName(screenNameRaw: string): Promise<ResolvedSocialUser> {
     const screenName = screenNameRaw.replace(/^@/, '').trim();
     if (!screenName) {
       throw new BadRequestException('invalid_screen_name');
     }
-    if (!this.twidata.isConfigured()) {
-      throw new ServiceUnavailableException('twidata_api_key_missing');
+    if (!this.upstream.isConfigured()) {
+      throw new ServiceUnavailableException(`${this.upstream.id}_api_key_missing`);
     }
 
     try {
-      const user = await this.x.resolveUser(screenName);
+      const user = await this.upstream.resolveXUser(screenName);
       if (user.protected) {
         throw new BadRequestException('x_user_protected');
       }
@@ -48,11 +43,12 @@ export class SocialXResolverService {
       };
     } catch (e) {
       if (e instanceof BadRequestException || e instanceof ServiceUnavailableException) throw e;
-      if (e instanceof TwidataHttpError && e.status === 404) {
-        throw new ServiceUnavailableException('social_user_not_found');
-      }
       const msg = e instanceof Error ? e.message : String(e);
-      if (msg === 'social_user_not_found' || msg === 'twidata_api_key_missing') {
+      if (
+        msg === 'social_user_not_found' ||
+        msg === 'twidata_api_key_missing' ||
+        msg === 'tweetapi_api_key_missing'
+      ) {
         throw new ServiceUnavailableException(msg);
       }
       throw new ServiceUnavailableException(`x_resolve_failed:${msg.slice(0, 200)}`);

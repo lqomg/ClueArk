@@ -6,6 +6,7 @@ const ERROR_KEYS = [
   'truthsocial_lookup_failed',
   'unsupported_social_platform',
   'twidata_api_key_missing',
+  'tweetapi_api_key_missing',
   'truthsocial_only_trump',
   'x_user_protected',
   'truthsocial_request_failed',

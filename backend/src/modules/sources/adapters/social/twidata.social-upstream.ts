@@ -17,6 +17,7 @@ import type {
   SocialUpstream,
   SocialUpstreamFetchQuery,
   SocialUpstreamFetchResult,
+  SocialUpstreamResolvedXUser,
 } from './social-upstream';
 
 @Injectable()
@@ -39,6 +40,13 @@ export class TwidataSocialUpstream implements SocialUpstream {
 
   supportsPlatform(platform: SocialPlatform): boolean {
     return platform === SOCIAL_PLATFORM.X || platform === SOCIAL_PLATFORM.TRUTHSOCIAL;
+  }
+
+  async resolveXUser(screenName: string): Promise<SocialUpstreamResolvedXUser> {
+    if (!this.isConfigured()) {
+      throw new Error('twidata_api_key_missing');
+    }
+    return this.x.resolveUser(screenName);
   }
 
   async fetchPosts(query: SocialUpstreamFetchQuery): Promise<SocialUpstreamFetchResult> {

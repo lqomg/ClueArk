@@ -21,7 +21,7 @@ export class SocialSourceAdapter implements SourceIngestAdapter {
     labelKey: 'sources.form.kindSocial',
     jobType: 'crawl_social',
     requiresExternalConfig: true,
-    notes: 'Requires SOCIAL_UPSTREAM (default Twidata) API key',
+    notes: 'Requires SOCIAL_UPSTREAM_VENDOR key (twidata or tweetapi)',
   };
 
   constructor(

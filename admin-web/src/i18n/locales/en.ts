@@ -292,6 +292,7 @@ export const en = {
     truthsocial_lookup_failed: 'Truth Social lookup failed',
     unsupported_social_platform: 'Unsupported social platform',
     twidata_api_key_missing: 'Twidata API key missing (env TWIDATA_API_KEY)',
+    tweetapi_api_key_missing: 'TweetAPI API key missing (env TWEETAPI_API_KEY)',
     truthsocial_only_trump: 'Truth Social only supports @realDonaldTrump',
     x_user_protected: 'Protected X account; cannot crawl',
     truthsocial_request_failed: 'Truth Social request failed',

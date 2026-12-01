@@ -52,16 +52,21 @@ Shared helpers: `fingerprint.util.ts` (e.g. `fingerprintUrlKey`).
 | `x` | `XPlatformHandler` |
 | `truthsocial` | `TruthSocialPlatformHandler` |
 
-**Default upstream is Twidata** (DI token `SOCIAL_UPSTREAM`, bound as `TwidataSocialUpstream` in `TwidataModule`).  
-Env: `TWIDATA_BASE_URL`, `TWIDATA_API_KEY`.
+**Built-in upstreams: Twidata + TweetAPI** (DI token `SOCIAL_UPSTREAM`, selected by `RoutedSocialUpstream`).
 
-Social fetch is decoupled from the vendor: callers depend on `SocialUpstream` (`fetchPosts` → `SocialIngestItemDto[]`), then `FeedIngestService.ingestSocialBatch` writes unified `FeedItem` docs. You **can swap the X / Twitter data provider**, for example:
+| Deploy hint | `SOCIAL_UPSTREAM_VENDOR` | X API key | Notes |
+|-------------|--------------------------|-----------|-------|
+| Mainland China worker | `twidata` (default) | `TWIDATA_API_KEY` | Default base `https://twidata.wvovw.com` |
+| Overseas worker | `tweetapi` | `TWEETAPI_API_KEY` | Default base `https://api.tweetapi.com` |
+
+**Truth Social always uses Twidata** (independent of the X vendor). Overseas Truth still needs a reachable Twidata key.
+
+Social fetch is vendor-agnostic: callers use `SocialUpstream` (`resolveXUser` / `fetchPosts` → `SocialIngestItemDto[]`), then `FeedIngestService.ingestSocialBatch`. You can still add:
 
 - [X / Twitter official API](https://developer.x.com/)
-- Third-party aggregators (e.g. [TweetAPI](https://tweetapi.com/))
-- A self-hosted proxy or other compatible protocol
+- A self-hosted proxy or other protocol
 
-Those alternatives are **not shipped** in-tree; only Twidata is provided by default. Swapping means implementing your own `SocialUpstream` and rebinding DI (see “New upstream” below) — **not** flipping a `SOCIAL_VENDOR=` env switch. If you still need Truth Social, the new upstream must cover that platform in `supportsPlatform` / `fetchPosts` as well.
+New vendors: implement `SocialUpstream`, wire into `RoutedSocialUpstream` (or rebind DI), and extend `SOCIAL_UPSTREAM_VENDOR`.
 
 ## How to extend
 
@@ -130,11 +135,14 @@ Use when swapping the post-fetch API (official X, TweetAPI, self-hosted gateway,
 | Role | File |
 |------|------|
 | Interface | `adapters/social/social-upstream.ts` |
-| Default impl | `adapters/social/twidata.social-upstream.ts` |
-| Mapping reference (Twidata → ingest DTO) | `backend/src/modules/twidata/social-fetch.mapper.ts` |
+| Router | `adapters/social/routed.social-upstream.ts` (`SOCIAL_UPSTREAM_VENDOR`) |
+| Twidata | `adapters/social/twidata.social-upstream.ts` |
+| TweetAPI | `adapters/social/tweetapi.social-upstream.ts` |
+| Mapping (Twidata) | `backend/src/modules/twidata/social-fetch.mapper.ts` |
+| Mapping (TweetAPI) | `backend/src/modules/tweetapi/social-fetch.mapper.ts` |
 | Stub | `adapters/social/stub.social-upstream.ts` |
-| DI binding | `backend/src/modules/twidata/twidata.module.ts` |
-| Consumer | `SocialFetchService` (`@Inject(SOCIAL_UPSTREAM)`) |
+| DI binding | `backend/src/modules/twidata/twidata.module.ts` → `RoutedSocialUpstream` |
+| Consumers | `SocialFetchService` / `SocialXResolverService` (`@Inject(SOCIAL_UPSTREAM)`) |
 
 Minimal shape:
 

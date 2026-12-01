@@ -51,6 +51,15 @@ export type TwidataRuntimeConfig = {
   apiKey: string;
 };
 
+export type TweetApiRuntimeConfig = {
+  baseUrl: string;
+  apiKey: string;
+};
+
+/** X crawl vendor: mainland-friendly Twidata vs overseas TweetAPI. Truth Social stays on Twidata. */
+export type SocialUpstreamVendor = 'twidata' | 'tweetapi';
+
+
 type EnvSource = NodeJS.ProcessEnv | Record<string, string | undefined>;
 
 function readRaw(env: EnvSource, key: string): string {
@@ -198,4 +207,23 @@ export function loadTwidataRuntimeConfig(env: EnvSource = process.env): TwidataR
     baseUrl: base.slice(0, 500),
     apiKey: readRaw(env, 'TWIDATA_API_KEY').slice(0, 500),
   };
+}
+
+export function loadTweetApiRuntimeConfig(env: EnvSource = process.env): TweetApiRuntimeConfig {
+  const base =
+    readRaw(env, 'TWEETAPI_BASE_URL').replace(/\/+$/, '') || 'https://api.tweetapi.com';
+  return {
+    baseUrl: base.slice(0, 500),
+    apiKey: readRaw(env, 'TWEETAPI_API_KEY').slice(0, 500),
+  };
+}
+
+/**
+ * Explicit vendor for X ingest. Default twidata (CN-friendly).
+ * Use tweetapi when the worker runs outside mainland China / Twidata is unreachable.
+ */
+export function loadSocialUpstreamVendor(env: EnvSource = process.env): SocialUpstreamVendor {
+  const raw = readRaw(env, 'SOCIAL_UPSTREAM_VENDOR').toLowerCase();
+  if (raw === 'tweetapi' || raw === 'tweet-api' || raw === 'tweet_api') return 'tweetapi';
+  return 'twidata';
 }

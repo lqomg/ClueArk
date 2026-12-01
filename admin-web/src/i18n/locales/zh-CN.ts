@@ -292,6 +292,7 @@ export const zhCN = {
     truthsocial_lookup_failed: 'Truth Social 查询失败',
     unsupported_social_platform: '不支持的社交平台',
     twidata_api_key_missing: '未配置 Twidata API Key（环境变量 TWIDATA_API_KEY）',
+    tweetapi_api_key_missing: '未配置 TweetAPI API Key（环境变量 TWEETAPI_API_KEY）',
     truthsocial_only_trump: 'Truth Social 仅支持 @realDonaldTrump',
     x_user_protected: '该 X 账号为受保护账号，无法采集',
     truthsocial_request_failed: 'Truth Social 请求失败',

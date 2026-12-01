@@ -52,16 +52,21 @@ Schema：`backend/src/modules/sources/schemas/source.schema.ts`。
 | `x` | `XPlatformHandler` |
 | `truthsocial` | `TruthSocialPlatformHandler` |
 
-**默认上游是 Twidata**（DI token：`SOCIAL_UPSTREAM`，在 `TwidataModule` 绑定为 `TwidataSocialUpstream`）。  
-环境变量：`TWIDATA_BASE_URL`、`TWIDATA_API_KEY`。
+**内置上游：Twidata + TweetAPI**（DI token：`SOCIAL_UPSTREAM`，由 `RoutedSocialUpstream` 按环境变量选择）。
 
-社交拉帖与具体供应商解耦：业务只依赖 `SocialUpstream` 接口（`fetchPosts` → `SocialIngestItemDto[]`），再经 `FeedIngestService.ingestSocialBatch` 写入统一的 `FeedItem`。因此 **可以换成别的 X / Twitter 数据源**，例如：
+| 部署建议 | `SOCIAL_UPSTREAM_VENDOR` | X 所需 Key | 说明 |
+|----------|--------------------------|------------|------|
+| 中国大陆 Worker | `twidata`（默认） | `TWIDATA_API_KEY` | `TWIDATA_BASE_URL` 默认 `https://twidata.wvovw.com` |
+| 海外 Worker | `tweetapi` | `TWEETAPI_API_KEY` | `TWEETAPI_BASE_URL` 默认 `https://api.tweetapi.com` |
+
+**Truth Social 始终走 Twidata**（与 X 厂商选择无关）；海外若仍要 Truth，需额外配置可达的 Twidata。
+
+社交拉帖与具体供应商解耦：业务只依赖 `SocialUpstream`（`resolveXUser` / `fetchPosts` → `SocialIngestItemDto[]`），再经 `FeedIngestService.ingestSocialBatch` 写入统一的 `FeedItem`。还可再接：
 
 - [X / Twitter 官方 API](https://developer.x.com/)
-- 第三方聚合服务（如 [TweetAPI](https://tweetapi.com/) 等）
 - 自建代理 / 其它兼容协议
 
-仓库**未内置**上述替代实现；默认仅提供 Twidata。更换方式是实现自己的 `SocialUpstream` 并改 DI 绑定（见下方「新上游」），**不是**改某个 `SOCIAL_VENDOR=` 环境变量即可热切换。Truth Social 若仍要用，新上游也需自行覆盖对应 `supportsPlatform` / `fetchPosts` 分支。
+新增第三方实现时：实现 `SocialUpstream`，挂进 `RoutedSocialUpstream`（或改 DI），并扩展 `SOCIAL_UPSTREAM_VENDOR`。
 
 ## 如何扩展
 
@@ -130,11 +135,14 @@ export class MastodonPlatformHandler implements SocialPlatformHandler {
 | 角色 | 文件 |
 |------|------|
 | 接口 | `adapters/social/social-upstream.ts` |
-| 默认实现 | `adapters/social/twidata.social-upstream.ts` |
-| 映射参考（Twidata → ingest DTO） | `backend/src/modules/twidata/social-fetch.mapper.ts` |
+| 路由 | `adapters/social/routed.social-upstream.ts`（读 `SOCIAL_UPSTREAM_VENDOR`） |
+| Twidata | `adapters/social/twidata.social-upstream.ts` |
+| TweetAPI | `adapters/social/tweetapi.social-upstream.ts` |
+| 映射（Twidata） | `backend/src/modules/twidata/social-fetch.mapper.ts` |
+| 映射（TweetAPI） | `backend/src/modules/tweetapi/social-fetch.mapper.ts` |
 | 测试桩 | `adapters/social/stub.social-upstream.ts` |
-| DI 绑定 | `backend/src/modules/twidata/twidata.module.ts` |
-| 消费方 | `SocialFetchService`（`@Inject(SOCIAL_UPSTREAM)`） |
+| DI 绑定 | `backend/src/modules/twidata/twidata.module.ts` → `RoutedSocialUpstream` |
+| 消费方 | `SocialFetchService` / `SocialXResolverService`（`@Inject(SOCIAL_UPSTREAM)`） |
 
 最小实现形状：
 

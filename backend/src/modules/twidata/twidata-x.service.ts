@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { TwidataClient } from './twidata.client';
+import { TwidataHttpError } from './twidata.errors';
 import type { TwidataSearchOrTimelineResponse, TwidataTweet, TwidataUser } from './twidata.types';
 
 export type TwidataResolvedXUser = {
@@ -17,22 +18,29 @@ export class TwidataXService {
 
   async resolveUser(usernameOrId: string): Promise<TwidataResolvedXUser> {
     const key = usernameOrId.replace(/^@/, '').trim();
-    const user = await this.client.getJson<TwidataUser>(
-      `/twitter/user/${encodeURIComponent(key)}`,
-    );
-    const userId = String(user.id_str ?? user.id ?? '').trim();
-    if (!userId || !/^\d+$/.test(userId)) {
-      throw new Error('social_user_not_found');
+    try {
+      const user = await this.client.getJson<TwidataUser>(
+        `/twitter/user/${encodeURIComponent(key)}`,
+      );
+      const userId = String(user.id_str ?? user.id ?? '').trim();
+      if (!userId || !/^\d+$/.test(userId)) {
+        throw new Error('social_user_not_found');
+      }
+      const screenName = String(user.screen_name ?? key).replace(/^@/, '').trim() || key;
+      return {
+        userId,
+        screenName,
+        displayName: String(user.name ?? screenName).trim() || screenName,
+        avatarUrl: user.profile_image_url_https?.trim() || null,
+        bio: String(user.description ?? '').trim(),
+        protected: Boolean(user.protected),
+      };
+    } catch (e) {
+      if (e instanceof TwidataHttpError && (e.status === 404 || e.status === 400)) {
+        throw new Error('social_user_not_found');
+      }
+      throw e;
     }
-    const screenName = String(user.screen_name ?? key).replace(/^@/, '').trim() || key;
-    return {
-      userId,
-      screenName,
-      displayName: String(user.name ?? screenName).trim() || screenName,
-      avatarUrl: user.profile_image_url_https?.trim() || null,
-      bio: String(user.description ?? '').trim(),
-      protected: Boolean(user.protected),
-    };
   }
 
   /**
