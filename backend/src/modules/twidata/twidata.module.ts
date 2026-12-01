@@ -3,7 +3,6 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { FeedItemsModule } from '../feed-items/feed-items.module';
 import { RoutedSocialUpstream } from '../sources/adapters/social/routed.social-upstream';
 import { SOCIAL_UPSTREAM } from '../sources/adapters/social/social-upstream';
-import { TweetApiSocialUpstream } from '../sources/adapters/social/tweetapi.social-upstream';
 import { TwidataSocialUpstream } from '../sources/adapters/social/twidata.social-upstream';
 import { Source, SourceSchema } from '../sources/schemas/source.schema';
 import { Monitor, MonitorSchema } from '../monitors/schemas/monitor.schema';
@@ -36,7 +35,7 @@ import { TwidataXService } from './twidata-x.service';
     TwidataXService,
     TwidataTruthService,
     TwidataSocialUpstream,
-    TweetApiSocialUpstream,
+    TweetApiModule,
     RoutedSocialUpstream,
     SOCIAL_UPSTREAM,
     SocialFetchService,
