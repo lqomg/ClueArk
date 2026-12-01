@@ -36,7 +36,7 @@ MIT · 用户前端、运营后台、API、Worker 均在本仓库。Docker Compo
 
 - **衡创建与调专题** — 在 `/app/chats` 对话完成定题、荐源、绑源与基线整理（约 90 天）
 - **官方专题** — 发现页（`/app/explore`）浏览并订阅；衡可查询已订阅专题的进展
-- **统一信源** — RSS/Atom、网页列表、社交（X / Truth Social，默认经 Twidata；详见 [`docs/sources_zh.md`](docs/sources_zh.md)）
+- **统一信源** — RSS/Atom、网页列表、社交（X / Truth Social；默认经 Twidata，可自行实现 `SocialUpstream` 换成官方 X API、TweetAPI 等，见 [`docs/sources_zh.md`](docs/sources_zh.md)）
 - **门禁时间线** — 采集 → 向量化（Qdrant）→ 匹配 / 门禁 → LLM 撰写进展 → 通知
 - **首页** — 早报 + 已订阅 / 推荐进展流
 - **运营后台** — 独立端口的运维 UI（用户、信源、官方专题、任务等）
@@ -92,7 +92,7 @@ docker compose up -d --build
 |------|------------|
 | `REDIS_URL` / `QDRANT_URL` / `FEED_EMBEDDING_API_KEY` | 进程启动与语义匹配主链路 |
 | `LLM_*` | 衡、荐源/基线，以及 LLM 撰写进展 |
-| `TWIDATA_API_KEY` | 社交信源采集（X / Truth Social；默认 Twidata — [`docs/sources_zh.md`](docs/sources_zh.md)） |
+| `TWIDATA_API_KEY` | 默认社交上游 Twidata（X / Truth Social）。换官方 X API / TweetAPI 等需自实现 `SocialUpstream` — [`docs/sources_zh.md`](docs/sources_zh.md) |
 | 邮件 / OAuth / 短信相关变量 | 对应登录与通知通道（密码登录与种子管理员默认可用） |
 
 ## 本地开发
