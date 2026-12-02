@@ -132,11 +132,32 @@ Source kinds, Twidata default, and extending social upstreams: [`docs/sources.md
 
 ## Roadmap
 
-- [ ] Stronger Heng UX for retuning an existing topic
-- [ ] Richer official topic catalog / discovery
-- [ ] Richer multi-locale development localization
-- [~] Broader social / hot sources beyond Twidata X + Truth
-- [ ] Stronger real-time delivery on web; mobile FCM / APNs via env
+> Direction: from "monitoring one topic" to "turning one topic's data directly into publishable articles / videos." Content production is the main later investment.
+
+### Near term — make monitoring accurate and fast (current users feel this)
+
+- [ ] Heng "edit existing topic": add / remove a single source, change the baseline window (currently ~90 days), change keywords; preview the diff (added / removed baseline developments, covered source count) before re-running
+- [ ] False-positive correction: mark a single development as not relevant and tighten admission, so the same noise class is not re-pushed
+- [ ] Official topic catalog: policy / tech / AI / markets / people categories with keyword search and tags; show subscriber count, developments in the last 7 days, and covered source count
+- [ ] Real-time delivery: push developments to home / inbox via SSE within 30 seconds of write; mobile FCM / APNs behind env toggles (falls back to web notification + email when unconfigured)
+- [ ] Localized developments: build on the existing `localize_developments` job to ship zh / en development body and title
+- [~] More sources without changing the Twidata default: X List, BlueSky, YouTube RSS, etc.; new social upstreams via a custom `SocialUpstream` per [`docs/sources.md`](docs/sources.md)
+
+### Mid term — data export: make content creatable (creator MVP)
+
+- [ ] Topic export: one-click Markdown / HTML / PDF timeline export with evidence source links (extends the existing share card)
+- [ ] Draft generator (drafts only): LLM platform templates — WeChat long-form, Zhihu, Xiaohongshu image-text, Weibo / X short posts; styles: brief / analysis / deep-dive; each paragraph auto-cites sources with an original-link backtrace
+- [ ] Human editing desk (required): drafts are editable sentence-by-sentence; a draft may not enter the publish queue until a human confirms it
+- [ ] Cover / evidence images: reuse `extract_evidence_image` extraction + re-hosting to build image-text covers and infographic cards
+
+### Later — creator pipeline: data → article / video → distribution (main investment)
+
+- [ ] Video generator: developments → voiceover script → storyboard → TTS → subtitles → media composition; image-carousel + narration, exported as 9:16 vertical and 16:9 horizontal
+- [ ] Platform distribution (three tiers, see note below):
+  - L1 copy / download / jump-to-composer (all platforms)
+  - L2 auto-publish via official API: YouTube / X / Bilibili and other open-API platforms
+  - L3 semi-auto: WeChat Official Account / Toutiao / Douyin / Xiaohongshu, which lack a full open API, stay human-published
+- [ ] Sequel loop: when a topic gets new developments after a publish, auto-generate a follow-up draft from the published piece as context; topic bank: topic → outline → draft → published
 
 Priorities: [Issues](https://github.com/lqomg/ClueArk/issues).
 
